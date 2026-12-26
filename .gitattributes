@@ -1,0 +1,4 @@
+# Ensure Scala source and SBT build files count toward GitHub's language statistics.
+*.scala linguist-language=Scala linguist-detectable=true
+*.sc linguist-language=Scala linguist-detectable=true
+*.sbt linguist-language=Scala linguist-detectable=true
