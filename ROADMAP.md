@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.4.0  
-**Status:** Python scoring models with delivery, extras, and dismissal validation
+**Current version:** 1.5.0  
+**Status:** Python scoring with batter retirement and return lifecycle support
 
 ## v1.0.0 - Foundation
 
@@ -42,9 +42,15 @@
 - [x] Require fielder attribution for caught and stumped dismissals.
 - [x] Validate mutually exclusive byes/leg-byes and batter-run combinations.
 - [x] Require non-negative integer batter runs and extras.
-- [ ] Model retired-hurt return and retired-out innings accounting.
-- [ ] Implement run-out crossing and strike-end edge cases.
-- [ ] Expand validation against the complete Laws of Cricket.
+
+## v1.5.0 - Batter retirement lifecycle
+
+- [x] Record retired-hurt batters without adding a wicket.
+- [x] Allow retired-hurt batters to return to a vacant batting position.
+- [x] Count retired-out batters as wickets and prevent their return.
+- [x] Require both batting positions to be occupied before another player-aware delivery.
+- [x] Add tests for retirement, return eligibility, and vacant positions.
+- [ ] Model run-out end attribution and completed-run rules explicitly.
 
 ## Planned capabilities
 
