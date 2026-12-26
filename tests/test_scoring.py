@@ -149,3 +149,74 @@ def test_replacement_requires_vacant_position_and_unique_player() -> None:
         innings.replace_batter("c", end="striker")
     with pytest.raises(ValueError):
         innings.replace_batter("a", end="non_striker")
+
+
+@pytest.mark.parametrize(
+    ("kind", "extras"),
+    [
+        (DismissalType.BOWLED, Extras(no_balls=1)),
+        (DismissalType.CAUGHT, Extras(no_balls=1)),
+        (DismissalType.LBW, Extras(no_balls=1)),
+        (DismissalType.HIT_WICKET, Extras(wides=1)),
+    ],
+)
+def test_dismissal_restrictions_for_wides_and_no_balls(kind: DismissalType, extras: Extras) -> None:
+    dismissal = Dismissal(kind, "batter", "fielder" if kind == DismissalType.CAUGHT else None)
+    with pytest.raises(ValueError):
+        Delivery(extras=extras, dismissal=dismissal)
+
+
+@pytest.mark.parametrize("kind", [DismissalType.RUN_OUT, DismissalType.OBSTRUCTING_FIELD])
+def test_run_out_and_obstructing_field_can_be_recorded_on_no_ball(kind: DismissalType) -> None:
+    delivery = Delivery(
+        extras=Extras(no_balls=1),
+        dismissal=Dismissal(kind, "batter"),
+        striker_id="batter",
+    )
+    assert delivery.wicket
+    assert not delivery.is_legal
+
+
+def test_stumping_can_be_recorded_on_wide() -> None:
+    delivery = Delivery(
+        extras=Extras(wides=1),
+        dismissal=Dismissal(DismissalType.STUMPED, "batter", "keeper"),
+        striker_id="batter",
+    )
+    assert delivery.wicket
+
+
+def test_timed_out_and_retired_out_are_not_delivery_dismissals() -> None:
+    for kind in (DismissalType.TIMED_OUT, DismissalType.RETIRED_OUT):
+        with pytest.raises(ValueError):
+            Delivery(striker_id="batter", dismissal=Dismissal(kind, "batter"))
+
+
+def test_caught_and_stumped_require_fielder() -> None:
+    for kind in (DismissalType.CAUGHT, DismissalType.STUMPED):
+        with pytest.raises(ValueError):
+            Dismissal(kind, "batter")
+
+
+def test_extras_reject_byes_and_leg_byes_together() -> None:
+    with pytest.raises(ValueError):
+        Extras(byes=1, leg_byes=1)
+
+
+def test_byes_and_leg_byes_cannot_be_combined_with_batter_runs() -> None:
+    with pytest.raises(ValueError):
+        Delivery(batter_runs=1, extras=Extras(byes=1))
+    with pytest.raises(ValueError):
+        Delivery(batter_runs=1, extras=Extras(leg_byes=1))
+
+
+def test_extras_must_be_non_negative_integers() -> None:
+    with pytest.raises(ValueError):
+        Extras(wides=1.5)
+    with pytest.raises(ValueError):
+        Extras(no_balls=True)
+
+
+def test_dismissal_fielder_cannot_be_the_dismissed_batter() -> None:
+    with pytest.raises(ValueError):
+        Dismissal(DismissalType.CAUGHT, "batter", "batter")
