@@ -24,15 +24,17 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.5.0 adds batter retirement lifecycle support to the Python scoring engine:
+Version 1.6.0 adds explicit run-out crossing metadata and batter-end handling to the Python scoring engine:
 
 - Player-aware innings, over history, delivery validation, and scorecards.
 - Retired-hurt batters vacate their position without adding a wicket and may return later.
 - Retired-out batters count as wickets and cannot return.
 - Replacement batters and returning retired-hurt batters must use vacant batting positions.
 - Player-aware innings reject further deliveries while only one batting position is occupied.
+- Run-out deliveries can explicitly record whether the batters had crossed before the wicket; the surviving batter's end is updated accordingly.
+- Completed-run rotation, explicit crossing, and end-of-over rotation are applied as separate scoring events.
 
-Run-out end attribution and completed-run/strike edge cases remain planned work pending a more complete event model. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md).
+Detailed Laws of Cricket edge cases, including unusual run-out timing and all completed-run scenarios, still require broader validation. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
 
