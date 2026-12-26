@@ -24,14 +24,14 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.2.0 includes a Python player-aware scoring foundation:
+Version 1.3.0 adds a more structured Python scoring workflow:
 
 - Player identity and player-attributed deliveries.
-- Extras and legal-ball tracking.
-- Dismissal types with bowler-wicket attribution rules.
-- Strike rotation on odd runs and completed overs.
-- Derived batting and bowling scorecard rows.
-- Innings totals and configurable completion limits.
+- Extras, legal-ball tracking, dismissal types, and bowler-wicket attribution.
+- Dedicated over objects with legal-ball counts, totals, wickets, and bowler consistency checks.
+- Innings-level over history and automatic creation of the next over.
+- Replacement-batter placement into a vacant striker or non-striker position.
+- Derived batting and bowling scorecard rows and configurable innings limits.
 
 The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md) for implementation status and planned work.
 
