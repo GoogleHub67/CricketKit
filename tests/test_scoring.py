@@ -220,3 +220,60 @@ def test_extras_must_be_non_negative_integers() -> None:
 def test_dismissal_fielder_cannot_be_the_dismissed_batter() -> None:
     with pytest.raises(ValueError):
         Dismissal(DismissalType.CAUGHT, "batter", "batter")
+
+
+def test_retired_hurt_vacates_position_without_adding_wicket() -> None:
+    innings = Innings(striker_id="batter", non_striker_id="partner")
+    innings.retire_batter("batter")
+    assert innings.striker_id is None
+    assert innings.non_striker_id == "partner"
+    assert innings.wickets == 0
+    assert innings.retired_hurt == ("batter",)
+
+
+def test_retired_hurt_batter_can_return_to_vacant_position() -> None:
+    innings = Innings(striker_id="batter", non_striker_id="partner")
+    innings.retire_batter("batter")
+    innings.replace_batter("temporary", end="striker")
+    with pytest.raises(ValueError):
+        innings.return_batter("batter", end="striker")
+    innings.striker_id = None
+    innings.return_batter("batter", end="striker")
+    assert innings.striker_id == "batter"
+    assert innings.retired_hurt == ()
+
+
+def test_retired_out_counts_as_a_wicket_and_cannot_return() -> None:
+    innings = Innings(striker_id="batter", non_striker_id="partner", max_wickets=1)
+    innings.retire_batter("batter", retired_out=True)
+    assert innings.wickets == 1
+    assert innings.is_complete
+    with pytest.raises(ValueError):
+        innings.return_batter("batter", end="striker")
+
+
+def test_only_active_batters_can_retire() -> None:
+    innings = Innings(striker_id="batter", non_striker_id="partner")
+    with pytest.raises(ValueError):
+        innings.retire_batter("unknown")
+
+
+def test_returning_batter_requires_vacant_position() -> None:
+    innings = Innings(striker_id="batter", non_striker_id="partner")
+    innings.retire_batter("batter")
+    innings.return_batter("batter", end="striker")
+    innings.retire_batter("partner")
+    innings.retire_batter("batter")
+    with pytest.raises(ValueError):
+        innings.return_batter("partner", end="striker")
+
+
+def test_player_aware_innings_requires_both_batters_before_next_delivery() -> None:
+    innings = Innings(striker_id="out", non_striker_id="partner")
+    innings.add_delivery(Delivery(
+        striker_id="out",
+        non_striker_id="partner",
+        dismissal=Dismissal(DismissalType.BOWLED, "out"),
+    ))
+    with pytest.raises(ValueError):
+        innings.add_delivery(Delivery())
