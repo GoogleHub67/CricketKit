@@ -1,0 +1,41 @@
+package cricketkit
+
+import munit.FunSuite
+
+class MatchSuite extends FunSuite:
+  private val india = Team("ind", "India", Vector(Player("p1", "Player One")))
+  private val australia = Team("aus", "Australia")
+
+  test("formats expose scheduled over limits"):
+    assertEquals(MatchFormat.Test.scheduledOvers, None)
+    assertEquals(MatchFormat.ODI.scheduledOvers, Some(50))
+    assertEquals(MatchFormat.T20.scheduledOvers, Some(20))
+    assertEquals(MatchFormat.T10.scheduledOvers, Some(10))
+
+  test("a match stores teams, format, and toss"):
+    val toss = Toss("ind", TossDecision.Bowl)
+    val matchInfo = Match("match-1", india, australia, MatchFormat.T20, toss = Some(toss))
+    assertEquals(matchInfo.toss, Some(toss))
+    assertEquals(matchInfo.status, MatchStatus.Scheduled)
+
+  test("a toss winner must be one of the match teams"):
+    intercept[IllegalArgumentException] {
+      Match(
+        "match-2",
+        india,
+        australia,
+        MatchFormat.ODI,
+        toss = Some(Toss("eng", TossDecision.Bat))
+      )
+    }
+
+  test("teams reject duplicate player IDs"):
+    val player = Player("p1", "Player One")
+    intercept[IllegalArgumentException] {
+      Team("ind", "India", Vector(player, player))
+    }
+
+  test("matches reject identical teams"):
+    intercept[IllegalArgumentException] {
+      Match("match-3", india, india, MatchFormat.Test)
+    }
