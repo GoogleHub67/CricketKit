@@ -24,17 +24,15 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.6.0 adds explicit run-out crossing metadata and batter-end handling to the Python scoring engine:
+Version 1.7.0 adds paired Python and Scala match-domain models:
 
-- Player-aware innings, over history, delivery validation, and scorecards.
-- Retired-hurt batters vacate their position without adding a wicket and may return later.
-- Retired-out batters count as wickets and cannot return.
-- Replacement batters and returning retired-hurt batters must use vacant batting positions.
-- Player-aware innings reject further deliveries while only one batting position is occupied.
-- Run-out deliveries can explicitly record whether the batters had crossed before the wicket; the surviving batter's end is updated accordingly.
-- Completed-run rotation, explicit crossing, and end-of-over rotation are applied as separate scoring events.
+- Teams contain player identities and reject duplicate player IDs.
+- Match formats include Test, ODI, T20, and T10, with scheduled over limits for limited-overs formats.
+- Toss records capture the winning team and whether it chose to bat or bowl.
+- Match metadata tracks the two teams, format, optional venue and date, toss, and lifecycle status.
+- Validation prevents a match from containing the same team twice or naming a toss winner outside the match.
 
-Detailed Laws of Cricket edge cases, including unusual run-out timing and all completed-run scenarios, still require broader validation. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md).
+The Python scoring engine also supports player-aware innings, over history, delivery validation, scorecards, batter retirement, and explicit run-out crossing metadata. Full Laws of Cricket edge-case validation remains ongoing. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain supporting foundations. See [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
 
