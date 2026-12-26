@@ -1,0 +1,10 @@
+[package]
+name = "cricketkit-core"
+version = "1.0.0"
+edition = "2021"
+description = "Supporting performance-focused components for CricketKit"
+license = "TBD"
+
+[lib]
+name = "cricketkit_core"
+path = "src/lib.rs"
