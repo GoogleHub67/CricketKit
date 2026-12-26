@@ -1,20 +1,26 @@
 # CricketKit Roadmap
 
-**Current version:** 1.0.0  
-**Status:** Initial repository foundation
+**Current version:** 1.1.0  
+**Status:** Python ball-by-ball scoring foundation implemented
 
 ## v1.0.0 - Foundation
 
 - [x] Establish project identity, language priorities, and repository structure.
 - [x] Add initial documentation and development configuration.
-- [ ] Implement core cricket domain models.
-- [ ] Implement batting, bowling, and fielding statistics.
-- [ ] Implement extras and innings calculations.
-- [ ] Add overs, run-rate, and scorecard calculations.
-- [ ] Add unit tests and sample match fixtures.
-- [ ] Add Scala domain model and parity tests.
-- [ ] Add Rust component scaffold.
-- [ ] Add SQL schema for match data.
+- [x] Add initial Python and Scala statistics calculations.
+- [x] Add Rust run-rate component scaffold.
+- [x] Add SQLite-compatible match data schema.
+
+## v1.1.0 - Python scoring foundation
+
+- [x] Add validated delivery and extras models.
+- [x] Distinguish legal deliveries from wides and no-balls.
+- [x] Add innings aggregation for runs, wickets, legal balls, and overs.
+- [x] Add configurable over and wicket limits.
+- [x] Add scoring-engine unit tests.
+- [ ] Add batter/bowler identity and strike rotation.
+- [ ] Add dismissal types and bowler-wicket attribution.
+- [ ] Add a complete over model and scorecard generation.
 
 ## Planned capabilities
 

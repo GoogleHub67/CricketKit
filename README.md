@@ -22,9 +22,15 @@ A multi-language cricket toolkit for match scoring, statistics, and analysis. Cr
 
 These percentages describe project emphasis, not a required source-code ratio. JavaScript and Node.js are not part of the project stack.
 
-## Status
+## Current status
 
-CricketKit is at the initial foundation stage. See [ROADMAP.md](ROADMAP.md) for planned milestones.
+Version 1.1.0 includes a Python scoring foundation:
+
+- Validated delivery and extras models.
+- Legal-ball tracking for wides and no-balls.
+- Innings totals, wickets, overs, and configurable completion limits.
+
+The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md) for the implementation status and next milestones.
 
 ## Getting started
 
