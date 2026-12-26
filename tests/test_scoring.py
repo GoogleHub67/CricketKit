@@ -102,7 +102,7 @@ def test_batting_and_bowling_scorecards_are_derived() -> None:
 
 
 def test_run_out_is_not_credited_to_bowler() -> None:
-    innings = Innings()
+    innings = Innings(striker_id="batter", non_striker_id="partner")
     innings.add_delivery(Delivery(striker_id="batter", bowler_id="bowler", dismissal=Dismissal(DismissalType.RUN_OUT, "batter", "fielder")))
     assert innings.bowling_scorecard[0].wickets == 0
 
@@ -240,7 +240,7 @@ def test_retired_hurt_batter_can_return_to_vacant_position() -> None:
     innings.retire_batter("temporary")
     innings.return_batter("batter", end="striker")
     assert innings.striker_id == "batter"
-    assert innings.retired_hurt == ()
+    assert innings.retired_hurt == ("temporary",)
 
 
 def test_retired_out_counts_as_a_wicket_and_cannot_return() -> None:
