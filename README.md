@@ -44,6 +44,19 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
+### Scala development
+
+The Scala module supports Scala CLI as its primary build and test workflow. Install Scala CLI and a JDK 17 or newer.
+
+From the repository's `scala` directory:
+
+```bash
+scala-cli compile .
+scala-cli test .
+```
+
+The shared Scala CLI configuration in `project.scala` pins Scala 3.8.4. The MUnit test dependency is declared directly in the test suite, so Scala CLI does not need to interpret the SBT build file. The `build.sbt` file is kept in sync for SBT users.
+
 ## License
 
 License to be selected.
