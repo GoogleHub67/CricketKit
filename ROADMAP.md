@@ -69,6 +69,8 @@
 - [x] Add match lifecycle statuses and immutable match metadata.
 - [x] Validate team identity, duplicate players, and toss winner membership.
 - [x] Add Python and Scala match-model tests.
+- [x] Configure Scala CLI with a pinned Scala version and an explicit MUnit test dependency.
+- [x] Keep the SBT Scala version and MUnit dependency aligned with Scala CLI.
 
 ## Planned capabilities
 
