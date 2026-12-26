@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from cricketkit.scoring.delivery import Delivery
+from cricketkit.scoring.over import Over
 from cricketkit.scoring.scorecard import BattingCard, BowlingCard, build_scorecard
 
 
@@ -15,6 +16,7 @@ class Innings:
     striker_id: str | None = None
     non_striker_id: str | None = None
     _deliveries: list[Delivery] = field(default_factory=list, init=False, repr=False)
+    _overs: list[Over] = field(default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.max_overs is not None and self.max_overs <= 0:
@@ -27,6 +29,14 @@ class Innings:
     @property
     def deliveries(self) -> tuple[Delivery, ...]:
         return tuple(self._deliveries)
+
+    @property
+    def over_history(self) -> tuple[Over, ...]:
+        return tuple(self._overs)
+
+    @property
+    def current_over(self) -> Over | None:
+        return self._overs[-1] if self._overs and not self._overs[-1].is_complete else None
 
     @property
     def total_runs(self) -> int:
@@ -58,6 +68,23 @@ class Innings:
     def bowling_scorecard(self) -> tuple[BowlingCard, ...]:
         return build_scorecard(self.deliveries)[1]
 
+    def replace_batter(self, player_id: str, *, end: str) -> None:
+        """Place a new batter into a vacant striker or non-striker position."""
+        if not player_id.strip():
+            raise ValueError("Player ID cannot be empty.")
+        if end not in ("striker", "non_striker"):
+            raise ValueError("End must be 'striker' or 'non_striker'.")
+        if player_id in (self.striker_id, self.non_striker_id):
+            raise ValueError("Replacement batter is already active.")
+        if end == "striker":
+            if self.striker_id is not None:
+                raise ValueError("The striker position is not vacant.")
+            self.striker_id = player_id
+        else:
+            if self.non_striker_id is not None:
+                raise ValueError("The non-striker position is not vacant.")
+            self.non_striker_id = player_id
+
     def add_delivery(self, delivery: Delivery) -> None:
         if self.is_complete:
             raise ValueError("Cannot add a delivery to a completed innings.")
@@ -65,11 +92,18 @@ class Innings:
         non_striker = delivery.non_striker_id or self.non_striker_id
         if delivery.dismissal is not None and delivery.dismissal.player_id not in (striker, non_striker):
             raise ValueError("Dismissed player must be one of the active batters.")
+
+        over = self.current_over
+        if over is None:
+            over = Over(number=len(self._overs) + 1, bowler_id=delivery.bowler_id)
+            self._overs.append(over)
+        over.add_delivery(delivery)
         self._deliveries.append(delivery)
+
         if striker is not None and non_striker is not None:
             if delivery.total_runs % 2:
                 striker, non_striker = non_striker, striker
-            if delivery.is_legal and self.legal_balls % 6 == 0:
+            if delivery.is_legal and over.is_complete:
                 striker, non_striker = non_striker, striker
             if delivery.dismissal is not None:
                 if delivery.dismissal.player_id == striker:
