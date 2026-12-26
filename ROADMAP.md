@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.6.0  
-**Status:** Python scoring with batter lifecycle and explicit run-out crossing support
+**Current version:** 1.7.0  
+**Status:** Python and Scala match-domain models added alongside the Python scoring engine
 
 ## v1.0.0 - Foundation
 
@@ -50,9 +50,6 @@
 - [x] Count retired-out batters as wickets and prevent their return.
 - [x] Require both batting positions to be occupied before another player-aware delivery.
 - [x] Add tests for retirement, return eligibility, and vacant positions.
-- [x] Record whether batters crossed before a run-out and apply the corresponding end change.
-- [x] Apply completed-run rotation, run-out crossing, and end-of-over rotation as distinct events.
-- [ ] Validate the full range of run-out timing and completed-run edge cases against the Laws of Cricket.
 
 ## v1.6.0 - Run-out crossing and strike management
 
@@ -60,12 +57,24 @@
 - [x] Reject crossing metadata on non-run-out deliveries.
 - [x] Update surviving batter position after crossing, completed runs, and over completion.
 - [x] Add tests for crossing, non-crossing, and odd completed runs.
+- [ ] Validate the full range of run-out timing and completed-run edge cases against the Laws of Cricket.
+
+## v1.7.0 - Match domain models
+
+- [x] Add Python and Scala player identity models.
+- [x] Add Python and Scala team models with player membership.
+- [x] Add match formats for Test, ODI, T20, and T10 cricket.
+- [x] Expose scheduled over limits for limited-overs formats.
+- [x] Add toss winner and innings decision models.
+- [x] Add match lifecycle statuses and immutable match metadata.
+- [x] Validate team identity, duplicate players, and toss winner membership.
+- [x] Add Python and Scala match-model tests.
 
 ## Planned capabilities
 
 ### Match model
-- Teams, officials, venues, match formats, and match results.
-- Complete player line-ups and substitutions.
+- Match officials, venues, match results, and full line-ups.
+- Substitutions and playing-condition configuration.
 
 ### Bowling rules
 - Validate consecutive-over restrictions and innings bowling limits.
