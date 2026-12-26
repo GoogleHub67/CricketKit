@@ -40,6 +40,7 @@ class Delivery:
     non_striker_id: str | None = None
     bowler_id: str | None = None
     dismissal: Dismissal | None = None
+    batters_crossed: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.batter_runs, int) or isinstance(self.batter_runs, bool) or self.batter_runs < 0:
@@ -51,6 +52,10 @@ class Delivery:
             raise ValueError("Striker and non-striker must be different players.")
         if (self.extras.byes or self.extras.leg_byes) and self.batter_runs:
             raise ValueError("Byes and leg-byes cannot be combined with batter runs.")
+        if not isinstance(self.batters_crossed, bool):
+            raise ValueError("batters_crossed must be a boolean.")
+        if self.batters_crossed and (self.dismissal is None or self.dismissal.kind.value != "run_out"):
+            raise ValueError("Batters can only be marked as crossed on a run-out delivery.")
         if self.dismissal is not None:
             if not self.dismissal.is_valid_on(
                 is_wide=bool(self.extras.wides),
