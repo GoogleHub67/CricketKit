@@ -1,7 +1,7 @@
 import pytest
 
 from cricketkit import Player
-from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras, Innings
+from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras, Innings, Over
 
 
 def test_delivery_total_includes_batter_runs_and_extras() -> None:
@@ -19,13 +19,8 @@ def test_no_ball_is_not_legal_but_can_include_byes() -> None:
     assert delivery.total_runs == 3
 
 
-@pytest.mark.parametrize(
-    ("wides", "no_balls", "byes", "leg_byes"),
-    [(1, 1, 0, 0), (1, 0, 1, 0), (1, 0, 0, 1)],
-)
-def test_wides_cannot_be_combined_with_other_delivery_extras(
-    wides: int, no_balls: int, byes: int, leg_byes: int
-) -> None:
+@pytest.mark.parametrize(("wides", "no_balls", "byes", "leg_byes"), [(1, 1, 0, 0), (1, 0, 1, 0), (1, 0, 0, 1)])
+def test_wides_cannot_be_combined_with_other_delivery_extras(wides: int, no_balls: int, byes: int, leg_byes: int) -> None:
     with pytest.raises(ValueError):
         Extras(wides=wides, no_balls=no_balls, byes=byes, leg_byes=leg_byes)
 
@@ -99,10 +94,7 @@ def test_dismissal_bowler_credit_rules() -> None:
 def test_batting_and_bowling_scorecards_are_derived() -> None:
     innings = Innings(striker_id="batter", non_striker_id="partner")
     innings.add_delivery(Delivery(batter_runs=4, striker_id="batter", bowler_id="bowler"))
-    innings.add_delivery(Delivery(
-        striker_id="batter", bowler_id="bowler",
-        dismissal=Dismissal(DismissalType.BOWLED, "batter"),
-    ))
+    innings.add_delivery(Delivery(striker_id="batter", bowler_id="bowler", dismissal=Dismissal(DismissalType.BOWLED, "batter")))
     batting = innings.batting_scorecard[0]
     bowling = innings.bowling_scorecard[0]
     assert (batting.runs, batting.fours, batting.dismissal) == (4, 1, "bowled")
@@ -111,8 +103,49 @@ def test_batting_and_bowling_scorecards_are_derived() -> None:
 
 def test_run_out_is_not_credited_to_bowler() -> None:
     innings = Innings()
-    innings.add_delivery(Delivery(
-        striker_id="batter", bowler_id="bowler",
-        dismissal=Dismissal(DismissalType.RUN_OUT, "batter", "fielder"),
-    ))
+    innings.add_delivery(Delivery(striker_id="batter", bowler_id="bowler", dismissal=Dismissal(DismissalType.RUN_OUT, "batter", "fielder")))
     assert innings.bowling_scorecard[0].wickets == 0
+
+
+def test_over_counts_legal_deliveries_and_extras() -> None:
+    over = Over(1, "bowler")
+    over.add_delivery(Delivery(extras=Extras(wides=1), bowler_id="bowler"))
+    for _ in range(6):
+        over.add_delivery(Delivery(bowler_id="bowler"))
+    assert over.is_complete
+    assert over.legal_balls == 6
+    assert over.total_runs == 1
+    with pytest.raises(ValueError):
+        over.add_delivery(Delivery(bowler_id="bowler"))
+
+
+def test_over_rejects_bowler_change() -> None:
+    over = Over(1, "bowler-a")
+    with pytest.raises(ValueError):
+        over.add_delivery(Delivery(bowler_id="bowler-b"))
+
+
+def test_innings_starts_new_over_after_six_legal_balls() -> None:
+    innings = Innings()
+    for _ in range(7):
+        innings.add_delivery(Delivery(bowler_id="bowler"))
+    assert len(innings.over_history) == 2
+    assert innings.over_history[0].is_complete
+    assert innings.over_history[1].legal_balls == 1
+
+
+def test_replacement_batter_fills_vacant_position() -> None:
+    innings = Innings(striker_id="out", non_striker_id="partner")
+    innings.add_delivery(Delivery(striker_id="out", non_striker_id="partner", dismissal=Dismissal(DismissalType.BOWLED, "out")))
+    assert innings.striker_id is None
+    innings.replace_batter("incoming", end="striker")
+    assert innings.striker_id == "incoming"
+    assert innings.non_striker_id == "partner"
+
+
+def test_replacement_requires_vacant_position_and_unique_player() -> None:
+    innings = Innings(striker_id="a", non_striker_id="b")
+    with pytest.raises(ValueError):
+        innings.replace_batter("c", end="striker")
+    with pytest.raises(ValueError):
+        innings.replace_batter("a", end="non_striker")
