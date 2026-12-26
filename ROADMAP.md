@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.3.0  
-**Status:** Python player-aware scoring, over tracking, and replacement-batter foundation implemented
+**Current version:** 1.4.0  
+**Status:** Python scoring models with delivery, extras, and dismissal validation
 
 ## v1.0.0 - Foundation
 
@@ -34,7 +34,17 @@
 - [x] Keep one bowler assigned to an over when bowler IDs are supplied.
 - [x] Allow a replacement batter to fill a vacant striker or non-striker position.
 - [x] Add tests for over completion, bowler consistency, and batter replacement.
-- [ ] Validate full cricket-law edge cases, including run-outs, retired batters, and unusual extras combinations.
+
+## v1.4.0 - Delivery and dismissal validation
+
+- [x] Validate dismissal eligibility on wides and no-balls.
+- [x] Keep timed-out and retired-out dismissals out of delivery events.
+- [x] Require fielder attribution for caught and stumped dismissals.
+- [x] Validate mutually exclusive byes/leg-byes and batter-run combinations.
+- [x] Require non-negative integer batter runs and extras.
+- [ ] Model retired-hurt return and retired-out innings accounting.
+- [ ] Implement run-out crossing and strike-end edge cases.
+- [ ] Expand validation against the complete Laws of Cricket.
 
 ## Planned capabilities
 
