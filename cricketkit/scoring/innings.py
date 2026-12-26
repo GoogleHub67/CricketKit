@@ -3,18 +3,17 @@
 from dataclasses import dataclass, field
 
 from cricketkit.scoring.delivery import Delivery
+from cricketkit.scoring.scorecard import BattingCard, BowlingCard, build_scorecard
 
 
 @dataclass(slots=True)
 class Innings:
-    """Accumulate deliveries and derive the current innings state.
-
-    This first version tracks team totals only. Batter/bowler attribution,
-    strike rotation, and dismissal types are planned follow-up features.
-    """
+    """Accumulate deliveries and derive innings totals and scorecards."""
 
     max_overs: int | None = None
     max_wickets: int = 10
+    striker_id: str | None = None
+    non_striker_id: str | None = None
     _deliveries: list[Delivery] = field(default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -22,10 +21,11 @@ class Innings:
             raise ValueError("Maximum overs must be positive.")
         if not 1 <= self.max_wickets <= 10:
             raise ValueError("Maximum wickets must be between 1 and 10.")
+        if self.striker_id is not None and self.striker_id == self.non_striker_id:
+            raise ValueError("Striker and non-striker must be different players.")
 
     @property
     def deliveries(self) -> tuple[Delivery, ...]:
-        """Return an immutable snapshot of recorded deliveries."""
         return tuple(self._deliveries)
 
     @property
@@ -34,7 +34,7 @@ class Innings:
 
     @property
     def wickets(self) -> int:
-        return sum(delivery.wicket for delivery in self._deliveries)
+        return sum(delivery.dismissal is not None or delivery.wicket for delivery in self._deliveries)
 
     @property
     def legal_balls(self) -> int:
@@ -42,21 +42,38 @@ class Innings:
 
     @property
     def overs(self) -> str:
-        """Format legal balls as cricket overs, for example 12.3."""
         return f"{self.legal_balls // 6}.{self.legal_balls % 6}"
 
     @property
     def is_complete(self) -> bool:
-        """Whether the innings has reached its over or wicket limit."""
-        all_out = self.wickets >= self.max_wickets
-        overs_finished = (
-            self.max_overs is not None
-            and self.legal_balls >= self.max_overs * 6
+        return self.wickets >= self.max_wickets or (
+            self.max_overs is not None and self.legal_balls >= self.max_overs * 6
         )
-        return all_out or overs_finished
+
+    @property
+    def batting_scorecard(self) -> tuple[BattingCard, ...]:
+        return build_scorecard(self.deliveries)[0]
+
+    @property
+    def bowling_scorecard(self) -> tuple[BowlingCard, ...]:
+        return build_scorecard(self.deliveries)[1]
 
     def add_delivery(self, delivery: Delivery) -> None:
-        """Record a delivery unless the innings is already complete."""
         if self.is_complete:
             raise ValueError("Cannot add a delivery to a completed innings.")
+        striker = delivery.striker_id or self.striker_id
+        non_striker = delivery.non_striker_id or self.non_striker_id
+        if delivery.dismissal is not None and delivery.dismissal.player_id not in (striker, non_striker):
+            raise ValueError("Dismissed player must be one of the active batters.")
         self._deliveries.append(delivery)
+        if striker is not None and non_striker is not None:
+            if delivery.total_runs % 2:
+                striker, non_striker = non_striker, striker
+            if delivery.is_legal and self.legal_balls % 6 == 0:
+                striker, non_striker = non_striker, striker
+            if delivery.dismissal is not None:
+                if delivery.dismissal.player_id == striker:
+                    striker = None
+                elif delivery.dismissal.player_id == non_striker:
+                    non_striker = None
+            self.striker_id, self.non_striker_id = striker, non_striker
