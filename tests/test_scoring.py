@@ -145,8 +145,8 @@ def test_run_out_crossing_can_combine_with_completed_odd_runs() -> None:
             batters_crossed=True,
         )
     )
-    assert innings.striker_id == "striker"
-    assert innings.non_striker_id is None
+    assert innings.striker_id is None
+    assert innings.non_striker_id == "runner"
 
 
 def test_batters_crossed_requires_run_out_and_boolean_value() -> None:
