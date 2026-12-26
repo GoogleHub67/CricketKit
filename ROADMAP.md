@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.2.0  
-**Status:** Python player-aware scoring and scorecard foundation implemented
+**Current version:** 1.3.0  
+**Status:** Python player-aware scoring, over tracking, and replacement-batter foundation implemented
 
 ## v1.0.0 - Foundation
 
@@ -26,8 +26,15 @@
 - [x] Track striker and non-striker and rotate strike on odd runs and over completion.
 - [x] Derive batting and bowling scorecard rows from recorded deliveries.
 - [x] Add tests for player identity, rotation, dismissals, and scorecards.
+
+## v1.3.0 - Overs and batter replacements
+
+- [x] Add a dedicated over model with legal-ball, run, and wicket totals.
+- [x] Track over history within an innings and start a new over after six legal balls.
+- [x] Keep one bowler assigned to an over when bowler IDs are supplied.
+- [x] Allow a replacement batter to fill a vacant striker or non-striker position.
+- [x] Add tests for over completion, bowler consistency, and batter replacement.
 - [ ] Validate full cricket-law edge cases, including run-outs, retired batters, and unusual extras combinations.
-- [ ] Add complete over model and innings-level replacement batter workflow.
 
 ## Planned capabilities
 
@@ -35,9 +42,12 @@
 - Teams, officials, venues, match formats, and match results.
 - Complete player line-ups and substitutions.
 
+### Bowling rules
+- Validate consecutive-over restrictions and innings bowling limits.
+- Add bowling figures, maidens, and detailed wicket breakdowns.
+
 ### Statistics
 - Batting averages, boundaries, strike rates, and dismissals.
-- Bowling averages, maidens, economy, and wicket breakdowns.
 - Fielding: catches, stumpings, run-outs, and dismissals.
 - Team and match summaries.
 
