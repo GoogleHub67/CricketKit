@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.1.0  
-**Status:** Python ball-by-ball scoring foundation implemented
+**Current version:** 1.2.0  
+**Status:** Python player-aware scoring and scorecard foundation implemented
 
 ## v1.0.0 - Foundation
 
@@ -18,28 +18,28 @@
 - [x] Add innings aggregation for runs, wickets, legal balls, and overs.
 - [x] Add configurable over and wicket limits.
 - [x] Add scoring-engine unit tests.
-- [ ] Add batter/bowler identity and strike rotation.
-- [ ] Add dismissal types and bowler-wicket attribution.
-- [ ] Add a complete over model and scorecard generation.
+
+## v1.2.0 - Player-aware scoring
+
+- [x] Add player identity model.
+- [x] Add dismissal types and bowler-wicket attribution rules.
+- [x] Track striker and non-striker and rotate strike on odd runs and over completion.
+- [x] Derive batting and bowling scorecard rows from recorded deliveries.
+- [x] Add tests for player identity, rotation, dismissals, and scorecards.
+- [ ] Validate full cricket-law edge cases, including run-outs, retired batters, and unusual extras combinations.
+- [ ] Add complete over model and innings-level replacement batter workflow.
 
 ## Planned capabilities
 
 ### Match model
-- Players, teams, officials, venues, innings, and deliveries.
-- Match formats and configurable rules.
-- Innings state and result representation.
+- Teams, officials, venues, match formats, and match results.
+- Complete player line-ups and substitutions.
 
 ### Statistics
-- Batting: runs, balls faced, boundaries, strike rate, and dismissals.
-- Bowling: overs, maidens, runs conceded, wickets, economy, and averages.
+- Batting averages, boundaries, strike rates, and dismissals.
+- Bowling averages, maidens, economy, and wicket breakdowns.
 - Fielding: catches, stumpings, run-outs, and dismissals.
 - Team and match summaries.
-
-### Scoring
-- Legal and illegal deliveries.
-- Byes, leg-byes, wides, no-balls, and penalty runs.
-- Over progression and innings completion.
-- Validated scorecards.
 
 ### Engineering
 - Offline-first operation.
