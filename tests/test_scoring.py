@@ -107,6 +107,60 @@ def test_run_out_is_not_credited_to_bowler() -> None:
     assert innings.bowling_scorecard[0].wickets == 0
 
 
+def test_run_out_without_crossing_leaves_survivor_at_non_striker_end() -> None:
+    innings = Innings(striker_id="striker", non_striker_id="runner")
+    innings.add_delivery(
+        Delivery(
+            striker_id="striker",
+            non_striker_id="runner",
+            dismissal=Dismissal(DismissalType.RUN_OUT, "striker", "fielder"),
+        )
+    )
+    assert innings.striker_id is None
+    assert innings.non_striker_id == "runner"
+
+
+def test_run_out_after_crossing_leaves_survivor_at_striker_end() -> None:
+    innings = Innings(striker_id="striker", non_striker_id="runner")
+    innings.add_delivery(
+        Delivery(
+            striker_id="striker",
+            non_striker_id="runner",
+            dismissal=Dismissal(DismissalType.RUN_OUT, "striker", "fielder"),
+            batters_crossed=True,
+        )
+    )
+    assert innings.striker_id == "runner"
+    assert innings.non_striker_id is None
+
+
+def test_run_out_crossing_can_combine_with_completed_odd_runs() -> None:
+    innings = Innings(striker_id="striker", non_striker_id="runner")
+    innings.add_delivery(
+        Delivery(
+            batter_runs=1,
+            striker_id="striker",
+            non_striker_id="runner",
+            dismissal=Dismissal(DismissalType.RUN_OUT, "striker", "fielder"),
+            batters_crossed=True,
+        )
+    )
+    assert innings.striker_id == "striker"
+    assert innings.non_striker_id is None
+
+
+def test_batters_crossed_requires_run_out_and_boolean_value() -> None:
+    with pytest.raises(ValueError):
+        Delivery(batters_crossed=True)
+    with pytest.raises(ValueError):
+        Delivery(
+            dismissal=Dismissal(DismissalType.BOWLED, "batter"),
+            batters_crossed=True,
+        )
+    with pytest.raises(ValueError):
+        Delivery(batters_crossed=1)  # type: ignore[arg-type]
+
+
 def test_over_counts_legal_deliveries_and_extras() -> None:
     over = Over(1, "bowler")
     over.add_delivery(Delivery(extras=Extras(wides=1), bowler_id="bowler"))
