@@ -153,6 +153,8 @@ class Innings:
         if striker is not None and non_striker is not None:
             if delivery.total_runs % 2:
                 striker, non_striker = non_striker, striker
+            if delivery.batters_crossed:
+                striker, non_striker = non_striker, striker
             if delivery.is_legal and over.is_complete:
                 striker, non_striker = non_striker, striker
             if delivery.dismissal is not None:
