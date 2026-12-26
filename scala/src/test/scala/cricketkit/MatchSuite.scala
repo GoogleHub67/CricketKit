@@ -1,3 +1,5 @@
+//> using dep org.scalameta::munit:1.3.7
+
 package cricketkit
 
 import munit.FunSuite
