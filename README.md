@@ -24,16 +24,16 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.3.0 adds a more structured Python scoring workflow:
+Version 1.4.0 strengthens Python delivery validation:
 
-- Player identity and player-attributed deliveries.
-- Extras, legal-ball tracking, dismissal types, and bowler-wicket attribution.
-- Dedicated over objects with legal-ball counts, totals, wickets, and bowler consistency checks.
-- Innings-level over history and automatic creation of the next over.
-- Replacement-batter placement into a vacant striker or non-striker position.
-- Derived batting and bowling scorecard rows and configurable innings limits.
+- Player-aware innings, overs, replacement-batter placement, and scorecards.
+- Dismissal restrictions for wides and no-balls.
+- Delivery-only validation for dismissals, with timed-out and retired-out kept separate from ball events.
+- Fielder attribution checks for caught and stumped dismissals.
+- Validation for mutually exclusive extras and batter-run/byes combinations.
+- Non-negative integer validation for runs and extras.
 
-The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md) for implementation status and planned work.
+Retired-batter lifecycle handling, full run-out crossing/strike rules, and broader cricket-law edge cases remain planned work. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
 
