@@ -237,7 +237,7 @@ def test_retired_hurt_batter_can_return_to_vacant_position() -> None:
     innings.replace_batter("temporary", end="striker")
     with pytest.raises(ValueError):
         innings.return_batter("batter", end="striker")
-    innings.striker_id = None
+    innings.retire_batter("temporary")
     innings.return_batter("batter", end="striker")
     assert innings.striker_id == "batter"
     assert innings.retired_hurt == ()
@@ -261,11 +261,9 @@ def test_only_active_batters_can_retire() -> None:
 def test_returning_batter_requires_vacant_position() -> None:
     innings = Innings(striker_id="batter", non_striker_id="partner")
     innings.retire_batter("batter")
-    innings.return_batter("batter", end="striker")
-    innings.retire_batter("partner")
-    innings.retire_batter("batter")
+    innings.replace_batter("temporary", end="striker")
     with pytest.raises(ValueError):
-        innings.return_batter("partner", end="striker")
+        innings.return_batter("batter", end="striker")
 
 
 def test_player_aware_innings_requires_both_batters_before_next_delivery() -> None:
