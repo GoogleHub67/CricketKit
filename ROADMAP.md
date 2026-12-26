@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.5.0  
-**Status:** Python scoring with batter retirement and return lifecycle support
+**Current version:** 1.6.0  
+**Status:** Python scoring with batter lifecycle and explicit run-out crossing support
 
 ## v1.0.0 - Foundation
 
@@ -50,7 +50,16 @@
 - [x] Count retired-out batters as wickets and prevent their return.
 - [x] Require both batting positions to be occupied before another player-aware delivery.
 - [x] Add tests for retirement, return eligibility, and vacant positions.
-- [ ] Model run-out end attribution and completed-run rules explicitly.
+- [x] Record whether batters crossed before a run-out and apply the corresponding end change.
+- [x] Apply completed-run rotation, run-out crossing, and end-of-over rotation as distinct events.
+- [ ] Validate the full range of run-out timing and completed-run edge cases against the Laws of Cricket.
+
+## v1.6.0 - Run-out crossing and strike management
+
+- [x] Add explicit `batters_crossed` metadata for run-out deliveries.
+- [x] Reject crossing metadata on non-run-out deliveries.
+- [x] Update surviving batter position after crossing, completed runs, and over completion.
+- [x] Add tests for crossing, non-crossing, and odd completed runs.
 
 ## Planned capabilities
 
