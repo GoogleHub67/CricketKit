@@ -19,14 +19,20 @@ def test_no_ball_is_not_legal_but_can_include_byes() -> None:
     assert delivery.total_runs == 3
 
 
-def test_wides_cannot_be_combined_with_other_delivery_extras() -> None:
-    for extras in (
-        Extras(wides=1, no_balls=1),
-        Extras(wides=1, byes=1),
-        Extras(wides=1, leg_byes=1),
-    ):
-        with pytest.raises(ValueError):
-            Delivery(extras=extras)
+@pytest.mark.parametrize(
+    ("wides", "no_balls", "byes", "leg_byes"),
+    [(1, 1, 0, 0), (1, 0, 1, 0), (1, 0, 0, 1)],
+)
+def test_wides_cannot_be_combined_with_other_delivery_extras(
+    wides: int, no_balls: int, byes: int, leg_byes: int
+) -> None:
+    with pytest.raises(ValueError):
+        Delivery(extras=Extras(
+            wides=wides,
+            no_balls=no_balls,
+            byes=byes,
+            leg_byes=leg_byes,
+        ))
 
 
 def test_negative_extras_are_rejected() -> None:
