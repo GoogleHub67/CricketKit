@@ -39,8 +39,36 @@ class Dismissal:
             raise ValueError("Dismissed player ID cannot be empty.")
         if self.fielder_id is not None and not self.fielder_id.strip():
             raise ValueError("Fielder ID cannot be empty.")
+        if self.fielder_id == self.player_id:
+            raise ValueError("A batter cannot be their own assisting fielder.")
+        if self.kind in (DismissalType.CAUGHT, DismissalType.STUMPED) and self.fielder_id is None:
+            raise ValueError(f"{self.kind.value} dismissals require a fielder ID.")
 
     @property
     def counts_as_bowler_wicket(self) -> bool:
         """Whether the dismissal is credited to the bowler."""
         return self.kind in _BOWLER_CREDITED
+
+    @property
+    def occurs_on_delivery(self) -> bool:
+        """Whether this dismissal can be recorded against a delivery."""
+        return self.kind not in (DismissalType.TIMED_OUT, DismissalType.RETIRED_OUT)
+
+    def is_valid_on(self, *, is_wide: bool, is_no_ball: bool) -> bool:
+        """Check whether this dismissal is permitted for the delivery type."""
+        if not self.occurs_on_delivery:
+            return False
+        if is_wide:
+            return self.kind in {
+                DismissalType.RUN_OUT,
+                DismissalType.STUMPED,
+                DismissalType.OBSTRUCTING_FIELD,
+                DismissalType.HIT_BALL_TWICE,
+            }
+        if is_no_ball:
+            return self.kind in {
+                DismissalType.RUN_OUT,
+                DismissalType.OBSTRUCTING_FIELD,
+                DismissalType.HIT_BALL_TWICE,
+            }
+        return True
