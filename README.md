@@ -24,13 +24,16 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.1.0 includes a Python scoring foundation:
+Version 1.2.0 includes a Python player-aware scoring foundation:
 
-- Validated delivery and extras models.
-- Legal-ball tracking for wides and no-balls.
-- Innings totals, wickets, overs, and configurable completion limits.
+- Player identity and player-attributed deliveries.
+- Extras and legal-ball tracking.
+- Dismissal types with bowler-wicket attribution rules.
+- Strike rotation on odd runs and completed overs.
+- Derived batting and bowling scorecard rows.
+- Innings totals and configurable completion limits.
 
-The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md) for the implementation status and next milestones.
+The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain separate supporting foundations. See [ROADMAP.md](ROADMAP.md) for implementation status and planned work.
 
 ## Getting started
 
@@ -38,17 +41,7 @@ Python development requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
-```
-
-Activate the environment, then install the package in editable mode:
-
-```bash
 python -m pip install -e ".[dev]"
-```
-
-Run the test suite:
-
-```bash
 python -m pytest
 ```
 
