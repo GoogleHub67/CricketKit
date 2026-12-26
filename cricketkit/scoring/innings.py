@@ -1,4 +1,4 @@
-"""Innings-level aggregation for the CricketKit scoring engine."""
+"""Innings-level aggregation and batter lifecycle management."""
 
 from dataclasses import dataclass, field
 
@@ -9,7 +9,7 @@ from cricketkit.scoring.scorecard import BattingCard, BowlingCard, build_scoreca
 
 @dataclass(slots=True)
 class Innings:
-    """Accumulate deliveries and derive innings totals and scorecards."""
+    """Accumulate deliveries, track batter availability, and derive scorecards."""
 
     max_overs: int | None = None
     max_wickets: int = 10
@@ -17,6 +17,8 @@ class Innings:
     non_striker_id: str | None = None
     _deliveries: list[Delivery] = field(default_factory=list, init=False, repr=False)
     _overs: list[Over] = field(default_factory=list, init=False, repr=False)
+    _retired_hurt: set[str] = field(default_factory=set, init=False, repr=False)
+    _retired_out: set[str] = field(default_factory=set, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.max_overs is not None and self.max_overs <= 0:
@@ -39,12 +41,23 @@ class Innings:
         return self._overs[-1] if self._overs and not self._overs[-1].is_complete else None
 
     @property
+    def retired_hurt(self) -> tuple[str, ...]:
+        return tuple(sorted(self._retired_hurt))
+
+    @property
+    def retired_out(self) -> tuple[str, ...]:
+        return tuple(sorted(self._retired_out))
+
+    @property
     def total_runs(self) -> int:
         return sum(delivery.total_runs for delivery in self._deliveries)
 
     @property
     def wickets(self) -> int:
-        return sum(delivery.dismissal is not None or delivery.wicket for delivery in self._deliveries)
+        delivery_wickets = sum(
+            delivery.dismissal is not None or delivery.wicket for delivery in self._deliveries
+        )
+        return delivery_wickets + len(self._retired_out)
 
     @property
     def legal_balls(self) -> int:
@@ -68,28 +81,65 @@ class Innings:
     def bowling_scorecard(self) -> tuple[BowlingCard, ...]:
         return build_scorecard(self.deliveries)[1]
 
-    def replace_batter(self, player_id: str, *, end: str) -> None:
-        """Place a new batter into a vacant striker or non-striker position."""
-        if not player_id.strip():
-            raise ValueError("Player ID cannot be empty.")
+    def _validate_vacant_end(self, end: str) -> None:
         if end not in ("striker", "non_striker"):
             raise ValueError("End must be 'striker' or 'non_striker'.")
+        if end == "striker" and self.striker_id is not None:
+            raise ValueError("The striker position is not vacant.")
+        if end == "non_striker" and self.non_striker_id is not None:
+            raise ValueError("The non-striker position is not vacant.")
+
+    def replace_batter(self, player_id: str, *, end: str) -> None:
+        """Place a new batter in a vacant position after a dismissal."""
+        if not player_id.strip():
+            raise ValueError("Player ID cannot be empty.")
+        if self.is_complete:
+            raise ValueError("Cannot replace a batter in a completed innings.")
+        self._validate_vacant_end(end)
         if player_id in (self.striker_id, self.non_striker_id):
             raise ValueError("Replacement batter is already active.")
+        if player_id in self._retired_hurt or player_id in self._retired_out:
+            raise ValueError("A retired batter must use the return process, if eligible.")
         if end == "striker":
-            if self.striker_id is not None:
-                raise ValueError("The striker position is not vacant.")
             self.striker_id = player_id
         else:
-            if self.non_striker_id is not None:
-                raise ValueError("The non-striker position is not vacant.")
             self.non_striker_id = player_id
+
+    def retire_batter(self, player_id: str, *, retired_out: bool = False) -> None:
+        """Record a batter retiring hurt or retiring out and vacate their position."""
+        if self.is_complete:
+            raise ValueError("Cannot retire a batter in a completed innings.")
+        if player_id not in (self.striker_id, self.non_striker_id):
+            raise ValueError("Only an active batter can retire.")
+        if retired_out:
+            self._retired_out.add(player_id)
+        else:
+            self._retired_hurt.add(player_id)
+        if self.striker_id == player_id:
+            self.striker_id = None
+        else:
+            self.non_striker_id = None
+
+    def return_batter(self, player_id: str, *, end: str) -> None:
+        """Allow a batter who retired hurt to resume in a vacant position."""
+        if self.is_complete:
+            raise ValueError("Cannot return a batter to a completed innings.")
+        if player_id not in self._retired_hurt:
+            raise ValueError("Only a batter who retired hurt can return.")
+        self._validate_vacant_end(end)
+        if end == "striker":
+            self.striker_id = player_id
+        else:
+            self.non_striker_id = player_id
+        self._retired_hurt.remove(player_id)
 
     def add_delivery(self, delivery: Delivery) -> None:
         if self.is_complete:
             raise ValueError("Cannot add a delivery to a completed innings.")
         striker = delivery.striker_id or self.striker_id
         non_striker = delivery.non_striker_id or self.non_striker_id
+        if (striker is None) != (non_striker is None):
+            raise ValueError("Both batting positions must be filled before recording a delivery.")
         if delivery.dismissal is not None and delivery.dismissal.player_id not in (striker, non_striker):
             raise ValueError("Dismissed player must be one of the active batters.")
 
