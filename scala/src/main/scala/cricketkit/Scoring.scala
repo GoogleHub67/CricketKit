@@ -51,6 +51,7 @@ final case class Delivery(
     batterRuns: Int = 0,
     extras: Extras = Extras(),
     dismissal: Option[Dismissal] = None,
+    wicket: Boolean = false,
     strikerId: Option[String] = None,
     nonStrikerId: Option[String] = None,
     bowlerId: Option[String] = None,
@@ -69,6 +70,7 @@ final case class Delivery(
   require(dismissal.forall(_.isValidOn(extras)), "Dismissal is not valid for this delivery")
 
   def totalRuns: Int = batterRuns + extras.total
+  def isWicket: Boolean = wicket || dismissal.nonEmpty
   def isLegal: Boolean = extras.wides == 0 && extras.noBalls == 0
 
 final case class InningsTotals(
@@ -80,7 +82,7 @@ final case class InningsTotals(
     "Innings totals are outside valid ranges")
 
   def record(delivery: Delivery): InningsTotals =
-    val nextWickets = wickets + delivery.dismissal.size
+    val nextWickets = wickets + (if delivery.isWicket then 1 else 0)
     require(nextWickets <= 10, "An innings cannot exceed ten wickets")
     copy(
       runs = runs + delivery.totalRuns,
