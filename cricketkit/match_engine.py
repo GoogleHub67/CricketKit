@@ -67,7 +67,11 @@ class MatchSession:
             if not valid_follow_on:
                 raise ValueError("The same team cannot bat in consecutive innings without a valid Test follow-on.")
         elif follow_on:
-            raise ValueError("A follow-on can only be applied when the same team bats again.");
+            raise ValueError("A follow-on can only be applied when the same team bats again.")
+        if not striker_id.strip() or not non_striker_id.strip():
+            raise ValueError("Opening batter IDs cannot be empty.")
+        if striker_id == non_striker_id:
+            raise ValueError("Striker and non-striker must be different players.")
         eligible_batters = self._eligible_players(batting_team_id)
         if eligible_batters and not {striker_id, non_striker_id}.issubset(eligible_batters):
             raise ValueError("Both opening batters must belong to the selected batting team.")
@@ -116,7 +120,13 @@ class MatchSession:
             and delivery.dismissal.fielder_id not in fielding_players
         ):
             raise ValueError("Fielder must belong to the fielding team.")
-        current.add_delivery(delivery)
+        current.add_delivery(
+            replace(
+                delivery,
+                striker_id=expected_striker,
+                non_striker_id=expected_non_striker,
+            )
+        )
 
     def close_innings(self) -> None:
         current = self.current_innings
