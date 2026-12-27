@@ -162,14 +162,14 @@ class SQLiteStore:
                         dismissal = delivery.dismissal
                         connection.execute(
                             """INSERT INTO deliveries(
-                                innings_id, sequence_number, over_number, batter_runs, wides,
+                                innings_id, sequence_number, over_number, batter_runs, wicket, wides,
                                 no_balls, byes, leg_byes, penalty_runs, striker_id,
                                 non_striker_id, bowler_id, dismissed_player_id,
                                 dismissal_type, fielder_id, batters_crossed
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                             (
                                 innings_id, sequence, over.number, delivery.batter_runs,
-                                delivery.extras.wides, delivery.extras.no_balls,
+                                int(delivery.wicket), delivery.extras.wides, delivery.extras.no_balls,
                                 delivery.extras.byes, delivery.extras.leg_byes,
                                 delivery.extras.penalty_runs, delivery.striker_id,
                                 delivery.non_striker_id, delivery.bowler_id,
