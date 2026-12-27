@@ -16,6 +16,8 @@ def test_match_session_starts_and_records_an_innings():
     innings = session.start_innings("a", striker_id="p1", non_striker_id="p2")
     session.record_delivery(Delivery(batter_runs=4, bowler_id="b1"))
     assert innings.total_runs == 4
+    assert innings.batting_scorecard[0].player_id == "p1"
+    assert innings.batting_scorecard[0].runs == 4
     assert session.current_innings is innings
 
 
