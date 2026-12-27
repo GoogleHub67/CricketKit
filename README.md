@@ -29,7 +29,7 @@ Version 1.9.9 completes the first usable backend foundation across Python, Scala
 - Python provides validated match, venue, playing-XI, toss, official, and result models; a match-session lifecycle; the ball-by-ball scoring engine; scorecards; and an SQLite repository.
 - Match sessions manage innings transitions, alternating batting teams, format-specific innings limits, delivery recording, innings closure, and final match results.
 - SQLite persists teams, player rosters, match metadata, officials, line-ups, results, innings totals, and ordered delivery events. Foreign keys, checks, indexes, and triggers protect stored records.
-- Scala now has matching match-domain models, delivery/extras/dismissal validation, innings totals, and statistics.
+- Scala now has matching match-domain models, match-session lifecycle orchestration, delivery/extras/dismissal validation, innings totals, and statistics.
 - Rust now provides validated delivery primitives, extras handling, dismissal attribution, innings aggregation, run rate, and unit tests.
 - Python tests cover domain validation, match orchestration, scoring, statistics, and SQLite persistence. Scala and Rust include backend unit suites.
 
