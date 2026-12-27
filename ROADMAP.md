@@ -81,28 +81,23 @@
 - [x] Attach optional officials to match metadata.
 - [x] Add Python and Scala tests for official assignment and validation.
 
-## Planned capabilities
+## Next backend capabilities
 
-### Match model
-- Venues as structured entities, match results, and full line-ups.
+### Match operations
 - Substitutions and playing-condition configuration.
+- Test follow-on and declaration edge cases beyond the current session lifecycle.
+- Match abandonment, interruptions, revised targets, and super-over workflows.
 
-### Bowling rules
+### Bowling and statistics
 - Validate consecutive-over restrictions and innings bowling limits.
-- Add bowling figures, maidens, and detailed wicket breakdowns.
-
-### Statistics
-- Batting averages, boundaries, strike rates, and dismissals.
-- Fielding: catches, stumpings, run-outs, and dismissals.
-- Team and match summaries.
+- Add maiden-over calculation and full bowling figures.
+- Add batting averages, fielding figures, partnerships, and fall-of-wicket analytics.
+- Add team and match summaries.
 
 ### Engineering
-- Offline-first operation.
-- Deterministic calculations and comprehensive tests.
-- Python and Scala as the primary implementations.
-- Rust for selected performance-sensitive components.
-- SQL for persistence and analytical queries.
-
+- Complete Laws of Cricket validation, especially run-out timing and completed-run edge cases.
+- Add repository migration/versioning and concurrency tests.
+- Add cross-language golden test vectors to guarantee Python, Scala, and Rust parity.
 ## Scope boundaries
 
 - No external API is required for the initial release.
