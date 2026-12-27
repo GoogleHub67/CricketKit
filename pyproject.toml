@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cricketkit"
-version = "1.8.0"
-description = "A multi-language cricket toolkit for statistics, scoring and match analysis."
+version = "1.9.9"
+description = "A multi-language cricket engine with match orchestration, scoring, analytics, and SQLite persistence."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "TBD" }
