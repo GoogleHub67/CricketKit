@@ -222,7 +222,7 @@ class CricketKitApp(tk.Tk):
         self.dismissal_var = tk.StringVar(value="None")
         self.dismissed_var = tk.StringVar()
         self.fielder_var = tk.StringVar()
-        self.bowler_var = tk.StringVar(value=self.scorer.player_name(self.active_bowler))
+        self.bowler_var = tk.StringVar(value=f"{self.scorer.player_name(self.active_bowler)} [{self.active_bowler}]")
         ttk.Label(panel, text="Runs off bat").grid(row=0, column=0, sticky="w", padx=6, pady=6)
         ttk.Combobox(panel, textvariable=self.runs_var, values=("0", "1", "2", "3", "4", "5", "6"), state="readonly", width=10).grid(row=0, column=1, padx=6, pady=6)
         ttk.Label(panel, text="Extras").grid(row=0, column=2, sticky="w", padx=6, pady=6)
