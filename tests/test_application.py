@@ -53,3 +53,40 @@ def test_scorer_handles_dismissal_and_replacement(tmp_path):
     assert scorer.current_innings.striker_id is None
     scorer.replace_batter("a-3", end="striker")
     assert scorer.current_innings.striker_id == "a-3"
+
+
+def test_scorer_can_undo_last_delivery_and_persist_restored_state(tmp_path):
+    match = create_match(make_setup())
+    scorer = CricketScorer(match, tmp_path / "undo.db")
+    scorer.start_innings("team-a", "a-1", "a-2")
+    scorer.record_delivery(batter_runs=4, bowler_id="b-1")
+    scorer.record_delivery(wides=1, bowler_id="b-1")
+    assert scorer.current_innings.total_runs == 5
+    scorer.undo_last_delivery()
+    assert scorer.current_innings.total_runs == 4
+    assert scorer.current_innings.legal_balls == 1
+    record = scorer.store.get_innings_record(match.match_id, 1)
+    assert record["total_runs"] == 4
+    assert len(record["deliveries"]) == 1
+
+
+def test_scorer_rejects_undo_when_no_delivery_exists(tmp_path):
+    match = create_match(make_setup())
+    scorer = CricketScorer(match, tmp_path / "empty-undo.db")
+    scorer.start_innings("team-a", "a-1", "a-2")
+    try:
+        scorer.undo_last_delivery()
+    except ValueError as exc:
+        assert "no delivery" in str(exc).lower()
+    else:
+        raise AssertionError("Expected empty undo stack to be rejected.")
+
+
+def test_store_lists_recent_matches(tmp_path):
+    match = create_match(make_setup())
+    scorer = CricketScorer(match, tmp_path / "history.db")
+    history = scorer.store.list_recent_matches()
+    assert len(history) == 1
+    assert history[0]["match_id"] == match.match_id
+    assert "Falcons" in history[0]["teams"]
+    assert "Titans" in history[0]["teams"]
