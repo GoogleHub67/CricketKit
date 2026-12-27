@@ -139,13 +139,14 @@ class CricketScorer:
             dismissal = Dismissal(dismissal_type, dismissed_player_id, fielder_id)
         if self.current_innings is None:
             raise ValueError("Start an innings before recording deliveries.")
-        self._undo_stack.append(deepcopy(self.current_innings))
+        previous_state = deepcopy(self.current_innings)
         self.session.record_delivery(Delivery(
             batter_runs=batter_runs,
             extras=Extras(wides, no_balls, byes, leg_byes, penalty_runs),
             bowler_id=bowler_id,
             dismissal=dismissal,
         ))
+        self._undo_stack.append(previous_state)
         self._persist()
 
     def undo_last_delivery(self) -> None:
