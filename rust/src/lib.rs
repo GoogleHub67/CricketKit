@@ -225,6 +225,16 @@ mod tests {
     }
 
     #[test]
+    fn records_generic_wicket_without_dismissal_metadata() {
+        let event = Delivery {
+            wicket: true,
+            ..delivery(0, Extras::default())
+        };
+        let totals = InningsTotals::default().record(event).unwrap();
+        assert_eq!(totals.wickets, 1);
+    }
+
+    #[test]
     fn enforces_ten_wicket_limit() {
         let totals = InningsTotals { wickets: 10, ..InningsTotals::default() };
         let out = Delivery {
