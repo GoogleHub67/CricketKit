@@ -24,17 +24,16 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.8.0 extends the paired Python and Scala match-domain models with match officials:
+Version 1.9.9 completes the first usable backend foundation across Python, Scala, Rust, and SQLite:
 
-- Teams contain player identities and reject duplicate player IDs.
-- Match formats include Test, ODI, T20, and T10, with scheduled over limits for limited-overs formats.
-- Toss records capture the winning team and whether it chose to bat or bowl.
-- Match metadata tracks the two teams, format, optional venue and date, toss, lifecycle status, and assigned officials.
-- Officials can be assigned as either on-field umpire, third umpire, reserve umpire, or match referee. Unassigned roles remain optional, and provided names cannot be blank.
-- Validation prevents a match from containing the same team twice or naming a toss winner outside the match.
+- Python provides validated match, venue, playing-XI, toss, official, and result models; a match-session lifecycle; the ball-by-ball scoring engine; scorecards; and an SQLite repository.
+- Match sessions manage innings transitions, alternating batting teams, format-specific innings limits, delivery recording, innings closure, and final match results.
+- SQLite persists teams, player rosters, match metadata, officials, line-ups, results, innings totals, and ordered delivery events. Foreign keys, checks, indexes, and triggers protect stored records.
+- Scala now has matching match-domain models, delivery/extras/dismissal validation, innings totals, and statistics.
+- Rust now provides validated delivery primitives, extras handling, dismissal attribution, innings aggregation, run rate, and unit tests.
+- Python tests cover domain validation, match orchestration, scoring, statistics, and SQLite persistence. Scala and Rust include backend unit suites.
 
-The Python scoring engine also supports player-aware innings, over history, delivery validation, scorecards, batter retirement, and explicit run-out crossing metadata. Full Laws of Cricket edge-case validation remains ongoing. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain supporting foundations. See [ROADMAP.md](ROADMAP.md).
-
+The backend is deliberately offline-first. This release does not include the interactive user interface. Full Laws of Cricket edge-case validation, advanced playing conditions, and production deployment concerns remain tracked in [ROADMAP.md](ROADMAP.md).
 ## Getting started
 
 Python development requires Python 3.11 or newer.
@@ -49,14 +48,34 @@ python -m pytest
 
 The Scala module supports Scala CLI as its primary build and test workflow. Install Scala CLI and a JDK 17 or newer.
 
-From the repository's `scala` directory:
+From the repository root (or the `scala` directory):
 
 ```bash
 scala-cli compile .
 scala-cli test .
 ```
 
-The shared Scala CLI configuration in `project.scala` pins Scala 3.8.4. The MUnit test dependency is declared directly in the test suite, so Scala CLI does not need to interpret the SBT build file. The `build.sbt` file is kept in sync for SBT users.
+The shared Scala CLI configuration in `scala/project.scala` pins Scala 3.8.4. The MUnit test dependency is declared directly in the test suite, so Scala CLI does not need to interpret the SBT build file. The `build.sbt` file is kept in sync for SBT users.
+
+### Rust development
+
+Install Rust and Cargo, then run from the repository root:
+
+```bash
+cd rust
+cargo test
+```
+
+### SQLite storage
+
+The schema is in `sql/schema.sql`. The Python `SQLiteStore` initializes it and persists match and innings snapshots:
+
+```python
+from cricketkit import SQLiteStore
+
+store = SQLiteStore("cricketkit.db")
+store.initialize()
+```
 
 ## License
 
