@@ -18,14 +18,16 @@
 - [x] Add innings setup with batting team, opening batters, opening bowler, and over limit.
 - [x] Add live scoring controls for batter runs, wides, no-balls, byes, and leg-byes.
 - [x] Add delivery dismissal selection and replacement-batter handling.
+- [x] Add one-click run controls, selectable bowlers, and last-delivery undo with persisted rollback.
+- [x] Add batting/bowling scorecards, economy/strike-rate data, and over summaries.
 - [x] Persist match metadata and ball-by-ball innings snapshots in SQLite.
 - [x] Add application-service tests for setup, validation, scoring persistence, and batter replacement.
-- [ ] Add match-history browsing and reopen/resume support.
+- [x] Add persistent match-history browsing. Reopening an in-progress match is still planned.
 - [x] Add innings transitions and an innings-summary screen; final-result entry remains planned.
 - [x] Add a small TypeScript contract layer for match summaries, playing XIs, delivery inputs, and innings snapshots.
 - [x] Add strict TypeScript compile-time checks to continuous integration.
-- [ ] Add batting and bowling scorecard panels and over-by-over visualization.
-- [ ] Add UI automation tests and packaged Windows builds.
+- [x] Add batting and bowling scorecard panels with over-by-over summaries.
+- [ ] Add full UI automation tests and packaged Windows builds.
 
 ## Remaining backend hardening
 - [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs, and unusual dismissal cases.
