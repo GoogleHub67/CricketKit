@@ -1,0 +1,192 @@
+name: Build all bins
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build \${{ matrix.platform }} applications
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: macos
+    runs-on: \${{ matrix.os }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set release version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "APP_VERSION=\${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "APP_VERSION=1.10.0" >> "$GITHUB_ENV"
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Scala CLI
+        uses: VirtusLab/scala-cli-setup@v1
+        with:
+          jvm: temurin:17
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot rpm
+
+      - name: Install Windows WiX toolset
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version=3.14.1 --yes --no-progress
+          $wix = Join-Path $env:ProgramFiles 'WiX Toolset v3.14\bin'
+          if (Test-Path $wix) {
+            $wix | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Run Scala tests
+        run: scala-cli test scala
+
+      - name: Package Scala desktop application
+        shell: bash
+        run: |
+          mkdir -p dist/jpackage dist/release
+          scala-cli --power package scala --assembly \
+            --main-class cricketkit.CricketKitApp \
+            --output dist/CricketKit-Scala.jar \
+            --force
+          jpackage \
+            --type app-image \
+            --input dist \
+            --dest dist/jpackage \
+            --name CricketKit-Scala \
+            --main-jar CricketKit-Scala.jar \
+            --main-class cricketkit.CricketKitApp \
+            --app-version "$APP_VERSION"
+
+      - name: Package Scala Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          jpackage \
+            --type msi \
+            --input dist \
+            --dest dist/release \
+            --name CricketKit-Scala \
+            --main-jar CricketKit-Scala.jar \
+            --main-class cricketkit.CricketKitApp \
+            --app-version "$APP_VERSION"
+          7z a "dist/release/CricketKit-Scala-Windows-x64.zip" "./dist/jpackage/CricketKit-Scala/*"
+
+      - name: Package Scala Linux installers
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          jpackage \
+            --type deb \
+            --input dist \
+            --dest dist/release \
+            --name CricketKit-Scala \
+            --main-jar CricketKit-Scala.jar \
+            --main-class cricketkit.CricketKitApp \
+            --app-version "$APP_VERSION"
+          jpackage \
+            --type rpm \
+            --input dist \
+            --dest dist/release \
+            --name CricketKit-Scala \
+            --main-jar CricketKit-Scala.jar \
+            --main-class cricketkit.CricketKitApp \
+            --app-version "$APP_VERSION"
+          tar -czf dist/release/CricketKit-Scala-Linux-x64.tar.gz -C dist/jpackage CricketKit-Scala
+
+      - name: Package Scala macOS disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          jpackage \
+            --type dmg \
+            --input dist \
+            --dest dist/release \
+            --name CricketKit-Scala \
+            --main-jar CricketKit-Scala.jar \
+            --main-class cricketkit.CricketKitApp \
+            --app-version "$APP_VERSION"
+          ditto -c -k --sequesterRsrc --keepParent \
+            dist/jpackage/CricketKit-Scala.app \
+            dist/release/CricketKit-Scala-macOS-arm64.zip
+
+      - name: Install Python application and PyInstaller
+        run: python -m pip install . pyinstaller
+
+      - name: Package Python desktop application
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            pyinstaller --noconfirm --clean --windowed --onedir \
+              --collect-data cricketkit \
+              --name CricketKit-Python cricketkit/app.py
+            ditto -c -k --sequesterRsrc --keepParent \
+              dist/CricketKit-Python.app \
+              dist/release/CricketKit-Python-macOS-arm64.zip
+          else
+            pyinstaller --noconfirm --clean --windowed --onefile \
+              --collect-data cricketkit \
+              --name CricketKit-Python cricketkit/app.py
+            if [[ "$RUNNER_OS" == "Windows" ]]; then
+              7z a dist/release/CricketKit-Python-Windows-x64.zip dist/CricketKit-Python.exe
+            else
+              chmod +x dist/CricketKit-Python
+              tar -czf dist/release/CricketKit-Python-Linux-x64.tar.gz -C dist CricketKit-Python
+            fi
+          fi
+
+      - name: Upload platform release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-\${{ matrix.platform }}-artifacts
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/**/*
