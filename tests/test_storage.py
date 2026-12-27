@@ -91,3 +91,21 @@ def test_schema_enforces_foreign_keys_and_check_constraints(tmp_path):
             )
     finally:
         connection.close()
+
+
+def test_schema_rejects_delivery_players_from_the_wrong_side(tmp_path):
+    store = SQLiteStore(tmp_path / "cricketkit.db")
+    store.initialize()
+    store.save_match(_match())
+    innings_id = store.save_innings("m1", "a", 1, Innings())
+    connection = store.connect()
+    try:
+        with pytest.raises(sqlite3.IntegrityError, match="striker"):
+            connection.execute(
+                """INSERT INTO deliveries(
+                    innings_id, sequence_number, over_number, striker_id, bowler_id
+                ) VALUES (?, 1, 1, 'b1', 'a1')""",
+                (innings_id,),
+            )
+    finally:
+        connection.close()
