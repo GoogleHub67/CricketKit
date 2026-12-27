@@ -21,7 +21,7 @@ class SQLiteStore:
         return connection
 
     def initialize(self) -> None:
-        schema_path = Path(__file__).resolve().parent.parent / "sql" / "schema.sql"
+        schema_path = Path(__file__).resolve().parent / "schema.sql"
         connection = self.connect()
         try:
             connection.executescript(schema_path.read_text(encoding="utf-8"))
