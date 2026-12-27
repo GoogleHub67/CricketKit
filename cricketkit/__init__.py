@@ -16,6 +16,8 @@ from cricketkit.matches import (
     TossDecision,
 )
 from cricketkit.players import Player
+from cricketkit.match_engine import MatchSession
+from cricketkit.storage import SQLiteStore
 
 __all__ = [
     "Match",
@@ -23,6 +25,8 @@ __all__ = [
     "MatchOfficials",
     "MatchResult",
     "MatchResultType",
+    "MatchSession",
+    "SQLiteStore",
     "PlayingXI",
     "Venue",
     "MatchStatus",
