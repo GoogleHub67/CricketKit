@@ -41,3 +41,25 @@ class MatchSuite extends FunSuite:
     intercept[IllegalArgumentException] {
       Match("match-3", india, india, MatchFormat.Test)
     }
+
+  test("match officials can be assigned to roles"):
+    val officials = MatchOfficials(
+      onFieldUmpire1 = Some("Umpire One"),
+      onFieldUmpire2 = Some("Umpire Two"),
+      thirdUmpire = Some("Third Umpire"),
+      matchReferee = Some("Match Referee")
+    )
+    val matchInfo = Match(
+      "match-officials",
+      india,
+      australia,
+      MatchFormat.ODI,
+      officials = Some(officials)
+    )
+    assertEquals(matchInfo.officials, Some(officials))
+    assertEquals(matchInfo.officials.flatMap(_.reserveUmpire), None)
+
+  test("match officials reject blank role names"):
+    intercept[IllegalArgumentException] {
+      MatchOfficials(onFieldUmpire1 = Some(" "))
+    }
