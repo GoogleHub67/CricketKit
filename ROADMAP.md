@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.7.0  
-**Status:** Python and Scala match-domain models added alongside the Python scoring engine
+**Current version:** 1.8.0  
+**Status:** Python and Scala match models now include optional match officials
 
 ## v1.0.0 - Foundation
 
@@ -59,7 +59,7 @@
 - [x] Add tests for crossing, non-crossing, and odd completed runs.
 - [ ] Validate the full range of run-out timing and completed-run edge cases against the Laws of Cricket.
 
-## v1.7.0 - Match domain models
+## v1.7.0 - Match domain models and build configuration
 
 - [x] Add Python and Scala player identity models.
 - [x] Add Python and Scala team models with player membership.
@@ -72,10 +72,19 @@
 - [x] Configure Scala CLI with a pinned Scala version and an explicit MUnit test dependency.
 - [x] Keep the SBT Scala version and MUnit dependency aligned with Scala CLI.
 
+## v1.8.0 - Match officials
+
+- [x] Add immutable Python and Scala match-officials models.
+- [x] Support two on-field umpires, a third umpire, a reserve umpire, and a match referee.
+- [x] Allow roles to remain unassigned.
+- [x] Reject blank names for assigned official roles.
+- [x] Attach optional officials to match metadata.
+- [x] Add Python and Scala tests for official assignment and validation.
+
 ## Planned capabilities
 
 ### Match model
-- Match officials, venues, match results, and full line-ups.
+- Venues as structured entities, match results, and full line-ups.
 - Substitutions and playing-condition configuration.
 
 ### Bowling rules
