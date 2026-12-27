@@ -105,21 +105,15 @@ def test_match_officials_can_be_assigned_to_roles(teams: tuple[Team, Team]) -> N
 
 
 @pytest.mark.parametrize(
-    "officials",
+    ("role", "name"),
     [
-        MatchOfficials(on_field_umpire_1=" "),
-        MatchOfficials(on_field_umpire_2=""),
-        MatchOfficials(third_umpire=" "),
-        MatchOfficials(reserve_umpire=""),
-        MatchOfficials(match_referee=" "),
+        ("on_field_umpire_1", " "),
+        ("on_field_umpire_2", ""),
+        ("third_umpire", " "),
+        ("reserve_umpire", ""),
+        ("match_referee", " "),
     ],
 )
-def test_match_official_names_cannot_be_blank(officials: MatchOfficials) -> None:
+def test_match_official_names_cannot_be_blank(role: str, name: str) -> None:
     with pytest.raises(ValueError, match="non-empty"):
-        MatchOfficials(
-            on_field_umpire_1=officials.on_field_umpire_1,
-            on_field_umpire_2=officials.on_field_umpire_2,
-            third_umpire=officials.third_umpire,
-            reserve_umpire=officials.reserve_umpire,
-            match_referee=officials.match_referee,
-        )
+        MatchOfficials(**{role: name})
