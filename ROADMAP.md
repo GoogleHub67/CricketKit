@@ -22,6 +22,8 @@
 - [x] Add application-service tests for setup, validation, scoring persistence, and batter replacement.
 - [ ] Add match-history browsing and reopen/resume support.
 - [x] Add innings transitions and an innings-summary screen; final-result entry remains planned.
+- [x] Add a small TypeScript contract layer for match summaries, playing XIs, delivery inputs, and innings snapshots.
+- [x] Add strict TypeScript compile-time checks to continuous integration.
 - [ ] Add batting and bowling scorecard panels and over-by-over visualization.
 - [ ] Add UI automation tests and packaged Windows builds.
 
@@ -36,5 +38,5 @@
 - Offline-first; no external API required for scoring.
 - Python is the primary application and scoring integration layer.
 - Scala and Rust remain supporting cricket-engine components.
-- Tkinter is the initial native desktop UI; TypeScript remains optional for future interface needs.
-- No JavaScript or Node.js runtime is required.
+- Tkinter is the initial native desktop UI; TypeScript provides a small, strict interoperability contract layer and may support future interface components.
+- No JavaScript or Node.js runtime is required to run the desktop scorer; Node.js is only needed when type-checking the optional TypeScript contracts.
