@@ -1,4 +1,4 @@
-"""Match, team, format, and toss domain models."""
+"""Match, team, format, officials, and toss domain models."""
 
 from dataclasses import dataclass, field
 from enum import Enum
@@ -72,6 +72,28 @@ class Toss:
 
 
 @dataclass(frozen=True, slots=True)
+class MatchOfficials:
+    """Officials assigned to a match; unassigned roles remain None."""
+
+    on_field_umpire_1: str | None = None
+    on_field_umpire_2: str | None = None
+    third_umpire: str | None = None
+    reserve_umpire: str | None = None
+    match_referee: str | None = None
+
+    def __post_init__(self) -> None:
+        for role, name in (
+            ("On-field umpire 1", self.on_field_umpire_1),
+            ("On-field umpire 2", self.on_field_umpire_2),
+            ("Third umpire", self.third_umpire),
+            ("Reserve umpire", self.reserve_umpire),
+            ("Match referee", self.match_referee),
+        ):
+            if name is not None and not name.strip():
+                raise ValueError(f"{role} must be non-empty when provided.")
+
+
+@dataclass(frozen=True, slots=True)
 class Match:
     """Immutable match metadata linking two teams and optional toss details."""
 
@@ -83,6 +105,7 @@ class Match:
     scheduled_date: str | None = None
     toss: Toss | None = None
     status: MatchStatus = MatchStatus.SCHEDULED
+    officials: MatchOfficials | None = None
 
     def __post_init__(self) -> None:
         if not self.match_id.strip():
