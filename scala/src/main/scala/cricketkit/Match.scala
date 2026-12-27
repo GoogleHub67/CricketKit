@@ -28,6 +28,19 @@ final case class Toss(
 ):
   require(winnerTeamId.trim.nonEmpty, "Toss winner team ID cannot be empty")
 
+final case class MatchOfficials(
+    onFieldUmpire1: Option[String] = None,
+    onFieldUmpire2: Option[String] = None,
+    thirdUmpire: Option[String] = None,
+    reserveUmpire: Option[String] = None,
+    matchReferee: Option[String] = None
+):
+  require(onFieldUmpire1.forall(_.trim.nonEmpty), "On-field umpire 1 must be non-empty when provided")
+  require(onFieldUmpire2.forall(_.trim.nonEmpty), "On-field umpire 2 must be non-empty when provided")
+  require(thirdUmpire.forall(_.trim.nonEmpty), "Third umpire must be non-empty when provided")
+  require(reserveUmpire.forall(_.trim.nonEmpty), "Reserve umpire must be non-empty when provided")
+  require(matchReferee.forall(_.trim.nonEmpty), "Match referee must be non-empty when provided")
+
 final case class Match(
     matchId: String,
     teamA: Team,
@@ -36,7 +49,8 @@ final case class Match(
     venue: Option[String] = None,
     scheduledDate: Option[String] = None,
     toss: Option[Toss] = None,
-    status: MatchStatus = MatchStatus.Scheduled
+    status: MatchStatus = MatchStatus.Scheduled,
+    officials: Option[MatchOfficials] = None
 ):
   require(matchId.trim.nonEmpty, "Match ID cannot be empty")
   require(teamA.teamId != teamB.teamId, "A match must have two different teams")
