@@ -1,44 +1,45 @@
 # CricketKit Roadmap
 
 **Current version:** 1.10.0  
-**Status:** First interactive desktop scorer implemented with Tkinter, Python match services, and SQLite persistence. The initial UI milestone covers match setup, innings setup, live delivery entry, dismissal/replacement handling, and durable ball-by-ball snapshots.
+**Status:** Native Scala desktop scoring interface added using JDK Swing. The Python/Tkinter scorer remains available and continues to use the Python application services and SQLite store.
 
 ## Completed releases
 
 ### v1.9.9 - Backend foundation
-- [x] Python match domain, session lifecycle, scoring, scorecards, statistics, and SQLite repository.
-- [x] Scala match domain, session lifecycle, scoring primitives, and statistics.
+- [x] Python match domain, session lifecycle, scoring, scorecards, statistics and SQLite repository.
+- [x] Scala match domain, session lifecycle, scoring primitives and statistics.
 - [x] Rust delivery validation and innings aggregation.
-- [x] Normalized SQLite schema and backend test suites across Python, Scala, and Rust.
+- [x] Normalized SQLite schema and backend test suites across Python, Scala and Rust.
 
 ### v1.10.0 - Interactive desktop scorer
-- [x] Add an offline-first desktop application using Python's built-in Tkinter UI toolkit.
-- [x] Add match setup for two teams, 22-player squads, format, venue, and toss.
-- [x] Validate and construct playing XIs from the setup screen.
-- [x] Add innings setup with batting team, opening batters, opening bowler, and over limit.
-- [x] Add live scoring controls for batter runs, wides, no-balls, byes, and leg-byes.
-- [x] Add delivery dismissal selection and replacement-batter handling.
-- [x] Add one-click run controls, selectable bowlers, and last-delivery undo with persisted rollback.
-- [x] Add batting/bowling scorecards, economy/strike-rate data, and over summaries.
-- [x] Persist match metadata and ball-by-ball innings snapshots in SQLite.
-- [x] Add application-service tests for setup, validation, scoring persistence, and batter replacement.
-- [x] Add persistent match-history browsing. Reopening an in-progress match is still planned.
-- [x] Add innings transitions and an innings-summary screen; final-result entry remains planned.
-- [x] Add a small TypeScript contract layer for match summaries, playing XIs, delivery inputs, and innings snapshots.
-- [x] Add strict TypeScript compile-time checks to continuous integration.
-- [x] Add batting and bowling scorecard panels with over-by-over summaries.
-- [ ] Add full UI automation tests and packaged Windows builds.
+- [x] Add an offline-first Python/Tkinter scorer with match setup and SQLite persistence.
+- [x] Add a native Scala desktop frontend using Java Swing from the JDK.
+- [x] Add match setup for two teams, 22-player squads, format, venue and toss.
+- [x] Add innings setup with batting team, opening batters, opening bowler and over limit.
+- [x] Add quick scoring for 0, 1, 2, 3, 4 and 6.
+- [x] Add wides, no-balls, byes and leg-byes.
+- [x] Add supported dismissal selection, fielder attribution for catches/stumpings and replacement-batter selection.
+- [x] Add bowler selection, strike rotation and last-delivery undo in the Scala UI.
+- [x] Add batting/bowling scorecard views and over-by-over summaries.
+- [x] Add local match-history summary persistence for the Scala UI.
+- [x] Retain Python SQLite persistence, match history and application-service tests.
+- [x] Keep TypeScript as a small strict compile-time contract layer, without a JavaScript runtime requirement for either desktop app.
+- [x] Add a Windows CMD launcher for the Scala desktop app.
+- [ ] Add in-progress match reopening and full delivery-by-delivery restoration to the Scala UI.
+- [ ] Add complete match-result entry, tie/draw/no-result handling and Test follow-on controls to the Scala UI.
+- [ ] Connect the Scala UI to the Python application service and shared SQLite persistence, or formally consolidate the application workflow in one engine.
+- [ ] Add UI automation tests and packaged Windows builds.
 
 ## Remaining backend hardening
-- [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs, and unusual dismissal cases.
-- [ ] Add bowling restrictions, over allocation, maiden-over calculation, and full bowling figures.
-- [ ] Add complete batting, bowling, fielding, partnership, and fall-of-wicket analytics.
+- [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs and unusual dismissal cases.
+- [ ] Add bowling restrictions, over allocation, maiden-over calculation and full bowling figures.
+- [ ] Add complete batting, bowling, fielding, partnership and fall-of-wicket analytics.
 - [ ] Add repository migration/versioning and concurrency tests.
-- [ ] Add cross-language golden test vectors to guarantee Python, Scala, and Rust parity.
+- [ ] Add cross-language golden test vectors to guarantee Python, Scala and Rust parity.
 
 ## Scope and architecture
-- Offline-first; no external API required for scoring.
-- Python is the primary application and scoring integration layer.
-- Scala and Rust remain supporting cricket-engine components.
-- Tkinter is the initial native desktop UI; TypeScript provides a small, strict interoperability contract layer and may support future interface components.
-- No JavaScript or Node.js runtime is required to run the desktop scorer; Node.js is only needed when type-checking the optional TypeScript contracts.
+- Offline-first; no external API is required for scoring.
+- Python remains the mature application-services and SQLite persistence implementation.
+- Scala provides the native desktop interface and typed cricket domain/scoring implementation.
+- The Scala UI currently has its own in-process match workflow and separate summary-history file; shared Python/SQLite integration remains planned.
+- TypeScript provides a small, strict compile-time contract layer. No JavaScript or Node.js runtime is needed to run either desktop app.
