@@ -216,6 +216,7 @@ class CricketKitApp(tk.Tk):
         self.replacement = tk.StringVar()
         self.replacement_box = ttk.Combobox(self.content, textvariable=self.replacement, state="readonly")
         ttk.Button(self.content, text="Replace dismissed batter", command=self._replace).pack(anchor="e")
+        ttk.Button(self.content, text="Close innings / continue", command=self._close_innings).pack(anchor="e", pady=(8, 0))
         self._refresh_score()
 
     def _fielding_team_id(self) -> str:
@@ -254,6 +255,39 @@ class CricketKitApp(tk.Tk):
             self._refresh_score()
         except Exception as exc:
             messagebox.showerror("Delivery rejected", str(exc), parent=self)
+
+    def _close_innings(self) -> None:
+        assert self.scorer is not None
+        try:
+            self.scorer.close_innings()
+            innings_limit = 4 if self.scorer.match.format is MatchFormat.TEST else 2
+            if len(self.scorer.session.innings) < innings_limit:
+                self.show_innings_setup()
+            else:
+                self.show_match_summary()
+        except Exception as exc:
+            messagebox.showerror("Could not close innings", str(exc), parent=self)
+
+    def show_match_summary(self) -> None:
+        assert self.scorer is not None
+        self._clear()
+        ttk.Label(self.content, text="Innings summary", style="Title.TLabel").pack(anchor="w", pady=(0, 14))
+        panel = ttk.Frame(self.content, style="Panel.TFrame", padding=18)
+        panel.pack(fill="x")
+        for index, innings in enumerate(self.scorer.session.innings):
+            team = self.scorer.team_by_id(self.scorer.session.batting_team_ids[index])
+            ttk.Label(
+                panel,
+                text=f"{team.name}  {innings.total_runs}/{innings.wickets}  ({innings.overs} overs)",
+                font=("Segoe UI", 15, "bold"),
+            ).pack(anchor="w", pady=7)
+        ttk.Label(
+            self.content,
+            text="All scheduled innings have been entered. Match result entry and resume support are planned for a future release.",
+            style="Muted.TLabel",
+            wraplength=800,
+        ).pack(anchor="w", pady=18)
+        ttk.Button(self.content, text="Create another match", style="Accent.TButton", command=self.show_setup).pack(anchor="e")
 
     def _replace(self) -> None:
         assert self.scorer is not None and self.scorer.current_innings is not None
