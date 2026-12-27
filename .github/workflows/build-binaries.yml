@@ -64,7 +64,7 @@ jobs:
         shell: pwsh
         run: |
           choco install wixtoolset --version=3.14.1 --yes --no-progress
-          $wix = Join-Path $env:ProgramFiles 'WiX Toolset v3.14\bin'
+          $wix = Join-Path ${env:ProgramFiles(x86)} 'WiX Toolset v3.14\bin'
           if (Test-Path $wix) {
             $wix | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           }
@@ -75,14 +75,14 @@ jobs:
       - name: Package Scala desktop application
         shell: bash
         run: |
-          mkdir -p dist/jpackage dist/release
+          mkdir -p dist/scala-input dist/jpackage dist/release
           scala-cli --power package scala --assembly \
             --main-class cricketkit.CricketKitApp \
-            --output dist/CricketKit-Scala.jar \
+            --output dist/scala-input/CricketKit-Scala.jar \
             --force
           jpackage \
             --type app-image \
-            --input dist \
+            --input dist/scala-input \
             --dest dist/jpackage \
             --name CricketKit-Scala \
             --main-jar CricketKit-Scala.jar \
@@ -95,13 +95,13 @@ jobs:
         run: |
           jpackage \
             --type msi \
-            --input dist \
+            --input dist/scala-input \
             --dest dist/release \
             --name CricketKit-Scala \
             --main-jar CricketKit-Scala.jar \
             --main-class cricketkit.CricketKitApp \
             --app-version "$APP_VERSION"
-          7z a "dist/release/CricketKit-Scala-Windows-x64.zip" "./dist/jpackage/CricketKit-Scala/*"
+          python -c "import shutil; shutil.make_archive('dist/release/CricketKit-Scala-Windows', 'zip', 'dist/jpackage', 'CricketKit-Scala')"
 
       - name: Package Scala Linux installers
         if: runner.os == 'Linux'
@@ -109,7 +109,7 @@ jobs:
         run: |
           jpackage \
             --type deb \
-            --input dist \
+            --input dist/scala-input \
             --dest dist/release \
             --name CricketKit-Scala \
             --main-jar CricketKit-Scala.jar \
@@ -117,7 +117,7 @@ jobs:
             --app-version "$APP_VERSION"
           jpackage \
             --type rpm \
-            --input dist \
+            --input dist/scala-input \
             --dest dist/release \
             --name CricketKit-Scala \
             --main-jar CricketKit-Scala.jar \
@@ -131,7 +131,7 @@ jobs:
         run: |
           jpackage \
             --type dmg \
-            --input dist \
+            --input dist/scala-input \
             --dest dist/release \
             --name CricketKit-Scala \
             --main-jar CricketKit-Scala.jar \
@@ -141,8 +141,10 @@ jobs:
             dist/jpackage/CricketKit-Scala.app \
             dist/release/CricketKit-Scala-macOS-arm64.zip
 
-      - name: Install Python application and PyInstaller
-        run: python -m pip install . pyinstaller
+      - name: Install Python application and build dependencies
+        run: |
+          python -m pip install ".[dev]" pyinstaller
+          python -m pytest
 
       - name: Package Python desktop application
         shell: bash
@@ -150,19 +152,21 @@ jobs:
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             pyinstaller --noconfirm --clean --windowed --onedir \
               --collect-data cricketkit \
+              --distpath dist/python-dist --workpath dist/python-build --specpath dist/python-spec \
               --name CricketKit-Python cricketkit/app.py
             ditto -c -k --sequesterRsrc --keepParent \
-              dist/CricketKit-Python.app \
+              dist/python-dist/CricketKit-Python.app \
               dist/release/CricketKit-Python-macOS-arm64.zip
           else
             pyinstaller --noconfirm --clean --windowed --onefile \
               --collect-data cricketkit \
+              --distpath dist/python-dist --workpath dist/python-build --specpath dist/python-spec \
               --name CricketKit-Python cricketkit/app.py
             if [[ "$RUNNER_OS" == "Windows" ]]; then
-              7z a dist/release/CricketKit-Python-Windows-x64.zip dist/CricketKit-Python.exe
+              python -c "import shutil; shutil.make_archive('dist/release/CricketKit-Python-Windows-x64', 'zip', 'dist/python-dist', 'CricketKit-Python.exe')"
             else
-              chmod +x dist/CricketKit-Python
-              tar -czf dist/release/CricketKit-Python-Linux-x64.tar.gz -C dist CricketKit-Python
+              chmod +x dist/python-dist/CricketKit-Python
+              tar -czf dist/release/CricketKit-Python-Linux-x64.tar.gz -C dist/python-dist CricketKit-Python
             fi
           fi
 
