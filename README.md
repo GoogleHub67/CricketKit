@@ -1,90 +1,96 @@
 # CricketKit
 
-An offline-first, multi-language cricket scoring toolkit and desktop match scorer. The core is built primarily with **Python** and **Scala**, with supporting **Rust** and **SQLite** components.
+An offline-first, multi-language cricket scoring toolkit and desktop match scorer. The primary implementation languages are **Python** and **Scala**, with supporting **Rust**, **SQL**, and a small **TypeScript** contracts layer.
 
-## v1.10.0: Interactive desktop scorer
+## v1.10.0: Native desktop scorer
 
-CricketKit now includes a desktop scorer built with Python's standard-library Tkinter toolkit. It does not require a browser, JavaScript runtime, Node.js, or a network connection.
+CricketKit now has a native desktop interface written in Scala. The UI uses Java Swing from the JDK, so it does not need JavaFX, a browser, Node.js, or a JavaScript runtime.
 
-### Features
-- Create a match with two teams and 11-player squads.
-- Choose T10, T20, ODI, or Test format and record the toss.
-- Set the batting side, opening batters, opening bowler, and innings over limit.
-- Record batter runs, wides, no-balls, byes, and leg-byes.
-- Record supported delivery dismissals and replace dismissed batters.
-- Save match metadata and ordered ball-by-ball innings snapshots to a local SQLite database.
+### Scala desktop features
+- Create matches with two teams, 11-player squads, format, toss and optional venue.
+- T10, T20, ODI and Test match formats.
+- Select batting/bowling teams, opening batters, opening bowler and over limit.
+- Record 0, 1, 2, 3, 4 and 6 with quick-scoring buttons.
+- Record wides, no-balls, byes and leg-byes.
+- Record supported dismissals, attribute fielders for catches/stumpings, and select replacement batters.
+- Change the bowler, rotate strike, track overs and undo the last delivery.
+- View batting and bowling figures and over-by-over summaries.
+- Save match summaries locally and browse recent match history.
 
-### Run the desktop app
+### Run the Scala desktop app
 
-Python 3.11 or newer is required. From the repository root:
+Install **JDK 17 or newer** and **Scala CLI**. From the repository root:
+
+```cmd
+scala-cli run scala --main-class cricketkit.CricketKitApp
+```
+
+On Windows, you can also launch it with:
+
+```cmd
+run-cricketkit.cmd
+```
+
+The Scala desktop app stores its match-history summaries in `%USERPROFILE%\\.cricketkit\\scala-match-history.tsv`. It works offline.
+
+### Run the Python desktop scorer
+
+The earlier Python/Tkinter scorer remains available:
 
 ```cmd
 py -3.11 -m cricketkit.app
 ```
 
-The database is created at `%USERPROFILE%\.cricketkit\cricketkit.db`.
+The Python scorer uses SQLite at `%USERPROFILE%\\.cricketkit\\cricketkit.db` and retains its application-service persistence and history functionality.
 
-### Run tests
+## Tests
+
+Python:
 
 ```cmd
 py -3.11 -m pytest
 ```
 
-## Backend development
-
-### Scala
-
-Install Scala CLI and JDK 17 or newer:
+Scala:
 
 ```cmd
+cd scala
 scala-cli compile .
 scala-cli test .
 ```
 
-### Rust
+Rust:
 
 ```cmd
 cd rust
 cargo test
 ```
 
-## Language focus
-
-| Language | Development emphasis | Role |
-|---|---:|---|
-| Python | 40–45% | Core library, application, analysis, tooling |
-| Scala | 30–35% | Typed domain model and analytics |
-| Rust | 10% | Performance-focused components |
-| SQL | 8–10% | Persistence and queries |
-| TypeScript | 2–6% | Typed interface contracts and future UI integration |
-
-The TypeScript layer currently contains compile-time contracts only. It adds no JavaScript runtime to the scorer; Node.js is not required to run the desktop application.
-
-## Architecture
-
-- `cricketkit/`: Python domain, scoring, persistence, application services, and desktop UI.
-- `scala/`: Scala domain, session lifecycle, scoring primitives, and statistics.
-- `rust/`: Rust scoring primitives and tests.
-- `sql/schema.sql`: normalized SQLite schema (also packaged as `cricketkit/schema.sql`).
-- `tests/`: Python backend and application-service tests.
-
-### TypeScript contracts
-
-The `typescript/` directory defines strict, compile-time contracts for match summaries, teams, innings snapshots, and delivery input. These contracts provide a small interoperability layer for future interfaces without replacing the Python scoring engine.
-
-Type-check the contracts (requires Node.js/npm for the TypeScript compiler):
+TypeScript contracts (requires Node.js/npm for type-checking only):
 
 ```cmd
 npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
 ```
 
-See [ROADMAP.md](ROADMAP.md) for completed milestones and planned work.
+## Language focus
 
+| Language | Development emphasis | Role |
+|---|---:|---|
+| Python | 40–45% | Core library, application services, persistence and analysis |
+| Scala | 30–35% | Typed cricket domain, scoring and native desktop interface |
+| Rust | 10% | Performance-focused scoring components |
+| SQL | 8–10% | Relational persistence and queries |
+| TypeScript | 2–6% | Strict compile-time interface contracts |
 
-### Live scoring controls
+## Architecture
 
-The desktop scorer includes one-click run entry, extras and dismissal recording, bowler selection, batter replacement, last-delivery undo, SQLite persistence, match-history browsing, and batting/bowling scorecards with over summaries. Launch it with:
+- `cricketkit/`: Python domain, scoring, persistence, application services and Tkinter interface.
+- `scala/`: Scala domain, scoring, statistics and native Swing desktop interface.
+- `rust/`: Rust scoring primitives and tests.
+- `sql/schema.sql`: normalized SQLite schema, also packaged as `cricketkit/schema.sql`.
+- `typescript/`: strict compile-time contracts for match and scoring data.
+- `tests/`: Python backend and application-service tests.
 
-```cmd
-py -3.11 -m cricketkit.app
-```
+The Scala desktop frontend currently runs its own in-process scoring workflow and writes a separate lightweight match-history file. It does not yet call the Python application service or read/write the Python SQLite database. The Python and Scala scorers are therefore separate applications at this stage, not a shared live client/server stack.
+
+See [ROADMAP.md](ROADMAP.md) for implementation status and remaining work.
