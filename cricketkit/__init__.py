@@ -1,6 +1,6 @@
 """CricketKit: cricket scoring, statistics, and analysis."""
 
-__version__ = "1.9.9"
+__version__ = "1.10.0"
 
 from cricketkit.matches import (
     Match,
@@ -18,6 +18,7 @@ from cricketkit.matches import (
 from cricketkit.players import Player
 from cricketkit.match_engine import MatchSession
 from cricketkit.storage import SQLiteStore
+from cricketkit.application import CricketScorer, MatchSetup, create_match
 
 __all__ = [
     "Match",
@@ -27,6 +28,9 @@ __all__ = [
     "MatchResultType",
     "MatchSession",
     "SQLiteStore",
+    "CricketScorer",
+    "MatchSetup",
+    "create_match",
     "PlayingXI",
     "Venue",
     "MatchStatus",
