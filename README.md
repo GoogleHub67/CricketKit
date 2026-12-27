@@ -24,12 +24,13 @@ These percentages describe project emphasis, not a required source-code ratio. J
 
 ## Current status
 
-Version 1.7.0 adds paired Python and Scala match-domain models:
+Version 1.8.0 extends the paired Python and Scala match-domain models with match officials:
 
 - Teams contain player identities and reject duplicate player IDs.
 - Match formats include Test, ODI, T20, and T10, with scheduled over limits for limited-overs formats.
 - Toss records capture the winning team and whether it chose to bat or bowl.
-- Match metadata tracks the two teams, format, optional venue and date, toss, and lifecycle status.
+- Match metadata tracks the two teams, format, optional venue and date, toss, lifecycle status, and assigned officials.
+- Officials can be assigned as either on-field umpire, third umpire, reserve umpire, or match referee. Unassigned roles remain optional, and provided names cannot be blank.
 - Validation prevents a match from containing the same team twice or naming a toss winner outside the match.
 
 The Python scoring engine also supports player-aware innings, over history, delivery validation, scorecards, batter retirement, and explicit run-out crossing metadata. Full Laws of Cricket edge-case validation remains ongoing. The Scala statistics implementation, Rust run-rate helper, and SQLite-compatible schema remain supporting foundations. See [ROADMAP.md](ROADMAP.md).
