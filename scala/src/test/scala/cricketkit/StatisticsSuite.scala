@@ -13,7 +13,7 @@ class StatisticsSuite extends FunSuite:
   test("bowling overs and economy use legal balls"):
     val figures = BowlingStats(15, 24, wickets = 2)
     assertEquals(figures.overs, "2.3")
-    assertEqualsDouble(figures.economy, 9.6, 0.0001)
+    assert(math.abs(figures.economy - 9.6) < 0.0001)
 
   test("run rate validates inputs and handles zero legal balls"):
     assertEquals(Statistics.runRate(30, 20), 9.0)
