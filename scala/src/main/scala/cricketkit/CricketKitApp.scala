@@ -76,7 +76,7 @@ private final class CricketKitApp {
   private val frame = new JFrame("CricketKit | Match Centre")
   private val databaseDir = Paths.get(System.getProperty("user.home"), ".cricketkit")
   private val historyFile = databaseDir.resolve("scala-match-history.tsv")
-  private var match: Option[MatchData] = None
+  private var activeMatch: Option[MatchData] = None
   private var undoStack = List.empty[Vector[InningsData]]
   private val status = new JLabel("Ready to score.")
   private val scoreTitle = new JLabel("No match in progress")
@@ -205,7 +205,7 @@ private final class CricketKitApp {
           case _ => MatchFormat.T20
         }
         val winner = if (tossWinner.getSelectedIndex == 0) a.teamId else b.teamId
-        match = Some(MatchData(a, b, fmt, venue.getText.trim, winner, tossDecision.getSelectedItem.toString))
+        activeMatch = Some(MatchData(a, b, fmt, venue.getText.trim, winner, tossDecision.getSelectedItem.toString))
         undoStack = Nil
         val battingFirst = if ((winner == a.teamId && tossDecision.getSelectedIndex == 0) || (winner == b.teamId && tossDecision.getSelectedIndex == 1)) a else b
         val firstBowling = if (battingFirst.teamId == a.teamId) b else a
@@ -217,7 +217,7 @@ private final class CricketKitApp {
   }
 
   private def startInningsDialog(defaultBatting: String, defaultBowling: String): Unit = {
-    val m = match.get
+    val m = activeMatch.get
     val batting = new JComboBox[String](Array(m.teamA, m.teamB).map(t => s"${t.name} [${t.teamId}]"))
     batting.setSelectedIndex(if (defaultBatting == m.teamA.teamId) 0 else 1)
     val batTeam = m.team(defaultBatting)
@@ -310,11 +310,11 @@ private final class CricketKitApp {
     wicket.addActionListener(_ => wicketDialog())
     val changeBowler = new JButton("Change bowler…")
     changeBowler.addActionListener(_ => bowlerDialog())
-    val undo = new JButton("Undo last ball")
-    undo.addActionListener(_ => undo())
+    val undoButton = new JButton("Undo last ball")
+    undoButton.addActionListener(_ => undo())
     val close = new JButton("Close innings")
     close.addActionListener(_ => closeInnings())
-    actions.add(wicket); actions.add(changeBowler); actions.add(undo); actions.add(close)
+    actions.add(wicket); actions.add(changeBowler); actions.add(undoButton); actions.add(close)
     scoring.add(Box.createVerticalStrut(12)); scoring.add(actions)
     overText.setEditable(false); overText.setFont(new Font("Monospaced", Font.PLAIN, 13))
     scoring.add(Box.createVerticalStrut(12)); scoring.add(new JLabel("OVER-BY-OVER"))
@@ -451,7 +451,7 @@ private final class CricketKitApp {
 
   private def refreshScorecard(): Unit = {
     scorecardModel.clear()
-    match.foreach { m =>
+    activeMatch.foreach { m =>
       m.innings.zipWithIndex.foreach { case (inn, idx) =>
         scorecardModel.addElement(s"INNINGS ${idx + 1}: ${m.team(inn.battingTeam).name}  ${inn.runs}/${inn.wickets} (${inn.overs} ov)")
         val batters = (inn.balls.flatMap(b => Vector(b.striker, b.nonStriker)) ++ Vector(inn.striker, inn.nonStriker)).distinct
