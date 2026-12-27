@@ -291,13 +291,13 @@ class CricketKitApp(tk.Tk):
         window.geometry("760x520")
         window.configure(bg="#101820")
         ttk.Label(window, text="Batting", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
-        batting = ttk.Treeview(window, columns=("runs", "balls", "4s", "6s", "dismissal"), show="headings", height=8)
-        for key, label, width in (("runs", "Runs", 65), ("balls", "Balls", 65), ("4s", "4s", 50), ("6s", "6s", 50), ("dismissal", "Dismissal", 220)):
+        batting = ttk.Treeview(window, columns=("batter", "runs", "balls", "4s", "6s", "dismissal"), show="headings", height=8)
+        for key, label, width in (("batter", "Batter", 160), ("runs", "Runs", 65), ("balls", "Balls", 65), ("4s", "4s", 50), ("6s", "6s", 50), ("dismissal", "Dismissal", 160)):
             batting.heading(key, text=label)
             batting.column(key, width=width, anchor="center")
         batting.pack(fill="x", padx=18)
         for card in innings.batting_scorecard:
-            batting.insert("", "end", values=(self.scorer.player_name(card.player_id), card.runs, card.balls, card.fours, card.sixes, card.dismissal or "not out"))
+            batting.insert("", "end", values=(self.scorer.player_name(card.player_id), card.runs, card.balls_faced, card.fours, card.sixes, card.dismissal or "not out"))
         ttk.Label(window, text="Bowling", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
         bowling = ttk.Treeview(window, columns=("overs", "runs", "wickets", "economy"), show="headings", height=7)
         for key, label in (("overs", "Overs"), ("runs", "Runs"), ("wickets", "Wickets"), ("economy", "Economy")):
@@ -305,9 +305,8 @@ class CricketKitApp(tk.Tk):
             bowling.column(key, width=100, anchor="center")
         bowling.pack(fill="x", padx=18)
         for card in innings.bowling_scorecard:
-            overs = f"{card.balls // 6}.{card.balls % 6}"
-            economy = card.runs * 6 / card.balls if card.balls else 0
-            bowling.insert("", "end", values=(overs, card.runs, card.wickets, f"{economy:.2f}"))
+            overs = card.overs
+            bowling.insert("", "end", values=(overs, card.runs_conceded, card.wickets, f"{card.economy:.2f}"))
 
     def _close_innings(self) -> None:
         assert self.scorer is not None
