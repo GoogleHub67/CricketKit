@@ -25,10 +25,13 @@
 - [x] Retain Python SQLite persistence, match history and application-service tests.
 - [x] Keep TypeScript as a small strict compile-time contract layer, without a JavaScript runtime requirement for either desktop app.
 - [x] Add a Windows CMD launcher for the Scala desktop app.
+- [x] Add a cross-platform GitHub Actions packaging workflow for the Scala and Python desktop apps.
+- [ ] Validate Windows, Linux and macOS release artifacts through successful CI runs.
+- [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
 - [ ] Add in-progress match reopening and full delivery-by-delivery restoration to the Scala UI.
 - [ ] Add complete match-result entry, tie/draw/no-result handling and Test follow-on controls to the Scala UI.
 - [ ] Connect the Scala UI to the Python application service and shared SQLite persistence, or formally consolidate the application workflow in one engine.
-- [ ] Add UI automation tests and packaged Windows builds.
+- [ ] Add UI automation tests.
 
 ## Remaining backend hardening
 - [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs and unusual dismissal cases.
