@@ -108,17 +108,51 @@ CREATE TABLE IF NOT EXISTS deliveries (
     dismissed_player_id TEXT REFERENCES players(player_id),
     dismissal_type TEXT CHECK (dismissal_type IN (
         'bowled', 'caught', 'lbw', 'run_out', 'stumped', 'hit_wicket',
-        'hit_ball_twice', 'obstructing_field', 'timed_out', 'retired_out'
+        'hit_ball_twice', 'obstructing_field'
     )),
     fielder_id TEXT REFERENCES players(player_id),
     batters_crossed INTEGER NOT NULL DEFAULT 0 CHECK (batters_crossed IN (0, 1)),
     UNIQUE (innings_id, sequence_number),
     CHECK (NOT (wides > 0 AND (no_balls > 0 OR byes > 0 OR leg_byes > 0))),
     CHECK (NOT (byes > 0 AND leg_byes > 0)),
-    CHECK (NOT (batters_crossed = 1 AND dismissal_type <> 'run_out'))
+    CHECK (batters_crossed = 0 OR dismissal_type = 'run_out'),
+    CHECK (striker_id IS NULL OR non_striker_id IS NULL OR striker_id <> non_striker_id),
+    CHECK ((byes = 0 AND leg_byes = 0) OR batter_runs = 0),
+    CHECK (dismissal_type NOT IN ('caught', 'stumped') OR fielder_id IS NOT NULL),
+    CHECK (fielder_id IS NULL OR dismissed_player_id IS NULL OR fielder_id <> dismissed_player_id),
+    CHECK (wides = 0 OR dismissal_type IS NULL OR dismissal_type IN ('run_out', 'stumped', 'obstructing_field', 'hit_ball_twice')),
+    CHECK (no_balls = 0 OR dismissal_type IS NULL OR dismissal_type IN ('run_out', 'obstructing_field', 'hit_ball_twice'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_matches_status_date ON matches(status, scheduled_date);
 CREATE INDEX IF NOT EXISTS idx_innings_match ON innings(match_id, innings_number);
 CREATE INDEX IF NOT EXISTS idx_deliveries_innings_sequence ON deliveries(innings_id, sequence_number);
 CREATE INDEX IF NOT EXISTS idx_players_team ON players(team_id);
+
+CREATE TRIGGER IF NOT EXISTS validate_toss_winner_after_teams
+AFTER INSERT ON match_teams
+WHEN (SELECT COUNT(*) FROM match_teams WHERE match_id = NEW.match_id) = 2
+BEGIN
+    SELECT CASE
+        WHEN (SELECT toss_winner_team_id FROM matches WHERE match_id = NEW.match_id) IS NOT NULL
+         AND NOT EXISTS (
+            SELECT 1 FROM match_teams
+            WHERE match_id = NEW.match_id
+              AND team_id = (SELECT toss_winner_team_id FROM matches WHERE match_id = NEW.match_id)
+         )
+        THEN RAISE(ABORT, 'toss winner must be a match team')
+    END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS validate_result_winner
+BEFORE INSERT ON match_results
+WHEN NEW.winner_team_id IS NOT NULL
+BEGIN
+    SELECT CASE
+        WHEN NOT EXISTS (
+            SELECT 1 FROM match_teams
+            WHERE match_id = NEW.match_id AND team_id = NEW.winner_team_id
+        )
+        THEN RAISE(ABORT, 'winning team must belong to the match')
+    END;
+END;
