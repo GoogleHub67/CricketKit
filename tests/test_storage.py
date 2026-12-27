@@ -4,7 +4,7 @@ import pytest
 
 from cricketkit.matches import (
     Match, MatchFormat, MatchOfficials, MatchResult, MatchResultType,
-    PlayingXI, Team, Toss, TossDecision, Venue,
+    MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
 )
 from cricketkit.players import Player
 from cricketkit.scoring import Delivery, Extras, Innings
@@ -44,7 +44,7 @@ def test_store_saves_match_result(tmp_path):
     match = _match()
     from dataclasses import replace
     completed = replace(
-        match, status=__import__("cricketkit.matches", fromlist=["MatchStatus"]).MatchStatus.COMPLETED,
+        match, status=MatchStatus.COMPLETED,
         result=MatchResult(MatchResultType.WIN, "a", margin_runs=12),
     )
     store.save_match(completed)
