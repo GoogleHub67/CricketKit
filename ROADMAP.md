@@ -112,7 +112,7 @@
 - [x] Add validated playing-XI models with captain and wicketkeeper membership.
 - [x] Add match outcomes for wins, ties, draws, and no-results, including validated winning margins.
 - [x] Validate match completion state and winning-team membership.
-- [x] Add Python match-session orchestration for innings transitions, delivery recording, and match completion.
+- [x] Add Python and Scala match-session orchestration for innings transitions, delivery recording, follow-ons, and match completion.
 - [x] Expand Scala with delivery, extras, dismissal, and innings-total models.
 - [x] Expand Rust with validated delivery primitives, dismissal attribution, extras, and innings aggregation.
 - [x] Expand SQLite into a normalized match, roster, line-up, officials, result, innings, and delivery store.
