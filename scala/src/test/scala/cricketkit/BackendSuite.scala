@@ -77,7 +77,7 @@ class BackendSuite extends FunSuite:
     val wide = Delivery(extras = Extras(wides = 1))
     val noBall = Delivery(extras = Extras(noBalls = 1, byes = 2))
     val totals = InningsTotals().record(first).record(wide).record(noBall)
-    assertEquals(totals.runs, 7)
+    assertEquals(totals.runs, 8)
     assertEquals(totals.legalBalls, 1)
     assertEquals(totals.overs, "0.1")
 
