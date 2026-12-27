@@ -51,6 +51,7 @@ pub struct Delivery {
     pub batter_runs: u32,
     pub extras: Extras,
     pub dismissal: Option<DismissalKind>,
+    pub wicket: bool,
     pub fielder_present: bool,
     pub striker_present: bool,
     pub non_striker_present: bool,
@@ -123,7 +124,7 @@ pub struct InningsTotals {
 impl InningsTotals {
     pub fn record(self, delivery: Delivery) -> Result<Self, &'static str> {
         delivery.validate()?;
-        let wickets = self.wickets + u8::from(delivery.dismissal.is_some());
+        let wickets = self.wickets + u8::from(delivery.wicket || delivery.dismissal.is_some());
         if wickets > 10 {
             return Err("an innings cannot exceed ten wickets");
         }
@@ -168,6 +169,7 @@ mod tests {
             batter_runs: runs,
             extras,
             dismissal: None,
+            wicket: false,
             fielder_present: false,
             striker_present: true,
             non_striker_present: true,
@@ -203,6 +205,7 @@ mod tests {
     fn rejects_invalid_dismissal_and_crossing_combinations() {
         let invalid = Delivery {
             dismissal: Some(DismissalKind::Bowled),
+            wicket: true,
             extras: Extras { no_balls: 1, ..Extras::default() },
             ..delivery(0, Extras::default())
         };
@@ -226,6 +229,7 @@ mod tests {
         let totals = InningsTotals { wickets: 10, ..InningsTotals::default() };
         let out = Delivery {
             dismissal: Some(DismissalKind::RunOut),
+            wicket: true,
             ..delivery(0, Extras::default())
         };
         assert!(totals.record(out).is_err());
