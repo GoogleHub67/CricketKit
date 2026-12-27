@@ -1,5 +1,6 @@
 """Application services that connect the CricketKit domain engine to a desktop UI."""
 
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -83,6 +84,7 @@ class CricketScorer:
         self.store = SQLiteStore(database_path)
         self.store.initialize()
         self.session = MatchSession(match)
+        self._undo_stack = []
         self.store.save_match(self.session.match)
 
     @property
@@ -113,11 +115,16 @@ class CricketScorer:
         self, batting_team_id: str, striker_id: str, non_striker_id: str,
         *, max_overs: int | None = None, follow_on: bool = False,
     ) -> None:
+        self._undo_stack.clear()
         self.session.start_innings(
             batting_team_id, striker_id=striker_id, non_striker_id=non_striker_id,
             max_overs=max_overs, follow_on=follow_on,
         )
         self._persist()
+
+    @property
+    def can_undo(self) -> bool:
+        return bool(self._undo_stack)
 
     def record_delivery(
         self, *, batter_runs: int = 0, wides: int = 0, no_balls: int = 0,
@@ -130,12 +137,22 @@ class CricketScorer:
             if dismissed_player_id is None:
                 raise ValueError("Choose the dismissed batter.")
             dismissal = Dismissal(dismissal_type, dismissed_player_id, fielder_id)
+        if self.current_innings is None:
+            raise ValueError("Start an innings before recording deliveries.")
+        self._undo_stack.append(deepcopy(self.current_innings))
         self.session.record_delivery(Delivery(
             batter_runs=batter_runs,
             extras=Extras(wides, no_balls, byes, leg_byes, penalty_runs),
             bowler_id=bowler_id,
             dismissal=dismissal,
         ))
+        self._persist()
+
+    def undo_last_delivery(self) -> None:
+        """Undo the latest delivery and restore the complete innings state."""
+        if not self._undo_stack or self.current_innings is None:
+            raise ValueError("There is no delivery to undo.")
+        self.session.innings[-1] = self._undo_stack.pop()
         self._persist()
 
     def replace_batter(self, player_id: str, *, end: str = "striker") -> None:
