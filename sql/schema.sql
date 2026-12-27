@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
     CHECK ((byes = 0 AND leg_byes = 0) OR batter_runs = 0),
     CHECK (dismissal_type NOT IN ('caught', 'stumped') OR fielder_id IS NOT NULL),
     CHECK (fielder_id IS NULL OR dismissed_player_id IS NULL OR fielder_id <> dismissed_player_id),
+    CHECK (dismissal_type IS NULL OR (dismissed_player_id IS NOT NULL AND wicket = 1)),
     CHECK (wides = 0 OR dismissal_type IS NULL OR dismissal_type IN ('run_out', 'stumped', 'obstructing_field', 'hit_ball_twice')),
     CHECK (no_balls = 0 OR dismissal_type IS NULL OR dismissal_type IN ('run_out', 'obstructing_field', 'hit_ball_twice'))
 );
@@ -155,5 +156,61 @@ BEGIN
             WHERE match_id = NEW.match_id AND team_id = NEW.winner_team_id
         )
         THEN RAISE(ABORT, 'winning team must belong to the match')
+    END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS validate_innings_batting_team
+BEFORE INSERT ON innings
+BEGIN
+    SELECT CASE
+        WHEN NOT EXISTS (
+            SELECT 1 FROM match_teams
+            WHERE match_id = NEW.match_id AND team_id = NEW.batting_team_id
+        )
+        THEN RAISE(ABORT, 'batting team must belong to the match')
+    END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS validate_delivery_participants
+BEFORE INSERT ON deliveries
+BEGIN
+    SELECT CASE
+        WHEN NEW.striker_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM innings i JOIN players p ON p.player_id = NEW.striker_id
+            WHERE i.innings_id = NEW.innings_id AND p.team_id = i.batting_team_id
+        )
+        THEN RAISE(ABORT, 'striker must belong to the batting team')
+    END;
+    SELECT CASE
+        WHEN NEW.non_striker_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM innings i JOIN players p ON p.player_id = NEW.non_striker_id
+            WHERE i.innings_id = NEW.innings_id AND p.team_id = i.batting_team_id
+        )
+        THEN RAISE(ABORT, 'non-striker must belong to the batting team')
+    END;
+    SELECT CASE
+        WHEN NEW.dismissed_player_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM innings i JOIN players p ON p.player_id = NEW.dismissed_player_id
+            WHERE i.innings_id = NEW.innings_id AND p.team_id = i.batting_team_id
+        )
+        THEN RAISE(ABORT, 'dismissed player must belong to the batting team')
+    END;
+    SELECT CASE
+        WHEN NEW.bowler_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM innings i
+            JOIN match_teams mt ON mt.match_id = i.match_id AND mt.team_id <> i.batting_team_id
+            JOIN players p ON p.player_id = NEW.bowler_id AND p.team_id = mt.team_id
+            WHERE i.innings_id = NEW.innings_id
+        )
+        THEN RAISE(ABORT, 'bowler must belong to the fielding team')
+    END;
+    SELECT CASE
+        WHEN NEW.fielder_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM innings i
+            JOIN match_teams mt ON mt.match_id = i.match_id AND mt.team_id <> i.batting_team_id
+            JOIN players p ON p.player_id = NEW.fielder_id AND p.team_id = mt.team_id
+            WHERE i.innings_id = NEW.innings_id
+        )
+        THEN RAISE(ABORT, 'fielder must belong to the fielding team')
     END;
 END;
