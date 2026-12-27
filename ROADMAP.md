@@ -1,7 +1,7 @@
 # CricketKit Roadmap
 
-**Current version:** 1.8.0  
-**Status:** Python and Scala match models now include optional match officials
+**Current version:** 1.9.9  
+**Status:** Core backend foundation complete across Python, Scala, Rust, and SQLite; interactive UI is not yet started
 
 ## v1.0.0 - Foundation
 
@@ -109,3 +109,37 @@
 - No JavaScript or Node.js runtime.
 - TypeScript is optional and deliberately minimal.
 - HTML is limited to documentation if needed.
+
+
+## v1.9.9 - Backend completion milestone
+
+- [x] Add structured venue models in Python and Scala.
+- [x] Add validated playing-XI models with captain and wicketkeeper membership.
+- [x] Add match outcomes for wins, ties, draws, and no-results, including validated winning margins.
+- [x] Validate match completion state and winning-team membership.
+- [x] Add Python match-session orchestration for innings transitions, delivery recording, and match completion.
+- [x] Expand Scala with delivery, extras, dismissal, and innings-total models.
+- [x] Expand Rust with validated delivery primitives, dismissal attribution, extras, and innings aggregation.
+- [x] Expand SQLite into a normalized match, roster, line-up, officials, result, innings, and delivery store.
+- [x] Add a Python SQLite repository for match and innings persistence.
+- [x] Add Python domain, session, and persistence tests.
+- [x] Add Scala backend and statistics test suites.
+- [x] Add Rust scoring backend tests.
+- [x] Align Python and Rust package versions to 1.9.9.
+- [x] Document backend setup and test commands.
+
+## Interactive application phase (after v1.9.9)
+
+- [ ] Build the interactive match scorer on top of the completed backend.
+- [ ] Add player/team setup and line-up selection screens.
+- [ ] Add live scoreboard, ball-entry controls, innings switching, and result presentation.
+- [ ] Add application-level integration tests for complete match workflows.
+- [ ] Select and implement a UI technology without introducing a JavaScript or Node.js runtime.
+
+## Remaining backend hardening
+
+- [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs, and unusual dismissal cases.
+- [ ] Add bowling restrictions, over allocation, maiden-over calculation, and full bowling figures.
+- [ ] Add complete batting, bowling, fielding, partnership, and fall-of-wicket analytics.
+- [ ] Add repository migration/versioning and concurrency tests.
+- [ ] Add cross-language golden test vectors to guarantee Python, Scala, and Rust parity.
