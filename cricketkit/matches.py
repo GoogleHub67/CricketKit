@@ -61,11 +61,6 @@ class Venue:
 
 
 @dataclass(frozen=True, slots=True)
-class Player:
-    """This alias is intentionally not defined here; import from cricketkit.players."""
-
-
-@dataclass(frozen=True, slots=True)
 class Team:
     """A team and its registered players."""
 
