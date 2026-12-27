@@ -45,6 +45,21 @@ py -3.11 -m cricketkit.app
 
 The Python scorer uses SQLite at `%USERPROFILE%\\.cricketkit\\cricketkit.db` and retains its application-service persistence and history functionality.
 
+## Downloadable desktop builds
+
+The **Build all bins** GitHub Actions workflow builds both desktop applications for Windows, Linux and macOS:
+
+| Application | Windows | Linux | macOS |
+|---|---|---|---|
+| Scala desktop scorer | MSI installer + portable ZIP | DEB + RPM installers + TAR.GZ | DMG + ZIP |
+| Python/Tkinter scorer | ZIP containing the executable | TAR.GZ containing the executable | ZIP containing the app bundle |
+
+The Scala packages include a Java runtime. The Python packages bundle the Python runtime and application dependencies. End users do not need to install Scala CLI or Python separately.
+
+To publish a GitHub Release, push a version tag such as `v1.10.0`. The workflow builds on each target operating system and attaches the resulting packages to that release. You can also run **Build all bins** manually from the Actions tab; manual runs upload downloadable workflow artifacts without publishing a GitHub Release.
+
+These initial packages are unsigned. Windows or macOS may display their normal security warnings when launching software downloaded from the internet. Platform signing and macOS notarization remain future release-hardening work.
+
 ## Tests
 
 Python:
