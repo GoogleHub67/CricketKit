@@ -34,6 +34,7 @@ Version 1.9.9 completes the first usable backend foundation across Python, Scala
 - Python tests cover domain validation, match orchestration, scoring, statistics, and SQLite persistence. Scala and Rust include backend unit suites.
 
 The backend is deliberately offline-first. This release does not include the interactive user interface. Full Laws of Cricket edge-case validation, advanced playing conditions, and production deployment concerns remain tracked in [ROADMAP.md](ROADMAP.md).
+
 ## Getting started
 
 Python development requires Python 3.11 or newer.
