@@ -10,6 +10,7 @@ from pathlib import Path
 from cricketkit.application import CricketScorer, MatchSetup, create_match
 from cricketkit.matches import MatchFormat, TossDecision
 from cricketkit.scoring import DismissalType
+from cricketkit.storage import SQLiteStore
 
 
 class CricketKitApp(tk.Tk):
@@ -87,7 +88,32 @@ class CricketKitApp(tk.Tk):
         ttk.Combobox(options, textvariable=self.toss_var, values=("Team A", "Team B"), state="readonly").pack(fill="x", pady=(5, 8))
         ttk.Label(options, text="Toss decision").pack(anchor="w")
         ttk.Combobox(options, textvariable=self.decision_var, values=("Bat", "Bowl"), state="readonly").pack(fill="x", pady=(5, 0))
-        ttk.Button(self.content, text="Create match and open scorer", style="Accent.TButton", command=self._create_match).pack(anchor="e", pady=16)
+        actions = ttk.Frame(self.content)
+        actions.pack(fill="x", pady=16)
+        ttk.Button(actions, text="Match history", command=self.show_history).pack(side="left")
+        ttk.Button(actions, text="Create match and open scorer", style="Accent.TButton", command=self._create_match).pack(side="right")
+
+    def show_history(self) -> None:
+        self._clear()
+        ttk.Label(self.content, text="Match history", style="Title.TLabel").pack(anchor="w", pady=(0, 12))
+        database = Path.home() / ".cricketkit" / "cricketkit.db"
+        store = SQLiteStore(database)
+        store.initialize()
+        rows = store.list_recent_matches()
+        table = ttk.Treeview(self.content, columns=("teams", "format", "date", "status", "score"), show="headings")
+        for key, label in (("teams", "Match"), ("format", "Format"), ("date", "Date"), ("status", "Status"), ("score", "Runs")):
+            table.heading(key, text=label)
+        table.column("teams", width=340)
+        table.pack(fill="both", expand=True)
+        for row in rows:
+            table.insert("", "end", iid=row["match_id"], values=(
+                row["teams"] or "Unknown teams", row["format"].upper(),
+                row["scheduled_date"] or "—", row["status"],
+                f'{row["runs"]} runs • {row["innings_count"]} innings',
+            ))
+        if not rows:
+            ttk.Label(self.content, text="No saved matches yet.", style="Muted.TLabel").pack(anchor="w", pady=12)
+        ttk.Button(self.content, text="Back to setup", command=self.show_setup).pack(anchor="e", pady=12)
 
     def _create_match(self) -> None:
         try:
@@ -305,8 +331,12 @@ class CricketKitApp(tk.Tk):
             bowling.column(key, width=100, anchor="center")
         bowling.pack(fill="x", padx=18)
         for card in innings.bowling_scorecard:
-            overs = card.overs
-            bowling.insert("", "end", values=(overs, card.runs_conceded, card.wickets, f"{card.economy:.2f}"))
+            bowling.insert("", "end", values=(card.overs, card.runs_conceded, card.wickets, f"{card.economy:.2f}"))
+        ttk.Label(window, text="Overs", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
+        over_log = tk.Listbox(window, height=5, bg="#1b2a36", fg="#edf3f7", borderwidth=0)
+        over_log.pack(fill="both", expand=True, padx=18, pady=(0, 14))
+        for over in innings.over_history:
+            over_log.insert("end", f"Over {over.number}: " + "  ".join(str(ball.total_runs) for ball in over.deliveries))
 
     def _close_innings(self) -> None:
         assert self.scorer is not None
