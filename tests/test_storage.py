@@ -35,6 +35,8 @@ def test_store_initializes_schema_and_saves_match(tmp_path):
     assert record["format"] == "t20"
     assert len(record["teams"]) == 2
     assert len(record["lineups"]) == 22
+    assert len(record["teams"][0]["players"]) == 11
+    assert record["venue"]["country"] == "India"
     assert record["officials"]["on_field_umpire_1"] == "Umpire One"
 
 
