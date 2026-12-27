@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build \${{ matrix.platform }} applications
+    name: Build ${{ matrix.platform }} applications
     strategy:
       fail-fast: false
       matrix:
@@ -22,7 +22,7 @@ jobs:
             platform: linux
           - os: macos-latest
             platform: macos
-    runs-on: \${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Check out source
@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "APP_VERSION=\${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
           else
             echo "APP_VERSION=1.10.0" >> "$GITHUB_ENV"
           fi
@@ -173,7 +173,7 @@ jobs:
       - name: Upload platform release assets
         uses: actions/upload-artifact@v4
         with:
-          name: cricketkit-\${{ matrix.platform }}-artifacts
+          name: cricketkit-${{ matrix.platform }}-artifacts
           path: dist/release/*
           if-no-files-found: error
           retention-days: 14
