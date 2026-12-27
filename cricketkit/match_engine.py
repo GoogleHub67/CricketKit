@@ -57,6 +57,15 @@ class MatchSession:
         valid_teams = {self.match.team_a.team_id, self.match.team_b.team_id}
         if batting_team_id not in valid_teams:
             raise ValueError("Batting team must be one of the match teams.")
+        if not self.innings and self.match.toss is not None:
+            toss = self.match.toss
+            expected_first_batting_team = (
+                toss.winner_team_id
+                if toss.decision.value == "bat"
+                else self._opponent_team_id(toss.winner_team_id)
+            )
+            if batting_team_id != expected_first_batting_team:
+                raise ValueError("First batting team must follow the toss decision.")
         if self.batting_team_ids and self.batting_team_ids[-1] == batting_team_id:
             valid_follow_on = (
                 self.match.format.value == "test"
