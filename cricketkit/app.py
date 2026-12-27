@@ -207,10 +207,21 @@ class CricketKitApp(tk.Tk):
         ttk.Label(panel, text="Dismissed batter").grid(row=1, column=2, sticky="w", padx=6, pady=6)
         self.dismissed_box = ttk.Combobox(panel, textvariable=self.dismissed_var, state="readonly", width=24)
         self.dismissed_box.grid(row=1, column=3, padx=6, pady=6)
-        ttk.Label(panel, text="Fielder (for catches/stumpings)").grid(row=2, column=0, sticky="w", padx=6, pady=6)
+        ttk.Label(panel, text="Bowler").grid(row=2, column=0, sticky="w", padx=6, pady=6)
+        self.bowler_box = ttk.Combobox(panel, textvariable=self.bowler_var, values=self._player_choices(self._fielding_team_id()), state="readonly", width=24)
+        self.bowler_box.grid(row=2, column=1, padx=6, pady=6)
+        ttk.Label(panel, text="Fielder (catches/stumpings)").grid(row=2, column=2, sticky="w", padx=6, pady=6)
         self.fielder_box = ttk.Combobox(panel, textvariable=self.fielder_var, values=self._player_choices(self._fielding_team_id()), state="readonly", width=24)
-        self.fielder_box.grid(row=2, column=1, columnspan=2, padx=6, pady=6)
-        ttk.Button(panel, text="Record delivery", style="Accent.TButton", command=self._record).grid(row=3, column=0, columnspan=4, sticky="ew", padx=6, pady=12)
+        self.fielder_box.grid(row=2, column=3, padx=6, pady=6)
+        quick = ttk.Frame(panel, style="Panel.TFrame")
+        quick.grid(row=3, column=0, columnspan=4, sticky="ew", padx=6, pady=4)
+        for runs in (0, 1, 2, 3, 4, 6):
+            ttk.Button(quick, text=str(runs), command=lambda value=runs: self._quick_score(value)).pack(side="left", padx=3)
+        ttk.Button(panel, text="Record delivery", style="Accent.TButton", command=self._record).grid(row=4, column=0, columnspan=4, sticky="ew", padx=6, pady=8)
+        actions = ttk.Frame(self.content)
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Undo last delivery", command=self._undo).pack(side="left")
+        ttk.Button(actions, text="Scorecards", command=self._show_scorecards).pack(side="left", padx=8)
         self.delivery_log = tk.Listbox(self.content, height=8, bg="#1b2a36", fg="#edf3f7", borderwidth=0, highlightthickness=0, font=("Consolas", 10))
         self.delivery_log.pack(fill="both", expand=True, pady=14)
         self.replacement = tk.StringVar()
@@ -241,7 +252,7 @@ class CricketKitApp(tk.Tk):
                 fielder = None
             extras = {"None": {}, "Wide": {"wides": 1}, "No-ball": {"no_balls": 1}, "Bye": {"byes": 1}, "Leg-bye": {"leg_byes": 1}}[self.extra_var.get()]
             self.scorer.record_delivery(
-                batter_runs=int(self.runs_var.get()), bowler_id=self.active_bowler,
+                batter_runs=int(self.runs_var.get()), bowler_id=self._player_id(self.bowler_var.get()),
                 dismissal_type=kind, dismissed_player_id=dismissed, fielder_id=fielder, **extras,
             )
             self.delivery_log.insert("end", f"{innings.overs}  +{self.runs_var.get()}  {self.extra_var.get()}  {kind.value if kind else ''}")
@@ -255,6 +266,48 @@ class CricketKitApp(tk.Tk):
             self._refresh_score()
         except Exception as exc:
             messagebox.showerror("Delivery rejected", str(exc), parent=self)
+
+    def _quick_score(self, runs: int) -> None:
+        self.runs_var.set(str(runs))
+        self.extra_var.set("None")
+        self.dismissal_var.set("None")
+        self._record()
+
+    def _undo(self) -> None:
+        assert self.scorer is not None
+        try:
+            self.scorer.undo_last_delivery()
+            if self.delivery_log.size():
+                self.delivery_log.delete("end")
+            self._refresh_score()
+        except Exception as exc:
+            messagebox.showerror("Cannot undo", str(exc), parent=self)
+
+    def _show_scorecards(self) -> None:
+        assert self.scorer is not None and self.scorer.current_innings is not None
+        innings = self.scorer.current_innings
+        window = tk.Toplevel(self)
+        window.title("CricketKit scorecards")
+        window.geometry("760x520")
+        window.configure(bg="#101820")
+        ttk.Label(window, text="Batting", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
+        batting = ttk.Treeview(window, columns=("runs", "balls", "4s", "6s", "dismissal"), show="headings", height=8)
+        for key, label, width in (("runs", "Runs", 65), ("balls", "Balls", 65), ("4s", "4s", 50), ("6s", "6s", 50), ("dismissal", "Dismissal", 220)):
+            batting.heading(key, text=label)
+            batting.column(key, width=width, anchor="center")
+        batting.pack(fill="x", padx=18)
+        for card in innings.batting_scorecard:
+            batting.insert("", "end", values=(self.scorer.player_name(card.player_id), card.runs, card.balls, card.fours, card.sixes, card.dismissal or "not out"))
+        ttk.Label(window, text="Bowling", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
+        bowling = ttk.Treeview(window, columns=("overs", "runs", "wickets", "economy"), show="headings", height=7)
+        for key, label in (("overs", "Overs"), ("runs", "Runs"), ("wickets", "Wickets"), ("economy", "Economy")):
+            bowling.heading(key, text=label)
+            bowling.column(key, width=100, anchor="center")
+        bowling.pack(fill="x", padx=18)
+        for card in innings.bowling_scorecard:
+            overs = f"{card.balls // 6}.{card.balls % 6}"
+            economy = card.runs * 6 / card.balls if card.balls else 0
+            bowling.insert("", "end", values=(overs, card.runs, card.wickets, f"{economy:.2f}"))
 
     def _close_innings(self) -> None:
         assert self.scorer is not None
@@ -304,7 +357,7 @@ class CricketKitApp(tk.Tk):
         assert self.scorer is not None and self.scorer.current_innings is not None
         innings = self.scorer.current_innings
         self.score_label.configure(text=f"{innings.total_runs}/{innings.wickets}")
-        self.overs_label.configure(text=f"Overs {innings.overs}  •  Run rate {innings.total_runs * 6 / innings.legal_balls if innings.legal_balls else 0:.2f}")
+        self.overs_label.configure(text=f"Overs {innings.overs}  •  Run rate {innings.total_runs * 6 / innings.legal_balls if innings.legal_balls else 0:.2f}  •  Wickets {innings.wickets}")
         self.dismissed_box["values"] = [f"{self.scorer.player_name(pid)} [{pid}]" for pid in (innings.striker_id, innings.non_striker_id) if pid]
 
     def run(self) -> None:
