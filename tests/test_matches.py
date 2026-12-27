@@ -3,6 +3,7 @@ import pytest
 from cricketkit.matches import (
     Match,
     MatchFormat,
+    MatchOfficials,
     MatchStatus,
     Team,
     Toss,
@@ -82,3 +83,43 @@ def test_team_rejects_duplicate_players() -> None:
 def test_team_requires_name(name: str) -> None:
     with pytest.raises(ValueError, match="Team name"):
         Team("ind", name)
+
+
+def test_match_officials_can_be_assigned_to_roles(teams: tuple[Team, Team]) -> None:
+    india, australia = teams
+    officials = MatchOfficials(
+        on_field_umpire_1="Umpire One",
+        on_field_umpire_2="Umpire Two",
+        third_umpire="Third Umpire",
+        match_referee="Match Referee",
+    )
+    match = Match(
+        "match-officials",
+        india,
+        australia,
+        MatchFormat.ODI,
+        officials=officials,
+    )
+    assert match.officials == officials
+    assert match.officials.reserve_umpire is None
+
+
+@pytest.mark.parametrize(
+    "officials",
+    [
+        MatchOfficials(on_field_umpire_1=" "),
+        MatchOfficials(on_field_umpire_2=""),
+        MatchOfficials(third_umpire=" "),
+        MatchOfficials(reserve_umpire=""),
+        MatchOfficials(match_referee=" "),
+    ],
+)
+def test_match_official_names_cannot_be_blank(officials: MatchOfficials) -> None:
+    with pytest.raises(ValueError, match="non-empty"):
+        MatchOfficials(
+            on_field_umpire_1=officials.on_field_umpire_1,
+            on_field_umpire_2=officials.on_field_umpire_2,
+            third_umpire=officials.third_umpire,
+            reserve_umpire=officials.reserve_umpire,
+            match_referee=officials.match_referee,
+        )
