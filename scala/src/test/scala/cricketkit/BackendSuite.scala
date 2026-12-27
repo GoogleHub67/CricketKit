@@ -1,0 +1,92 @@
+package cricketkit
+
+import munit.FunSuite
+
+class BackendSuite extends FunSuite:
+  private val teamA = Team("a", "Alpha", Vector.tabulate(11)(i => Player(s"a$i", s"A $i")))
+  private val teamB = Team("b", "Beta", Vector.tabulate(11)(i => Player(s"b$i", s"B $i")))
+  private val xiA = PlayingXI("a", teamA.players.map(_.playerId), "a0", "a1")
+  private val xiB = PlayingXI("b", teamB.players.map(_.playerId), "b0", "b1")
+
+  test("venue requires complete location"):
+    assertEquals(Venue("Ground", "Delhi", "India").country, "India")
+    intercept[IllegalArgumentException](Venue("Ground", "", "India"))
+
+  test("playing XI requires eleven unique players and valid roles"):
+    assertEquals(xiA.playerIds.size, 11)
+    intercept[IllegalArgumentException](PlayingXI("a", Vector("p1"), "p1", "p1"))
+    intercept[IllegalArgumentException](
+      PlayingXI("a", Vector.fill(11)("p1"), "p1", "p1")
+    )
+    intercept[IllegalArgumentException](
+      PlayingXI("a", teamA.players.map(_.playerId), "outside", "a1")
+    )
+
+  test("match accepts structured venue and both lineups"):
+    val matchInfo = Match(
+      "m1", teamA, teamB, MatchFormat.T20,
+      venueDetails = Some(Venue("Ground", "Delhi", "India")),
+      lineups = Vector(xiA, xiB)
+    )
+    assertEquals(matchInfo.lineups.size, 2)
+
+  test("match rejects incomplete lineups"):
+    intercept[IllegalArgumentException](
+      Match("m2", teamA, teamB, MatchFormat.T20, lineups = Vector(xiA))
+    )
+
+  test("win result requires a winner and exactly one margin"):
+    assertEquals(MatchResult(MatchResultType.Win, Some("a"), marginRuns = 8).winnerTeamId, Some("a"))
+    intercept[IllegalArgumentException](MatchResult(MatchResultType.Win))
+    intercept[IllegalArgumentException](
+      MatchResult(MatchResultType.Win, Some("a"), marginRuns = 8, marginWickets = 2)
+    )
+    intercept[IllegalArgumentException](
+      MatchResult(MatchResultType.Tie, Some("a"))
+    )
+
+  test("completed match requires a result from one of its teams"):
+    val result = MatchResult(MatchResultType.Win, Some("a"), marginWickets = 4)
+    assertEquals(
+      Match("m3", teamA, teamB, MatchFormat.T20,
+        status = MatchStatus.Completed, result = Some(result)).result,
+      Some(result)
+    )
+    intercept[IllegalArgumentException](
+      Match("m4", teamA, teamB, MatchFormat.T20, status = MatchStatus.Completed)
+    )
+    intercept[IllegalArgumentException](
+      Match("m5", teamA, teamB, MatchFormat.T20,
+        status = MatchStatus.Completed,
+        result = Some(MatchResult(MatchResultType.Win, Some("outside"), marginRuns = 2)))
+    )
+
+  test("extras enforce mutually exclusive combinations"):
+    intercept[IllegalArgumentException](Extras(wides = 1, noBalls = 1))
+    intercept[IllegalArgumentException](Extras(byes = 1, legByes = 1))
+    assertEquals(Extras(noBalls = 1, byes = 2).total, 3)
+
+  test("delivery validates runs, player identity, and run-out crossing"):
+    assertEquals(Delivery(batterRuns = 4).totalRuns, 4)
+    intercept[IllegalArgumentException](Delivery(batterRuns = -1))
+    intercept[IllegalArgumentException](Delivery(strikerId = Some("p"), nonStrikerId = Some("p")))
+    intercept[IllegalArgumentException](Delivery(battersCrossed = true))
+
+  test("delivery legality and innings totals include extras correctly"):
+    val first = Delivery(batterRuns = 4)
+    val wide = Delivery(extras = Extras(wides = 1))
+    val noBall = Delivery(extras = Extras(noBalls = 1, byes = 2))
+    val totals = InningsTotals().record(first).record(wide).record(noBall)
+    assertEquals(totals.runs, 7)
+    assertEquals(totals.legalBalls, 1)
+    assertEquals(totals.overs, "0.1")
+
+  test("dismissal attribution follows bowler-credit rules"):
+    val bowled = Dismissal(DismissalType.Bowled, "batter")
+    val runOut = Dismissal(DismissalType.RunOut, "batter")
+    assert(bowled.countsAsBowlerWicket)
+    assert(!runOut.countsAsBowlerWicket)
+    intercept[IllegalArgumentException](Dismissal(DismissalType.Caught, "batter"))
+    intercept[IllegalArgumentException](
+      Delivery(extras = Extras(noBalls = 1), dismissal = Some(bowled))
+    )
