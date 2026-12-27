@@ -201,12 +201,14 @@ class SQLiteStore:
                     (match_id,),
                 )
             ]
-            record["officials"] = connection.execute(
+            officials = connection.execute(
                 "SELECT * FROM match_officials WHERE match_id=?", (match_id,)
             ).fetchone()
-            record["result"] = connection.execute(
+            result = connection.execute(
                 "SELECT * FROM match_results WHERE match_id=?", (match_id,)
             ).fetchone()
+            record["officials"] = dict(officials) if officials is not None else None
+            record["result"] = dict(result) if result is not None else None
             record["lineups"] = [
                 dict(row) for row in connection.execute(
                     "SELECT * FROM playing_xi WHERE match_id=? ORDER BY team_id, batting_order",
