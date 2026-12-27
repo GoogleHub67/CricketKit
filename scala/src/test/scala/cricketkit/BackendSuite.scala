@@ -90,3 +90,7 @@ class BackendSuite extends FunSuite:
     intercept[IllegalArgumentException](
       Delivery(extras = Extras(noBalls = 1), dismissal = Some(bowled))
     )
+
+  test("generic wicket events increment innings wickets"):
+    val totals = InningsTotals().record(Delivery(wicket = true))
+    assertEquals(totals.wickets, 1)
