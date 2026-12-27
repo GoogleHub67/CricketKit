@@ -19,16 +19,18 @@ CricketKit now has a native desktop interface written in Scala. The UI uses Java
 
 ### Run the Scala desktop app
 
-Install **JDK 17 or newer** and **Scala CLI**. From the repository root:
-
-```cmd
-scala-cli run scala --main-class cricketkit.CricketKitApp
-```
-
-On Windows, you can also launch it with:
+Install **JDK 17 or newer** and **Scala CLI** first. On Windows, the recommended way to start CricketKit is the included launcher. Open Command Prompt in the repository directory and run:
 
 ```cmd
 run-cricketkit.cmd
+```
+
+The launcher automatically switches to the repository directory and starts the Scala desktop app. You do not need to type the Scala CLI command manually.
+
+You can also launch the app directly from the repository root with:
+
+```cmd
+scala-cli run scala --main-class cricketkit.CricketKitApp
 ```
 
 The Scala desktop app stores its match-history summaries in `%USERPROFILE%\\.cricketkit\\scala-match-history.tsv`. It works offline.
