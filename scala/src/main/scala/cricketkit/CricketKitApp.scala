@@ -268,7 +268,7 @@ private final class CricketKitApp {
   private def showScoring(): Unit = {
     val root = new JPanel(new BorderLayout(12, 12))
     root.setBorder(new EmptyBorder(18, 20, 16, 20))
-    val m = match.get
+    val m = activeMatch.get
     val current = m.innings.last
     val header = new JPanel(new BorderLayout())
     val heading = new JLabel(s"${m.teamA.name}  vs  ${m.teamB.name}   •   ${m.format}")
@@ -343,7 +343,7 @@ private final class CricketKitApp {
   }
 
   private def recordBall(runs: Int, extras: Extras, dismissal: Option[(DismissalType, String, Option[String])]): Unit = {
-    val m = match.get
+    val m = activeMatch.get
     val before = m.innings
     val current = m.innings.last
     try {
@@ -375,11 +375,11 @@ private final class CricketKitApp {
   }
 
   private def wicketDialog(): Unit = {
-    val current = match.get.innings.last
-    val team = match.get.team(current.battingTeam)
+    val current = activeMatch.get.innings.last
+    val team = activeMatch.get.team(current.battingTeam)
     val kind = new JComboBox[String](Array("Bowled", "Caught", "LBW", "Run out", "Stumped", "Hit wicket", "Obstructing the field"))
     val batter = new JComboBox[String](Array(current.striker, current.nonStriker))
-    val fielder = new JComboBox[String](match.get.opponent(current.battingTeam).players.map(_.name).toArray)
+    val fielder = new JComboBox[String](activeMatch.get.opponent(current.battingTeam).players.map(_.name).toArray)
     val panel = new JPanel(new GridLayout(3, 2, 8, 8))
     panel.add(new JLabel("Dismissal")); panel.add(kind)
     panel.add(new JLabel("Dismissed batter")); panel.add(batter)
@@ -400,11 +400,11 @@ private final class CricketKitApp {
   }
 
   private def bowlerDialog(): Unit = {
-    val current = match.get.innings.last
-    val bowlers = match.get.opponent(current.battingTeam).players.map(_.name).toArray
+    val current = activeMatch.get.innings.last
+    val bowlers = activeMatch.get.opponent(current.battingTeam).players.map(_.name).toArray
     val selected = JOptionPane.showInputDialog(frame, "Select next bowler", "Bowler", JOptionPane.PLAIN_MESSAGE, null, bowlers, current.bowler)
     if (selected != null) {
-      val m = match.get
+      val m = activeMatch.get
       m.innings = m.innings.updated(m.innings.size - 1, current.copy(bowler = selected.toString))
       persistHistory(); refreshScore()
     }
@@ -412,14 +412,14 @@ private final class CricketKitApp {
 
   private def undo(): Unit = {
     if (undoStack.isEmpty) { status.setText("Nothing to undo."); return }
-    match.get.innings = undoStack.head
+    activeMatch.get.innings = undoStack.head
     undoStack = undoStack.tail
     persistHistory(); refreshScore()
     status.setText("Last delivery undone.")
   }
 
   private def closeInnings(): Unit = {
-    val m = match.get
+    val m = activeMatch.get
     val current = m.innings.last
     m.innings = m.innings.updated(m.innings.size - 1, current.copy(closed = true))
     persistHistory()
@@ -435,7 +435,7 @@ private final class CricketKitApp {
   }
 
   private def refreshScore(): Unit = {
-    val m = match.get
+    val m = activeMatch.get
     val i = m.innings.last
     scoreTitle.setText(s"${i.runs}/${i.wickets}   (${i.overs} ov)")
     scoreDetails.setText(s"${m.team(i.battingTeam).name}  •  RR ${"%.2f".format(i.runRate)}  •  ${m.format}  •  ${m.venue}")
@@ -476,7 +476,7 @@ private final class CricketKitApp {
   private def persistHistory(): Unit = {
     try {
       Files.createDirectories(databaseDir)
-      val m = match.get
+      val m = activeMatch.get
       val summary = Seq(
         LocalDate.now.toString, m.teamA.name, m.teamB.name, m.format.toString,
         m.venue, m.innings.map(i => s"${i.runs}/${i.wickets} (${i.overs})").mkString(" | ")
