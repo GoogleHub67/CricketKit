@@ -21,7 +21,7 @@
 - [x] Persist match metadata and ball-by-ball innings snapshots in SQLite.
 - [x] Add application-service tests for setup, validation, scoring persistence, and batter replacement.
 - [ ] Add match-history browsing and reopen/resume support.
-- [ ] Add innings transition and final-result workflow in the desktop UI.
+- [x] Add innings transitions and an innings-summary screen; final-result entry remains planned.
 - [ ] Add batting and bowling scorecard panels and over-by-over visualization.
 - [ ] Add UI automation tests and packaged Windows builds.
 
