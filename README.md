@@ -52,13 +52,13 @@ cargo test
 
 | Language | Development emphasis | Role |
 |---|---:|---|
-| Python | 45% | Core library, application, analysis, tooling |
-| Scala | 35% | Typed domain model and analytics |
+| Python | 40–45% | Core library, application, analysis, tooling |
+| Scala | 30–35% | Typed domain model and analytics |
 | Rust | 10% | Performance-focused components |
-| SQL | 8% | Persistence and queries |
-| TypeScript | 2% | Optional future interface integration |
+| SQL | 8–10% | Persistence and queries |
+| TypeScript | 2–6% | Typed interface contracts and future UI integration |
 
-JavaScript and Node.js are not part of the required project runtime.
+The TypeScript layer currently contains compile-time contracts only. It adds no JavaScript runtime to the scorer; Node.js is not required to run the desktop application.
 
 ## Architecture
 
@@ -67,5 +67,15 @@ JavaScript and Node.js are not part of the required project runtime.
 - `rust/`: Rust scoring primitives and tests.
 - `sql/schema.sql`: normalized SQLite schema (also packaged as `cricketkit/schema.sql`).
 - `tests/`: Python backend and application-service tests.
+
+### TypeScript contracts
+
+The `typescript/` directory defines strict, compile-time contracts for match summaries, teams, innings snapshots, and delivery input. These contracts provide a small interoperability layer for future interfaces without replacing the Python scoring engine.
+
+Type-check the contracts (requires Node.js/npm for the TypeScript compiler):
+
+```cmd
+npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
+```
 
 See [ROADMAP.md](ROADMAP.md) for completed milestones and planned work.
