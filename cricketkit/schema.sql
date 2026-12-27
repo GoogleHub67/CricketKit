@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
     sequence_number INTEGER NOT NULL CHECK (sequence_number > 0),
     over_number INTEGER NOT NULL CHECK (over_number > 0),
     batter_runs INTEGER NOT NULL DEFAULT 0 CHECK (batter_runs >= 0),
+    wicket INTEGER NOT NULL DEFAULT 0 CHECK (wicket IN (0, 1)),
     wides INTEGER NOT NULL DEFAULT 0 CHECK (wides >= 0),
     no_balls INTEGER NOT NULL DEFAULT 0 CHECK (no_balls >= 0),
     byes INTEGER NOT NULL DEFAULT 0 CHECK (byes >= 0),
