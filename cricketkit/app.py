@@ -1,0 +1,285 @@
+"""Tkinter desktop application for live CricketKit scoring.
+
+Run with: python -m cricketkit.app
+"""
+
+import tkinter as tk
+from tkinter import messagebox, ttk
+from pathlib import Path
+
+from cricketkit.application import CricketScorer, MatchSetup, create_match
+from cricketkit.matches import MatchFormat, TossDecision
+from cricketkit.scoring import DismissalType
+
+
+class CricketKitApp(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title("CricketKit")
+        self.geometry("1120x760")
+        self.minsize(900, 650)
+        self.configure(bg="#101820")
+        self.scorer: CricketScorer | None = None
+        self._build_shell()
+        self.show_setup()
+
+    def _build_shell(self) -> None:
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("TFrame", background="#101820")
+        style.configure("Panel.TFrame", background="#1b2a36")
+        style.configure("TLabel", background="#101820", foreground="#edf3f7", font=("Segoe UI", 10))
+        style.configure("Title.TLabel", font=("Segoe UI", 25, "bold"), foreground="#f5f8fa")
+        style.configure("Muted.TLabel", foreground="#a9bac7")
+        style.configure("TButton", font=("Segoe UI", 10, "bold"), padding=(12, 8))
+        style.configure("Accent.TButton", background="#00a878", foreground="white")
+        style.map("Accent.TButton", background=[("active", "#008f66")])
+        style.configure("TEntry", padding=7)
+        style.configure("TCombobox", padding=6)
+        self.header = ttk.Frame(self, padding=(24, 18))
+        self.header.pack(fill="x")
+        ttk.Label(self.header, text="CRICKETKIT", style="Title.TLabel").pack(side="left")
+        ttk.Label(self.header, text="OFFLINE MATCH SCORER  •  v1.10.0", style="Muted.TLabel").pack(side="right")
+        self.content = ttk.Frame(self, padding=(24, 8, 24, 24))
+        self.content.pack(fill="both", expand=True)
+
+    def _clear(self) -> None:
+        for child in self.content.winfo_children():
+            child.destroy()
+
+    def show_setup(self) -> None:
+        self._clear()
+        ttk.Label(self.content, text="Create a match", style="Title.TLabel").pack(anchor="w", pady=(0, 6))
+        ttk.Label(self.content, text="Set up both squads, choose the toss, and get scoring.", style="Muted.TLabel").pack(anchor="w", pady=(0, 18))
+        grid = ttk.Frame(self.content, style="Panel.TFrame", padding=18)
+        grid.pack(fill="both", expand=True)
+        grid.columnconfigure(0, weight=1)
+        grid.columnconfigure(1, weight=1)
+        self.team_a = tk.StringVar(value="Team A")
+        self.team_b = tk.StringVar(value="Team B")
+        self.players_a = tk.StringVar(value=", ".join(f"A Player {i}" for i in range(1, 12)))
+        self.players_b = tk.StringVar(value=", ".join(f"B Player {i}" for i in range(1, 12)))
+        self.format_var = tk.StringVar(value="T20")
+        self.toss_var = tk.StringVar(value="Team A")
+        self.decision_var = tk.StringVar(value="Bat")
+        self.venue_var = tk.StringVar()
+        self.city_var = tk.StringVar()
+        self.country_var = tk.StringVar(value="India")
+
+        def field(parent, label, variable, row, column, width=44):
+            box = ttk.Frame(parent, style="Panel.TFrame")
+            box.grid(row=row, column=column, sticky="ew", padx=8, pady=7)
+            ttk.Label(box, text=label).pack(anchor="w", pady=(0, 5))
+            ttk.Entry(box, textvariable=variable, width=width).pack(fill="x")
+
+        field(grid, "Team A name", self.team_a, 0, 0)
+        field(grid, "Team B name", self.team_b, 0, 1)
+        field(grid, "Team A players (11, comma-separated)", self.players_a, 1, 0)
+        field(grid, "Team B players (11, comma-separated)", self.players_b, 1, 1)
+        field(grid, "Venue", self.venue_var, 2, 0)
+        field(grid, "City", self.city_var, 2, 1)
+        field(grid, "Country", self.country_var, 3, 0)
+        options = ttk.Frame(grid, style="Panel.TFrame")
+        options.grid(row=3, column=1, sticky="ew", padx=8, pady=7)
+        ttk.Label(options, text="Match format").pack(anchor="w")
+        ttk.Combobox(options, textvariable=self.format_var, values=("T10", "T20", "ODI", "TEST"), state="readonly").pack(fill="x", pady=(5, 8))
+        ttk.Label(options, text="Toss winner").pack(anchor="w")
+        ttk.Combobox(options, textvariable=self.toss_var, values=("Team A", "Team B"), state="readonly").pack(fill="x", pady=(5, 8))
+        ttk.Label(options, text="Toss decision").pack(anchor="w")
+        ttk.Combobox(options, textvariable=self.decision_var, values=("Bat", "Bowl"), state="readonly").pack(fill="x", pady=(5, 0))
+        ttk.Button(self.content, text="Create match and open scorer", style="Accent.TButton", command=self._create_match).pack(anchor="e", pady=16)
+
+    def _create_match(self) -> None:
+        try:
+            a_names = tuple(name.strip() for name in self.players_a.get().split(","))
+            b_names = tuple(name.strip() for name in self.players_b.get().split(","))
+            team_a_id, team_b_id = "team-a", "team-b"
+            setup = MatchSetup(
+                self.team_a.get(), self.team_b.get(), a_names, b_names,
+                MatchFormat(self.format_var.get().lower()),
+                team_a_id if self.toss_var.get() == "Team A" else team_b_id,
+                TossDecision(self.decision_var.get().lower()),
+                self.venue_var.get(), self.city_var.get(), self.country_var.get(),
+            )
+            match = create_match(setup)
+            database = Path.home() / ".cricketkit" / "cricketkit.db"
+            database.parent.mkdir(parents=True, exist_ok=True)
+            self.scorer = CricketScorer(match, database)
+            self.show_innings_setup()
+        except Exception as exc:
+            messagebox.showerror("Could not create match", str(exc), parent=self)
+
+    def _player_choices(self, team_id: str) -> list[str]:
+        assert self.scorer is not None
+        team = self.scorer.team_by_id(team_id)
+        return [f"{p.name} [{p.player_id}]" for p in team.players]
+
+    @staticmethod
+    def _player_id(choice: str) -> str:
+        return choice.rsplit("[", 1)[1][:-1]
+
+    def show_innings_setup(self) -> None:
+        assert self.scorer is not None
+        self._clear()
+        number = len(self.scorer.session.innings) + 1
+        ttk.Label(self.content, text=f"Set up innings {number}", style="Title.TLabel").pack(anchor="w", pady=(0, 14))
+        teams = (self.scorer.match.team_a, self.scorer.match.team_b)
+        expected = teams[0].team_id
+        if not self.scorer.session.innings and self.scorer.match.toss:
+            toss = self.scorer.match.toss
+            expected = toss.winner_team_id if toss.decision is TossDecision.BAT else (teams[1].team_id if toss.winner_team_id == teams[0].team_id else teams[0].team_id)
+        elif self.scorer.session.batting_team_ids:
+            previous = self.scorer.session.batting_team_ids[-1]
+            expected = teams[1].team_id if previous == teams[0].team_id else teams[0].team_id
+        self.batting_team = tk.StringVar(value=self.scorer.team_by_id(expected).name)
+        self.striker = tk.StringVar()
+        self.non_striker = tk.StringVar()
+        self.bowler = tk.StringVar()
+        self.over_limit = tk.StringVar(value=str(self.scorer.match.format.scheduled_overs or 0))
+        panel = ttk.Frame(self.content, style="Panel.TFrame", padding=20)
+        panel.pack(fill="x")
+        ttk.Label(panel, text="Batting team").grid(row=0, column=0, sticky="w", padx=8, pady=8)
+        ttk.Combobox(panel, textvariable=self.batting_team, values=[t.name for t in teams], state="readonly").grid(row=0, column=1, sticky="ew", padx=8, pady=8)
+        ttk.Label(panel, text="Opening striker").grid(row=1, column=0, sticky="w", padx=8, pady=8)
+        ttk.Label(panel, text="Non-striker").grid(row=2, column=0, sticky="w", padx=8, pady=8)
+        self.striker_box = ttk.Combobox(panel, textvariable=self.striker, state="readonly")
+        self.non_striker_box = ttk.Combobox(panel, textvariable=self.non_striker, state="readonly")
+        self.striker_box.grid(row=1, column=1, sticky="ew", padx=8, pady=8)
+        self.non_striker_box.grid(row=2, column=1, sticky="ew", padx=8, pady=8)
+        ttk.Label(panel, text="Opening bowler").grid(row=3, column=0, sticky="w", padx=8, pady=8)
+        self.bowler_box = ttk.Combobox(panel, textvariable=self.bowler, state="readonly")
+        self.bowler_box.grid(row=3, column=1, sticky="ew", padx=8, pady=8)
+        ttk.Label(panel, text="Overs (0 = unlimited/Test)").grid(row=4, column=0, sticky="w", padx=8, pady=8)
+        ttk.Entry(panel, textvariable=self.over_limit).grid(row=4, column=1, sticky="ew", padx=8, pady=8)
+        panel.columnconfigure(1, weight=1)
+        def update_players(*_):
+            batting = next(t for t in teams if t.name == self.batting_team.get())
+            fielding = next(t for t in teams if t.team_id != batting.team_id)
+            self.striker_box["values"] = self._player_choices(batting.team_id)
+            self.non_striker_box["values"] = self._player_choices(batting.team_id)
+            self.bowler_box["values"] = self._player_choices(fielding.team_id)
+            self.striker.set(self.striker_box["values"][0])
+            self.non_striker.set(self.non_striker_box["values"][1])
+            self.bowler.set(self.bowler_box["values"][0])
+        self.batting_team.trace_add("write", update_players)
+        update_players()
+        ttk.Button(self.content, text="Start innings", style="Accent.TButton", command=self._start_innings).pack(anchor="e", pady=16)
+
+    def _start_innings(self) -> None:
+        assert self.scorer is not None
+        try:
+            team = next(t for t in (self.scorer.match.team_a, self.scorer.match.team_b) if t.name == self.batting_team.get())
+            limit = int(self.over_limit.get())
+            self.scorer.start_innings(
+                team.team_id, self._player_id(self.striker.get()), self._player_id(self.non_striker.get()),
+                max_overs=limit or None,
+            )
+            self.active_bowler = self._player_id(self.bowler.get())
+            self.show_scoring()
+        except Exception as exc:
+            messagebox.showerror("Could not start innings", str(exc), parent=self)
+
+    def show_scoring(self) -> None:
+        assert self.scorer is not None and self.scorer.current_innings is not None
+        self._clear()
+        innings = self.scorer.current_innings
+        team = self.scorer.batting_team
+        ttk.Label(self.content, text=team.name, style="Title.TLabel").pack(anchor="w")
+        self.score_label = ttk.Label(self.content, text="", font=("Segoe UI", 34, "bold"), foreground="#00d69a", background="#101820")
+        self.score_label.pack(anchor="w", pady=(8, 2))
+        self.overs_label = ttk.Label(self.content, text="", style="Muted.TLabel")
+        self.overs_label.pack(anchor="w", pady=(0, 18))
+        panel = ttk.Frame(self.content, style="Panel.TFrame", padding=18)
+        panel.pack(fill="x")
+        self.runs_var = tk.StringVar(value="0")
+        self.extra_var = tk.StringVar(value="None")
+        self.dismissal_var = tk.StringVar(value="None")
+        self.dismissed_var = tk.StringVar()
+        self.fielder_var = tk.StringVar()
+        self.bowler_var = tk.StringVar(value=self.scorer.player_name(self.active_bowler))
+        ttk.Label(panel, text="Runs off bat").grid(row=0, column=0, sticky="w", padx=6, pady=6)
+        ttk.Combobox(panel, textvariable=self.runs_var, values=("0", "1", "2", "3", "4", "5", "6"), state="readonly", width=10).grid(row=0, column=1, padx=6, pady=6)
+        ttk.Label(panel, text="Extras").grid(row=0, column=2, sticky="w", padx=6, pady=6)
+        ttk.Combobox(panel, textvariable=self.extra_var, values=("None", "Wide", "No-ball", "Bye", "Leg-bye"), state="readonly", width=12).grid(row=0, column=3, padx=6, pady=6)
+        ttk.Label(panel, text="Dismissal").grid(row=1, column=0, sticky="w", padx=6, pady=6)
+        self.dismissal_box = ttk.Combobox(panel, textvariable=self.dismissal_var, values=("None",) + tuple(k.value for k in DismissalType if k not in (DismissalType.TIMED_OUT, DismissalType.RETIRED_OUT)), state="readonly", width=18)
+        self.dismissal_box.grid(row=1, column=1, padx=6, pady=6)
+        ttk.Label(panel, text="Dismissed batter").grid(row=1, column=2, sticky="w", padx=6, pady=6)
+        self.dismissed_box = ttk.Combobox(panel, textvariable=self.dismissed_var, state="readonly", width=24)
+        self.dismissed_box.grid(row=1, column=3, padx=6, pady=6)
+        ttk.Label(panel, text="Fielder (for catches/stumpings)").grid(row=2, column=0, sticky="w", padx=6, pady=6)
+        self.fielder_box = ttk.Combobox(panel, textvariable=self.fielder_var, values=self._player_choices(self._fielding_team_id()), state="readonly", width=24)
+        self.fielder_box.grid(row=2, column=1, columnspan=2, padx=6, pady=6)
+        ttk.Button(panel, text="Record delivery", style="Accent.TButton", command=self._record).grid(row=3, column=0, columnspan=4, sticky="ew", padx=6, pady=12)
+        self.delivery_log = tk.Listbox(self.content, height=8, bg="#1b2a36", fg="#edf3f7", borderwidth=0, highlightthickness=0, font=("Consolas", 10))
+        self.delivery_log.pack(fill="both", expand=True, pady=14)
+        self.replacement = tk.StringVar()
+        self.replacement_box = ttk.Combobox(self.content, textvariable=self.replacement, state="readonly")
+        ttk.Button(self.content, text="Replace dismissed batter", command=self._replace).pack(anchor="e")
+        self._refresh_score()
+
+    def _fielding_team_id(self) -> str:
+        assert self.scorer is not None
+        batting_id = self.scorer.session.batting_team_ids[-1]
+        return self.scorer.match.team_b.team_id if batting_id == self.scorer.match.team_a.team_id else self.scorer.match.team_a.team_id
+
+    def _record(self) -> None:
+        assert self.scorer is not None and self.scorer.current_innings is not None
+        try:
+            kind = None if self.dismissal_var.get() == "None" else DismissalType(self.dismissal_var.get())
+            innings = self.scorer.current_innings
+            dismissed = None
+            if kind is not None:
+                active = [innings.striker_id, innings.non_striker_id]
+                if self.dismissed_var.get():
+                    dismissed = self._player_id(self.dismissed_var.get())
+                else:
+                    dismissed = active[0]
+                fielder = self._player_id(self.fielder_var.get()) if self.fielder_var.get() else None
+            else:
+                fielder = None
+            extras = {"None": {}, "Wide": {"wides": 1}, "No-ball": {"no_balls": 1}, "Bye": {"byes": 1}, "Leg-bye": {"leg_byes": 1}}[self.extra_var.get()]
+            self.scorer.record_delivery(
+                batter_runs=int(self.runs_var.get()), bowler_id=self.active_bowler,
+                dismissal_type=kind, dismissed_player_id=dismissed, fielder_id=fielder, **extras,
+            )
+            self.delivery_log.insert("end", f"{innings.overs}  +{self.runs_var.get()}  {self.extra_var.get()}  {kind.value if kind else ''}")
+            self.dismissed_box["values"] = [self.scorer.player_name(pid) + f" [{pid}]" for pid in (innings.striker_id, innings.non_striker_id) if pid]
+            self.dismissed_var.set("")
+            if innings.striker_id is None or innings.non_striker_id is None:
+                batting = self.scorer.batting_team
+                active = {innings.striker_id, innings.non_striker_id}
+                self.replacement_box["values"] = [f"{p.name} [{p.player_id}]" for p in batting.players if p.player_id not in active]
+                self.replacement_box.pack(fill="x", pady=6)
+            self._refresh_score()
+        except Exception as exc:
+            messagebox.showerror("Delivery rejected", str(exc), parent=self)
+
+    def _replace(self) -> None:
+        assert self.scorer is not None and self.scorer.current_innings is not None
+        try:
+            innings = self.scorer.current_innings
+            end = "striker" if innings.striker_id is None else "non_striker"
+            self.scorer.replace_batter(self._player_id(self.replacement.get()), end=end)
+            self.replacement_box.pack_forget()
+            self._refresh_score()
+        except Exception as exc:
+            messagebox.showerror("Could not replace batter", str(exc), parent=self)
+
+    def _refresh_score(self) -> None:
+        assert self.scorer is not None and self.scorer.current_innings is not None
+        innings = self.scorer.current_innings
+        self.score_label.configure(text=f"{innings.total_runs}/{innings.wickets}")
+        self.overs_label.configure(text=f"Overs {innings.overs}  •  Run rate {innings.total_runs * 6 / innings.legal_balls if innings.legal_balls else 0:.2f}")
+        self.dismissed_box["values"] = [f"{self.scorer.player_name(pid)} [{pid}]" for pid in (innings.striker_id, innings.non_striker_id) if pid]
+
+    def run(self) -> None:
+        self.mainloop()
+
+
+def main() -> None:
+    CricketKitApp().run()
+
+
+if __name__ == "__main__":
+    main()
