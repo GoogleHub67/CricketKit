@@ -62,11 +62,15 @@ def test_store_persists_ordered_innings_deliveries(tmp_path):
     innings.add_delivery(Delivery(
         extras=Extras(wides=1), striker_id="a1", non_striker_id="a2", bowler_id="b1"
     ))
+    innings.add_delivery(Delivery(
+        wicket=True, striker_id="a1", non_striker_id="a2", bowler_id="b1"
+    ))
     store.save_innings("m1", "a", 1, innings)
     record = store.get_innings_record("m1", 1)
     assert record["total_runs"] == 5
-    assert [row["sequence_number"] for row in record["deliveries"]] == [1, 2]
+    assert [row["sequence_number"] for row in record["deliveries"]] == [1, 2, 3]
     assert record["deliveries"][1]["wides"] == 1
+    assert record["deliveries"][2]["wicket"] == 1
 
 
 def test_schema_enforces_foreign_keys_and_check_constraints(tmp_path):
