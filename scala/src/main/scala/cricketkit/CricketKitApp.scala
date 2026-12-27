@@ -227,6 +227,15 @@ private final class CricketKitApp {
     nonStriker.setSelectedIndex(1)
     val bowler = new JComboBox[String](bowlTeam.players.map(_.name).toArray)
     val overs = textField(m.format.scheduledOvers.map(_.toString).getOrElse("0"))
+    batting.addActionListener(_ => {
+      val selectedTeamId = if (batting.getSelectedIndex == 0) m.teamA.teamId else m.teamB.teamId
+      val selectedBattingTeam = m.team(selectedTeamId)
+      val selectedBowlingTeam = m.opponent(selectedTeamId)
+      striker.setModel(new DefaultComboBoxModel[String](selectedBattingTeam.players.map(_.name).toArray))
+      nonStriker.setModel(new DefaultComboBoxModel[String](selectedBattingTeam.players.map(_.name).toArray))
+      if (nonStriker.getItemCount > 1) nonStriker.setSelectedIndex(1)
+      bowler.setModel(new DefaultComboBoxModel[String](selectedBowlingTeam.players.map(_.name).toArray))
+    })
     val panel = new JPanel(new GridLayout(5, 2, 8, 8))
     panel.add(new JLabel("Batting team")); panel.add(batting)
     panel.add(new JLabel("Striker")); panel.add(striker)
@@ -346,7 +355,7 @@ private final class CricketKitApp {
       if (wicket.nonEmpty) next = next.copy(dismissed = next.dismissed + wicket.get)
       val rotate = (runs + extras.byes + extras.legByes) % 2 == 1
       if (rotate) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
-      if (next.overComplete) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
+      if (ball.legal && next.overComplete) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
       if (wicket.nonEmpty) {
         val team = m.team(current.battingTeam)
         val replacement = team.players.map(_.name).filterNot(n => next.dismissed.contains(n) || n == next.striker || n == next.nonStriker)
