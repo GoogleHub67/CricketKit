@@ -402,7 +402,7 @@ private final class CricketKitApp {
   private def bowlerDialog(): Unit = {
     val current = activeMatch.get.innings.last
     val bowlers = activeMatch.get.opponent(current.battingTeam).players.map(_.name).toArray
-    val selected = JOptionPane.showInputDialog(frame, "Select next bowler", "Bowler", JOptionPane.PLAIN_MESSAGE, null, bowlers, current.bowler)
+    val selected = JOptionPane.showInputDialog(frame, "Select next bowler", "Bowler", JOptionPane.PLAIN_MESSAGE, null, bowlers.map(_.asInstanceOf[Object]), current.bowler)
     if (selected != null) {
       val m = activeMatch.get
       m.innings = m.innings.updated(m.innings.size - 1, current.copy(bowler = selected.toString))
