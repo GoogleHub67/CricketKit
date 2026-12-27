@@ -196,7 +196,7 @@ mod tests {
             .record(delivery(4, Extras::default())).unwrap()
             .record(delivery(0, Extras { wides: 1, ..Extras::default() })).unwrap()
             .record(delivery(0, Extras { no_balls: 1, byes: 2, ..Extras::default() })).unwrap();
-        assert_eq!(totals.runs, 7);
+        assert_eq!(totals.runs, 8);
         assert_eq!(totals.legal_balls, 1);
         assert_eq!(totals.overs(), "0.1");
     }
