@@ -111,3 +111,16 @@ def test_match_session_rejects_delivery_with_wrong_active_striker():
     session.start_innings("a", striker_id="p1", non_striker_id="p2")
     with pytest.raises(ValueError, match="active striker"):
         session.record_delivery(Delivery(striker_id="p2", non_striker_id="p1"))
+
+
+def test_first_innings_must_follow_toss_decision():
+    from cricketkit.matches import Toss, TossDecision
+
+    match = Match(
+        "toss-match", Team("a", "Alpha"), Team("b", "Beta"), MatchFormat.T20,
+        toss=Toss("a", TossDecision.BOWL),
+    )
+    session = MatchSession(match)
+    with pytest.raises(ValueError, match="toss decision"):
+        session.start_innings("a", striker_id="a1", non_striker_id="a2")
+    session.start_innings("b", striker_id="b1", non_striker_id="b2")
