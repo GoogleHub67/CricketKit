@@ -251,3 +251,28 @@ class SQLiteStore:
             return record
         finally:
             connection.close()
+
+
+    def list_recent_matches(self, limit: int = 50) -> list[dict[str, Any]]:
+        """List saved matches with team names and innings summaries, newest first."""
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("Match history limit must be a positive integer.")
+        connection = self.connect()
+        try:
+            rows = connection.execute(
+                """SELECT m.match_id, m.format, m.venue_name, m.scheduled_date, m.status,
+                          GROUP_CONCAT(t.name, ' vs ') AS teams,
+                          COUNT(i.innings_id) AS innings_count,
+                          COALESCE(SUM(i.total_runs), 0) AS runs
+                   FROM matches m
+                   LEFT JOIN match_teams mt ON mt.match_id=m.match_id
+                   LEFT JOIN teams t ON t.team_id=mt.team_id
+                   LEFT JOIN innings i ON i.match_id=m.match_id
+                   GROUP BY m.match_id
+                   ORDER BY m.scheduled_date DESC, m.rowid DESC
+                   LIMIT ?""",
+                (limit,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+        finally:
+            connection.close()
