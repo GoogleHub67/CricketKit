@@ -53,3 +53,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Run Rust tests
         run: cargo test --manifest-path rust/Cargo.toml
+
+  typescript:
+    name: TypeScript contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Type-check interface contracts
+        run: npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
