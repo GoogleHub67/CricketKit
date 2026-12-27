@@ -139,7 +139,7 @@ jobs:
             --app-version "$APP_VERSION"
           ditto -c -k --sequesterRsrc --keepParent \
             dist/jpackage/CricketKit-Scala.app \
-            dist/release/CricketKit-Scala-macOS-arm64.zip
+            dist/release/CricketKit-Scala-macOS.zip
 
       - name: Install Python application and build dependencies
         run: |
@@ -156,7 +156,7 @@ jobs:
               --name CricketKit-Python cricketkit/app.py
             ditto -c -k --sequesterRsrc --keepParent \
               dist/python-dist/CricketKit-Python.app \
-              dist/release/CricketKit-Python-macOS-arm64.zip
+              dist/release/CricketKit-Python-macOS.zip
           else
             pyinstaller --noconfirm --clean --windowed --onefile \
               --collect-data cricketkit \
