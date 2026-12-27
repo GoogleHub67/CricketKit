@@ -133,7 +133,7 @@ impl InningsTotals {
             wickets,
             legal_balls: self
                 .legal_balls
-                .checked_add(u32::from(delivery.is_legal()))
+                .checked_add(if delivery.is_legal() { 1 } else { 0 })
                 .ok_or("legal ball total overflow")?,
         })
     }
