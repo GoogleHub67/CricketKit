@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cricketkit"
-version = "1.9.9"
-description = "A multi-language cricket engine with match orchestration, scoring, analytics, and SQLite persistence."
+version = "1.10.0"
+description = "An offline-first multi-language cricket engine and interactive desktop scorer."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "TBD" }
 authors = [{ name = "CricketKit contributors" }]
 dependencies = []
+
+[project.scripts]
+cricketkit = "cricketkit.app:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
