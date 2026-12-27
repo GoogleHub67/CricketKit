@@ -79,3 +79,12 @@ npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
 ```
 
 See [ROADMAP.md](ROADMAP.md) for completed milestones and planned work.
+
+
+### Live scoring controls
+
+The desktop scorer includes one-click run entry, extras and dismissal recording, bowler selection, batter replacement, last-delivery undo, SQLite persistence, match-history browsing, and batting/bowling scorecards with over summaries. Launch it with:
+
+```cmd
+py -3.11 -m cricketkit.app
+```
