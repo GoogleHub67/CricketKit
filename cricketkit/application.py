@@ -11,7 +11,7 @@ from cricketkit.matches import (
     Match, MatchFormat, PlayingXI, Team, Toss, TossDecision, Venue,
 )
 from cricketkit.players import Player
-from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras
+from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras, PreDeliveryRunOut, RunOutDetails
 from cricketkit.storage import SQLiteStore
 
 
@@ -146,6 +146,15 @@ class CricketScorer:
             bowler_id=bowler_id,
             dismissal=dismissal,
         ))
+        self._undo_stack.append(previous_state)
+        self._persist()
+
+    def record_pre_delivery_run_out(self, event: PreDeliveryRunOut) -> None:
+        """Record a Law 38.3 dismissal without counting a ball in the over."""
+        if self.current_innings is None:
+            raise ValueError("Start an innings before recording a dismissal.")
+        previous_state = deepcopy(self.current_innings)
+        self.current_innings.record_pre_delivery_run_out(event)
         self._undo_stack.append(previous_state)
         self._persist()
 
