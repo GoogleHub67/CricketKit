@@ -39,6 +39,12 @@ private final case class Ball(
     case Some(_) => penaltyRuns
     case None => batterRuns + extras.total + runningRuns
   }
+  def creditedBatterRuns: Int = dismissal match {
+    case Some(DismissalType.RunOut) => batterRuns
+    case Some(DismissalType.ObstructingField) => if (obstructionPreventedCatch) 0 else batterRuns
+    case Some(_) => 0
+    case None => batterRuns
+  }
   def completedRunningRuns: Int = dismissal match {
     case Some(DismissalType.RunOut) => runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns)
     case Some(DismissalType.ObstructingField) => if (obstructionPreventedCatch) 0 else batterRuns + extras.byes + extras.legByes + runningRuns
@@ -391,6 +397,12 @@ private final class CricketKitApp {
         require(legalByBowler < limit * 6,
           s"Bowler has reached the maximum allocation of $limit overs.")
       }
+      val runningRuns = if (extras.wides > 0) {
+        val entered = JOptionPane.showInputDialog(frame, "Completed runs by running, excluding the Wide penalty:", "Wide", JOptionPane.QUESTION_MESSAGE)
+        if (entered == null) return
+        entered.trim.toInt
+      } else 0
+      require(runningRuns >= 0, "Running runs cannot be negative.")
       var runOutDetails: Option[RunOutDetails] = None
       var obstructionPreventedCatch = false
       var obstructionCrossed = false
@@ -403,7 +415,7 @@ private final class CricketKitApp {
         val keeperOnly = extras.noBalls > 0 && wicket.contains(current.striker) &&
           JOptionPane.showConfirmDialog(frame, "Was the wicket broken by the wicket-keeper alone, without another fielder intervening?", "No-ball exception", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
         val attempting = !keeperOnly || JOptionPane.showConfirmDialog(frame, "Was the striker attempting a run?", "No-ball exception", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
-        runOutDetails = Some(RunOutDetails(runs + extras.byes + extras.legByes, crossed, touched, attempting, keeperOnly))
+        runOutDetails = Some(RunOutDetails(runs + extras.byes + extras.legByes + runningRuns, crossed, touched, attempting, keeperOnly))
       }
       if (dismissalType.contains(DismissalType.ObstructingField)) {
         obstructionCrossed = JOptionPane.showConfirmDialog(frame, "Had the batters crossed at the instant of the obstruction?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
@@ -425,10 +437,10 @@ private final class CricketKitApp {
         runOut = runOutDetails,
         obstructionPreventedCatch = obstructionPreventedCatch,
         obstructionNotOutEnd = obstructionNotOutEnd,
-        runningRuns = Some(0)
+        runningRuns = Some(runningRuns)
       )
       val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker,
-        runOutDetails, obstructionPreventedCatch, obstructionNotOutEnd, obstructionCrossed)
+        runOutDetails, obstructionPreventedCatch, obstructionNotOutEnd, obstructionCrossed, runningRuns)
       var next = current.copy(balls = current.balls :+ ball)
       if (wicket.nonEmpty) next = next.copy(dismissed = next.dismissed + wicket.get)
       val rotate = ball.completedRunningRuns % 2 == 1
@@ -618,7 +630,7 @@ private final class CricketKitApp {
         val batters = (inn.balls.flatMap(b => Vector(b.striker, b.nonStriker)) ++ Vector(inn.striker, inn.nonStriker)).distinct
         batters.foreach { name =>
           val faced = inn.balls.filter(b => b.striker == name && b.legal)
-          val scored = inn.balls.filter(_.striker == name).map(_.batterRuns).sum
+          val scored = inn.balls.filter(_.striker == name).map(_.creditedBatterRuns).sum
           val out = inn.balls.exists(b => b.dismissedPlayer.contains(name))
           scorecardModel.addElement(f"  BAT  $name%-22s  $scored%3d  balls ${faced.size}%3d  SR ${(if (faced.isEmpty) 0.0 else scored * 100.0 / faced.size)}%.1f  ${if (out) "out" else "not out"}")
         }
@@ -640,7 +652,7 @@ private final class CricketKitApp {
         }
         spellGroups.foreach { case (bowler, balls) =>
           val legal = balls.count(_.legal)
-          val conceded = balls.map(b => b.batterRuns + b.extras.wides + b.extras.noBalls).sum
+          val conceded = balls.map(b => b.creditedBatterRuns + b.extras.wides + b.extras.noBalls + (if (b.extras.wides > 0) b.runningRuns else 0)).sum
           val wickets = balls.count(b => b.dismissal.exists(k => Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(k)))
           scorecardModel.addElement(s"  SPELL $bowler: ${legal / 6}.${legal % 6} ov, $conceded runs, $wickets wickets")
         }
@@ -650,7 +662,7 @@ private final class CricketKitApp {
         var overLegalBalls = 0
         inn.balls.foreach { ball =>
           val values = figures.getOrElseUpdate(ball.bowler, Array(0, 0, 0, 0, 0, 0))
-          val conceded = ball.batterRuns + ball.extras.wides + ball.extras.noBalls
+          val conceded = ball.creditedBatterRuns + ball.extras.wides + ball.extras.noBalls + (if (ball.extras.wides > 0) ball.runningRuns else 0)
           values(0) += (if (ball.legal) 1 else 0)
           values(1) += conceded
           values(2) += (if (ball.dismissal.exists(k => Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(k))) 1 else 0)
