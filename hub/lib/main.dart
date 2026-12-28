@@ -208,7 +208,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
             avatar: Text(country.id.toUpperCase(), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
           )).toList()),
           const SizedBox(height: 26),
-          _sectionHeader('LIVE & RECENT MATCHES', _followed.isEmpty ? 'All countries until you follow some.' : 'Filtered to your followed countries.'),
+          _sectionHeader('CURRENT MATCHES', _followed.isEmpty ? 'All countries until you follow some.' : 'Filtered to your followed countries.'),
           const SizedBox(height: 12),
           if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
           if (_error != null) _notice('Could not load CricketData', _error!),
