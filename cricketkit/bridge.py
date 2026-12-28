@@ -478,6 +478,10 @@ class Bridge:
             "format": match.format.value,
             "venue": match.venue,
             "status": match.status.value,
+            "toss": None if match.toss is None else {
+                "winner_team_id": match.toss.winner_team_id,
+                "decision": match.toss.decision.value,
+            },
             "teams": [
                 {"team_id": team.team_id, "name": team.name,
                  "players": [{"player_id": p.player_id, "name": p.name} for p in team.players]}
