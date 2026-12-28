@@ -6,6 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'news.dart';
+import 'mobile_scoring.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,9 +94,9 @@ class _HubTile extends StatelessWidget {
 
 class CricketApi {
   static const _base = 'https://api.cricapi.com/v1';
-  static Future<Map<String, dynamic>> _get(String endpoint, String key) async {
+  static Future<Map<String, dynamic>> _get(String endpoint, String key, {int offset = 0}) async {
     if (key.trim().isEmpty) throw Exception('Add your CricketData API key in Settings first.');
-    final uri = Uri.parse('$_base/$endpoint').replace(queryParameters: {'apikey': key.trim(), 'offset': '0'});
+    final uri = Uri.parse('$_base/$endpoint').replace(queryParameters: {'apikey': key.trim(), 'offset': '$offset'});
     final response = await http.get(uri).timeout(const Duration(seconds: 18));
     if (response.statusCode != 200) throw Exception('CricketData returned HTTP ${response.statusCode}.');
     final decoded = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
@@ -105,10 +107,22 @@ class CricketApi {
     final json = await _get('countriesList', key);
     return (json['data'] as List? ?? const []).map((row) => CricketCountry.fromJson(Map<String, dynamic>.from(row as Map))).toList();
   }
-  static Future<List<CricketMatch>> currentMatches(String key) async {
-    final json = await _get('currentMatches', key);
-    return (json['data'] as List? ?? const []).map((row) => CricketMatch.fromJson(Map<String, dynamic>.from(row as Map))).toList();
+  static Future<CricketMatchPage> currentMatches(String key, {int offset = 0}) async {
+    final json = await _get('currentMatches', key, offset: offset);
+    final rows = (json['data'] as List? ?? const []);
+    final info = json['info'] is Map ? Map<String, dynamic>.from(json['info'] as Map) : <String, dynamic>{};
+    final total = int.tryParse((info['totalRows'] ?? info['total'] ?? '').toString());
+    return CricketMatchPage(
+      matches: rows.map((row) => CricketMatch.fromJson(Map<String, dynamic>.from(row as Map))).toList(),
+      hasMore: total != null ? offset + rows.length < total : rows.length >= 25,
+    );
   }
+}
+
+class CricketMatchPage {
+  const CricketMatchPage({required this.matches, required this.hasMore});
+  final List<CricketMatch> matches;
+  final bool hasMore;
 }
 
 class CricketCountry {
@@ -119,14 +133,16 @@ class CricketCountry {
 }
 
 class CricketMatch {
-  const CricketMatch({required this.name, required this.status, required this.teams, this.venue, this.matchType, this.date, this.scores = const []});
+  const CricketMatch({required this.name, required this.status, required this.teams, this.id, this.venue, this.matchType, this.date, this.scores = const []});
   final String name, status;
+  final String? id;
   final List<String> teams, scores;
   final String? venue, matchType, date;
   factory CricketMatch.fromJson(Map<String, dynamic> json) {
     final scoreData = json['score'];
     final rows = scoreData is List ? scoreData : scoreData is Map ? [scoreData] : const [];
     return CricketMatch(
+      id: json['id']?.toString(),
       name: (json['name'] ?? 'Cricket match').toString(),
       status: (json['status'] ?? 'Status unavailable').toString(),
       teams: (json['teams'] as List? ?? const []).map((e) => e.toString()).toList(),
@@ -137,6 +153,7 @@ class CricketMatch {
       }).toList(),
     );
   }
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'status': status, 'teams': teams, 'venue': venue, 'matchType': matchType, 'date': date, 'score': scores.map((s) => {'inning': s}).toList()};
 }
 
 class HighlightsPage extends StatefulWidget {
@@ -149,7 +166,11 @@ class _HighlightsPageState extends State<HighlightsPage> {
   Set<String> _followed = {};
   List<CricketCountry> _countries = [];
   List<CricketMatch> _matches = [];
-  bool _loading = false, _ready = false;
+  bool _loading = false, _ready = false, _hasMore = false, _loadingMore = false;
+  int _matchOffset = 0;
+  List<CricketArticle> _articles = [];
+  bool _newsLoading = false;
+  String? _newsError;
   String? _error;
 
   @override
@@ -158,23 +179,61 @@ class _HighlightsPageState extends State<HighlightsPage> {
     final prefs = await SharedPreferences.getInstance();
     _apiKey = await const FlutterSecureStorage().read(key: 'cricketdata_api_key') ?? '';
     _followed = (prefs.getStringList('followed_country_ids') ?? []).toSet();
+    final cachedCountries = prefs.getString('cached_countries');
+    final cachedMatches = prefs.getString('cached_matches');
+    final cachedNews = prefs.getString('cached_editorial_news');
+    try { if (cachedCountries != null) _countries = (jsonDecode(cachedCountries) as List).map((e) => CricketCountry.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
+    try { if (cachedMatches != null) _matches = (jsonDecode(cachedMatches) as List).map((e) => CricketMatch.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
+    try { if (cachedNews != null) _articles = (jsonDecode(cachedNews) as List).map((e) => CricketArticle(title: e['title'], url: e['url'], summary: e['summary'] ?? '', publishedAt: e['publishedAt'] ?? '')).toList(); } catch (_) {}
     if (!mounted) return;
     setState(() => _ready = true);
     if (_apiKey.isNotEmpty) _refresh();
+    _loadNews();
   }
   Future<void> _refresh() async {
     if (_apiKey.isEmpty) return;
     setState(() { _loading = true; _error = null; });
     try {
       final values = await Future.wait([CricketApi.countries(_apiKey), CricketApi.currentMatches(_apiKey)]);
+      final countries = values[0] as List<CricketCountry>;
+      final page = values[1] as CricketMatchPage;
       if (!mounted) return;
       setState(() {
-        _countries = values[0] as List<CricketCountry>;
-        _matches = values[1] as List<CricketMatch>;
+        _countries = countries;
+        _matches = page.matches;
+        _matchOffset = page.matches.length;
+        _hasMore = page.hasMore;
         _loading = false;
       });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_countries', jsonEncode(_countries.map((c) => {'id': c.id, 'name': c.name, 'genericFlag': c.flag}).toList()));
+      await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
+      await prefs.setInt('cricket_cache_timestamp', DateTime.now().millisecondsSinceEpoch);
     } catch (error) {
       if (mounted) setState(() { _loading = false; _error = error.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore || _apiKey.isEmpty) return;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await CricketApi.currentMatches(_apiKey, offset: _matchOffset);
+      if (!mounted) return;
+      setState(() { _matches.addAll(page.matches); _matchOffset += page.matches.length; _hasMore = page.hasMore; _loadingMore = false; });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
+    } catch (error) { if (mounted) setState(() => _loadingMore = false); }
+  }
+  Future<void> _loadNews() async {
+    if (mounted) setState(() { _newsLoading = true; _newsError = null; });
+    try {
+      final articles = await CricketNewsApi.fetch();
+      if (!mounted) return;
+      setState(() { _articles = articles; _newsLoading = false; });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('cached_editorial_news', jsonEncode(articles.map((a) => {'title': a.title, 'url': a.url, 'summary': a.summary, 'publishedAt': a.publishedAt}).toList()));
+    } catch (error) {
+      if (mounted) setState(() { _newsLoading = false; _newsError = error.toString().replaceFirst('Exception: ', ''); });
     }
   }
   Future<void> _toggleFollow(CricketCountry country) async {
@@ -182,10 +241,24 @@ class _HighlightsPageState extends State<HighlightsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('followed_country_ids', _followed.toList());
   }
+  static const Map<String, List<String>> _teamAliases = {
+    'india': ['india', 'ind', 'team india', 'bharat'], 'australia': ['australia', 'aus'],
+    'england': ['england', 'eng'], 'pakistan': ['pakistan', 'pak'], 'new zealand': ['new zealand', 'nz', 'black caps'],
+    'south africa': ['south africa', 'sa', 'proteas'], 'sri lanka': ['sri lanka', 'sl'],
+    'bangladesh': ['bangladesh', 'ban', 'tigers'], 'west indies': ['west indies', 'wi'],
+    'afghanistan': ['afghanistan', 'afg'], 'ireland': ['ireland', 'ire'], 'zimbabwe': ['zimbabwe', 'zim'],
+    'united states': ['united states', 'usa', 'u.s.a.'], 'scotland': ['scotland', 'sco'],
+    'netherlands': ['netherlands', 'ned'], 'nepal': ['nepal', 'nep'],
+  };
+  String _normaliseTeam(String value) {
+    final cleaned = value.toLowerCase().replaceAll(RegExp(r"[^a-z0-9 ]"), ' ').replaceAll(RegExp(r'\\s+'), ' ').trim();
+    for (final entry in _teamAliases.entries) { if (entry.value.any((alias) => cleaned == alias || cleaned.startsWith('$alias '))) return entry.key; }
+    return cleaned.replaceAll(RegExp(r'\\b(men|women|a|u19|under 19|xi)\\b'), '').trim();
+  }
   bool _matchFollowsCountry(CricketMatch match) {
     if (_followed.isEmpty) return true;
-    final names = _countries.where((c) => _followed.contains(c.id)).map((c) => c.name.toLowerCase()).toList();
-    return match.teams.any((team) => names.any((country) => team.toLowerCase().contains(country) || country.contains(team.toLowerCase())));
+    final followed = _countries.where((c) => _followed.contains(c.id)).map((c) => _normaliseTeam(c.name)).toSet();
+    return match.teams.any((team) => followed.contains(_normaliseTeam(team)));
   }
   @override
   Widget build(BuildContext context) {
@@ -215,10 +288,9 @@ class _HighlightsPageState extends State<HighlightsPage> {
           if (_error != null) _notice('Could not load CricketData', _error!),
           if (!_loading && _error == null && matches.isEmpty) _notice('No matching matches', 'No current matches were returned for this selection.'),
           ...matches.map((match) => _MatchCard(match: match)),
+          if (_hasMore) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: OutlinedButton(onPressed: _loadingMore ? null : _loadMore, child: Text(_loadingMore ? 'LOADING…' : 'LOAD MORE MATCHES'))),
           const SizedBox(height: 24),
-          _sectionHeader('EDITORIAL NEWS', 'A separate article source is still needed.'),
-          const SizedBox(height: 8),
-          _notice('Scores are not articles', 'CricketData supplies match and cricket data. Actual article headlines will be added when an editorial news provider is integrated.'),
+          EditorialNewsSection(articles: _articles, loading: _newsLoading, error: _newsError, onRetry: _loadNews, onOpen: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)),
         ]),
       ),
     );
@@ -231,7 +303,7 @@ class _MatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 10),
-    child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MatchDetailPage(match: match))), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         const Icon(Icons.circle, color: Color(0xFF65D6A0), size: 8), const SizedBox(width: 7),
         Expanded(child: Text((match.matchType ?? 'CRICKET').toUpperCase(), style: const TextStyle(fontSize: 10, color: Color(0xFF65D6A0), fontWeight: FontWeight.bold, letterSpacing: 1.2))),
@@ -242,9 +314,32 @@ class _MatchCard extends StatelessWidget {
       if (match.scores.isNotEmpty) ...[const SizedBox(height: 8), ...match.scores.map((s) => Text(s, style: const TextStyle(fontWeight: FontWeight.w600)))],
       const SizedBox(height: 8), Text(match.status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
       if (match.venue != null) Text(match.venue!, style: const TextStyle(color: Colors.white38, fontSize: 11)),
-    ])),
+      const SizedBox(height: 8),
+      const Row(children: [Text('MATCH DETAILS', style: TextStyle(color: Color(0xFF65D6A0), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)), Spacer(), Icon(Icons.arrow_forward_ios, size: 12, color: Colors.white38)]),
+    ]))),
   );
 }
+
+class MatchDetailPage extends StatelessWidget {
+  const MatchDetailPage({super.key, required this.match});
+  final CricketMatch match;
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('MATCH DETAILS')), body: ListView(padding: const EdgeInsets.all(20), children: [
+    Text(match.teams.isEmpty ? match.name : match.teams.join('  vs  '), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 12),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _detailRow('STATUS', match.status), _detailRow('FORMAT', match.matchType ?? 'Not supplied'),
+      _detailRow('DATE', match.date ?? 'Not supplied'), _detailRow('VENUE', match.venue ?? 'Not supplied'),
+      _detailRow('MATCH ID', match.id ?? 'Not supplied'),
+    ]))),
+    const SizedBox(height: 18),
+    const Text('SCORE SUMMARY', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+    const SizedBox(height: 8),
+    if (match.scores.isEmpty) const Text('No innings scores are available yet.', style: TextStyle(color: Colors.white54)),
+    ...match.scores.map((score) => Card(child: ListTile(leading: const Icon(Icons.scoreboard), title: Text(score)))),
+  ]));
+}
+Widget _detailRow(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 90, child: Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold))), Expanded(child: Text(value))]));
 
 class ApiSettingsPage extends StatefulWidget {
   const ApiSettingsPage({super.key});
@@ -296,8 +391,8 @@ class ScoringToolsPage extends StatelessWidget {
       const SizedBox(height: 8),
       const Text('The existing desktop scorer remains a separate application. The Hub keeps it independent so desktop and mobile scoring can evolve without tangling the news and game modules.', style: TextStyle(color: Colors.white70)),
       const SizedBox(height: 20),
+      Card(child: ListTile(leading: const Icon(Icons.phone_android, color: Color(0xFF65D6A0)), title: const Text('Mobile scorer'), subtitle: const Text('Record runs, extras and wickets on this device.'), trailing: const Icon(Icons.arrow_forward_ios, size: 14), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileScoringPage())))),
       Card(child: ListTile(leading: const Icon(Icons.desktop_windows, color: Color(0xFF8AB4FF)), title: const Text('Desktop releases'), subtitle: const Text('Windows, Linux and macOS builds'), trailing: const Icon(Icons.open_in_new), onTap: () => launchUrl(Uri.parse('https://github.com/GoogleHub67/CricketKit/releases'), mode: LaunchMode.externalApplication))),
-      const Card(child: ListTile(leading: Icon(Icons.phone_android, color: Color(0xFF8AB4FF)), title: Text('Mobile scoring'), subtitle: Text('Planned: native Hub scoring workflow for Android and iOS.'))),
     ]),
   );
 }
