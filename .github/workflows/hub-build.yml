@@ -35,6 +35,8 @@ jobs:
             target: macos
           - runner: ubuntu-latest
             target: android
+          - runner: macos-latest
+            target: ios
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -96,6 +98,15 @@ jobs:
       - name: Archive macOS application
         if: matrix.target == 'macos'
         run: ditto -c -k --sequesterRsrc --keepParent hub/build/macos/Build/Products/Release/cricketkit_hub.app hub/CricketKit-Hub-macOS.zip
+
+      - name: Build unsigned iOS app
+        if: matrix.target == 'ios'
+        working-directory: hub
+        run: flutter build ios --release --no-codesign
+
+      - name: Archive unsigned iOS app
+        if: matrix.target == 'ios'
+        run: ditto -c -k --sequesterRsrc --keepParent hub/build/ios/iphoneos/Runner.app hub/CricketKit-Hub-iOS-unsigned.zip
 
       - name: Build Android APK
         if: matrix.target == 'android'
