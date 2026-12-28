@@ -30,7 +30,7 @@
 - [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
 - [x] Add in-progress match reopening with delivery-by-delivery restoration from a local snapshot in the Scala UI.
 - [x] Add match-result entry for wins, ties, draws and no-results, plus a Test follow-on innings choice in the Scala UI.
-- [ ] Complete the Scala-to-Python local service bridge so match creation, innings, scoring, dismissal, undo, resume and analytics use the Python application service and shared SQLite repository. Architecture decision recorded in `docs/ARCHITECTURE.md`; the Scala-owned scoring/persistence path is transitional until the bridge is complete.
+- [ ] Wire the Scala Swing screens to the new offline Python JSON-lines service and Scala process client; complete session reconstruction, shared SQLite resume, analytics hydration and removal of Scala-owned scoring/persistence. The protocol/client foundation and Python integration tests are implemented; UI routing remains outstanding.
 - [x] Add automated Swing UI interaction smoke tests and run them under Xvfb in CI.
 
 ## Remaining backend hardening
