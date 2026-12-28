@@ -55,7 +55,7 @@ class HubHome extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 22),
-      _HubTile(number: '01', title: 'LATEST HIGHLIGHTS', subtitle: 'Live scores, match updates and countries you follow.', icon: Icons.bolt_rounded, accent: const Color(0xFF65D6A0), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HighlightsPage()))),
+      _HubTile(number: '01', title: 'LATEST HIGHLIGHTS', subtitle: 'Current match updates, editorial headlines and countries you follow.', icon: Icons.bolt_rounded, accent: const Color(0xFF65D6A0), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HighlightsPage()))),
       _HubTile(number: '02', title: 'SCORING TOOLS', subtitle: 'Launch the existing CricketKit match-scoring application.', icon: Icons.scoreboard_rounded, accent: const Color(0xFF8AB4FF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScoringToolsPage()))),
       _HubTile(number: '03', title: 'CRICKET GAMES', subtitle: 'Play a batting arcade game with timing-based shots.', icon: Icons.sports_cricket_rounded, accent: const Color(0xFFFFC66D), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BattingGamePage()))),
       const SizedBox(height: 18),
@@ -189,6 +189,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
     try { if (cachedMatches != null) _matches = (jsonDecode(cachedMatches) as List).map((e) => CricketMatch.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
     try { if (cachedNews != null) _articles = (jsonDecode(cachedNews) as List).map((e) => CricketArticle(title: e['title'], url: e['url'], summary: e['summary'] ?? '', publishedAt: e['publishedAt'] ?? '')).toList(); } catch (_) {}
     _matchOffset = _matches.length;
+    _hasMore = prefs.getBool('cached_matches_has_more') ?? false;
     if (!mounted) return;
     setState(() => _ready = true);
     if (_apiKey.isNotEmpty) _refresh();
@@ -197,7 +198,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
   Future<void> _refresh({bool force = false}) async {
     if (_apiKey.isEmpty) return;
     final cacheIsFresh = DateTime.now().millisecondsSinceEpoch - _cacheTimestamp < const Duration(minutes: 10).inMilliseconds;
-    if (!force && cacheIsFresh && _matches.isNotEmpty && _countries.isNotEmpty) return;
+    if (!force && cacheIsFresh && _countries.isNotEmpty) return;
     setState(() { _loading = true; _error = null; });
     try {
       final values = await Future.wait([CricketApi.countries(_apiKey), CricketApi.currentMatches(_apiKey)]);
@@ -214,6 +215,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_countries', jsonEncode(_countries.map((c) => {'id': c.id, 'name': c.name, 'genericFlag': c.flag}).toList()));
       await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
+      await prefs.setBool('cached_matches_has_more', _hasMore);
       _cacheTimestamp = DateTime.now().millisecondsSinceEpoch;
       await prefs.setInt('cricket_cache_timestamp', _cacheTimestamp);
     } catch (error) {
@@ -226,9 +228,10 @@ class _HighlightsPageState extends State<HighlightsPage> {
     try {
       final page = await CricketApi.currentMatches(_apiKey, offset: _matchOffset);
       if (!mounted) return;
-      setState(() { _matches.addAll(page.matches); _matchOffset += page.matches.length; _hasMore = page.hasMore; _loadingMore = false; });
+      setState(() { _matches.addAll(page.matches); _matchOffset += page.matches.length; _hasMore = page.matches.isNotEmpty && page.hasMore; _loadingMore = false; });
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
+      await prefs.setBool('cached_matches_has_more', _hasMore);
     } catch (error) { if (mounted) setState(() => _loadingMore = false); }
   }
   Future<void> _loadNews({bool force = false}) async {
@@ -260,6 +263,10 @@ class _HighlightsPageState extends State<HighlightsPage> {
     'afghanistan': ['afghanistan', 'afg'], 'ireland': ['ireland', 'ire'], 'zimbabwe': ['zimbabwe', 'zim'],
     'united states': ['united states', 'usa', 'u.s.a.'], 'scotland': ['scotland', 'sco'],
     'netherlands': ['netherlands', 'ned'], 'nepal': ['nepal', 'nep'],
+    'united arab emirates': ['united arab emirates', 'uae'], 'oman': ['oman', 'oma'],
+    'namibia': ['namibia', 'nam'], 'papua new guinea': ['papua new guinea', 'png'],
+    'canada': ['canada', 'can'], 'hong kong': ['hong kong', 'hkg'],
+    'jersey': ['jersey', 'jer'], 'uganda': ['uganda', 'uga'], 'kenya': ['kenya', 'ken'],
   };
   String _normaliseTeam(String value) {
     final cleaned = value.toLowerCase().replaceAll(RegExp(r"[^a-z0-9 ]"), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
