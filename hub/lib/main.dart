@@ -124,7 +124,8 @@ class CricketMatch {
   final List<String> teams, scores;
   final String? venue, matchType, date;
   factory CricketMatch.fromJson(Map<String, dynamic> json) {
-    final rows = json['score'] as List? ?? const [];
+    final scoreData = json['score'];
+    final rows = scoreData is List ? scoreData : scoreData is Map ? [scoreData] : const [];
     return CricketMatch(
       name: (json['name'] ?? 'Cricket match').toString(),
       status: (json['status'] ?? 'Status unavailable').toString(),
