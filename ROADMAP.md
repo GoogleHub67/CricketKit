@@ -34,7 +34,10 @@
 - [ ] Add UI automation tests.
 
 ## Remaining backend hardening
-- [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs and unusual dismissal cases.
+- [x] Audit run-out timing, crossing, completed runs and unusual dismissal cases against the MCC 2026 Laws; document findings in `docs/LAWS_AUDIT_RUN_OUT.md`.
+- [ ] Implement a shared Laws-aware run-out event model for completed runs, crossing/end restoration, direct-hit eligibility, No-ball exceptions and pre-delivery non-striker run-outs in Python and Scala.
+- [ ] Add runner-aware dismissal/scoring support, or explicitly limit scorer support and documentation to matches without runners.
+- [ ] Enforce striker-only dismissal eligibility and implement Law-specific scoring for Obstructing the field and other unusual dismissal cases.
 - [x] Add a Scala bowling-figures calculator for legal balls, runs conceded, bowler-attributed wickets and completed maiden overs, with unit tests.
 - [x] Enforce limited-overs bowler allocations (one-fifth of the innings, rounded up), prevent consecutive overs by the same bowler, and show complete bowling figures (overs, maidens, runs, wickets, wides, no-balls and economy) in both desktop scorecards. Test matches retain no per-bowler over cap.
 - [x] Add Python partnership and fall-of-wicket analytics with unit tests.
