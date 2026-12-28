@@ -1,11 +1,11 @@
 # CricketKit Hub
 
-A separate Flutter application for CricketKit's companion experience. It is isolated from the existing Python/Scala scoring application.
+A separate Flutter application for CricketKit's companion experience. It is isolated from the existing Python/Scala desktop scoring application.
 
 ## Main destinations
 
-1. **LATEST HIGHLIGHTS** — CricketData country list, follow/unfollow controls, and current-match score/status feed. Editorial cricket news is a separate integration because CricketData's documented API focuses on cricket data, not article publishing.
-2. **SCORING TOOLS** — links to the existing desktop scorer releases. A mobile-native scoring workflow is planned separately.
+1. **LATEST HIGHLIGHTS** — CricketData country list, follow/unfollow controls, current-match score/status feed, match detail pages and ESPNcricinfo editorial headlines.
+2. **SCORING TOOLS** — native mobile scoring entry plus links to the existing desktop scorer releases.
 3. **CRICKET GAMES** — a playable two-over batting arcade with timing-based shot selection.
 
 ## Requirements
@@ -36,12 +36,16 @@ The API key is entered in Settings and stored using platform secure storage (App
 
 Windows/Linux/macOS builds require the relevant Flutter desktop toolchains. Android requires Android SDK tooling. iOS app compilation can be checked on macOS with --no-codesign. A distributable IPA requires Xcode signing certificates, a provisioning profile and an Apple developer team.
 
-## API behaviour
+## Data providers and refresh behaviour
 
-The first integration uses the documented countriesList and currentMatches endpoints from https://cricketdata.org/how-to-use-cricket-data-api.aspx. Match updates are user-refreshed in this first version; no aggressive polling is used. Country matching is best-effort against team names returned by the API.
+- **Match data:** CricketData's documented `countriesList` and `currentMatches` endpoints. The first page is loaded initially, with offset-based Load more pagination. Team aliases normalize common abbreviations and nicknames before followed-country filtering.
+- **Editorial news:** ESPNcricinfo's cricket RSS feed at https://www.espncricinfo.com/rss/content/story/feeds/0.xml. The Hub displays publisher headlines and feed summaries and opens the original article on ESPNcricinfo. It does not scrape or reproduce full articles.
+- **Caching:** match/country responses are cached locally and reused for up to 10 minutes before automatic refresh; editorial headlines are cached for 15 minutes. Pull-to-refresh forces a refresh. Cached content remains visible if a refresh fails.
 
-CricketData documents a default page size of 25 rows and includes usage information in the response. The app currently requests the first page only. It does not scrape sites or claim to provide editorial articles.
+## Mobile scorer scope
+
+The initial mobile scorer supports editable team names, batting-side selection, runs, wides, no-balls, byes, leg-byes, wickets, a delivery list and undo/reset. It is a local-only scorer foundation. Full player lineups, advanced dismissal adjudication, innings transitions, match persistence and synchronization with the Python scoring service remain future work.
 
 ## Current scope
 
-This is an early functional foundation, not a finished app-store release. Preferences are local to the device; cloud sync, user accounts, push notifications, richer match detail, mobile scoring, and a dedicated editorial-news provider remain future work.
+This is an early functional foundation, not a finished app-store release. Preferences and mobile scoring sessions are local to the device; cloud sync, user accounts and push notifications remain future work.
