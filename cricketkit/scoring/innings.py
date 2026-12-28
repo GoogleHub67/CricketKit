@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from cricketkit.scoring.delivery import Delivery
+from cricketkit.scoring.delivery import Delivery, PreDeliveryRunOut
 from cricketkit.scoring.over import Over
 from cricketkit.scoring.scorecard import BattingCard, BowlingCard, build_scorecard
 
@@ -20,6 +20,7 @@ class Innings:
     _overs: list[Over] = field(default_factory=list, init=False, repr=False)
     _retired_hurt: set[str] = field(default_factory=set, init=False, repr=False)
     _retired_out: set[str] = field(default_factory=set, init=False, repr=False)
+    _pre_delivery_wickets: list[str] = field(default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.max_overs is not None and self.max_overs <= 0:
@@ -58,7 +59,7 @@ class Innings:
         delivery_wickets = sum(
             delivery.dismissal is not None or delivery.wicket for delivery in self._deliveries
         )
-        return delivery_wickets + len(self._retired_out)
+        return delivery_wickets + len(self._retired_out) + len(self._pre_delivery_wickets)
 
     @property
     def legal_balls(self) -> int:
@@ -175,15 +176,36 @@ class Innings:
         self._deliveries.append(delivery)
 
         if striker is not None and non_striker is not None:
-            if delivery.total_runs % 2:
+            running = delivery.completed_running_runs
+            if running % 2:
                 striker, non_striker = non_striker, striker
-            if delivery.batters_crossed:
+            crossed = (
+                delivery.run_out.crossed_at_dismissal
+                if delivery.run_out is not None
+                else delivery.batters_crossed
+            )
+            if delivery.dismissal is not None and delivery.dismissal.kind.value == "run_out" and not crossed:
+                # Law 18.12.1.2: return the not-out batter to the wicket they left.
                 striker, non_striker = non_striker, striker
             if delivery.is_legal and over.is_complete:
                 striker, non_striker = non_striker, striker
             if delivery.dismissal is not None:
+                striker_only = {
+                    "bowled", "caught", "lbw", "stumped", "hit_wicket", "hit_ball_twice"
+                }
+                if delivery.dismissal.kind.value in striker_only and delivery.dismissal.player_id != striker:
+                    raise ValueError("This dismissal type can only dismiss the striker.")
                 if delivery.dismissal.player_id == striker:
                     striker = None
                 elif delivery.dismissal.player_id == non_striker:
                     non_striker = None
             self.striker_id, self.non_striker_id = striker, non_striker
+
+    def record_pre_delivery_run_out(self, event: PreDeliveryRunOut) -> None:
+        """Apply a valid Law 38.3 dismissal; it never consumes a ball in the over."""
+        if self.is_complete:
+            raise ValueError("Cannot record a dismissal in a completed innings.")
+        if event.non_striker_id != self.non_striker_id:
+            raise ValueError("Law 38.3 applies to the active non-striker only.")
+        self._pre_delivery_wickets.append(event.non_striker_id)
+        self.non_striker_id = None
