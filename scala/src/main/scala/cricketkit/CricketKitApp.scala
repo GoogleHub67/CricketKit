@@ -2,6 +2,7 @@ package cricketkit
 
 import java.awt.{BorderLayout, Dimension, Font, GridLayout}
 import java.awt.event.{ActionEvent, ActionListener}
+import java.io.{ObjectInputStream, ObjectOutputStream}
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, Paths, StandardOpenOption}
 import java.time.LocalDate
@@ -66,7 +67,8 @@ private final case class MatchData(
     venue: String,
     tossWinner: String,
     tossDecision: String,
-    var innings: Vector[InningsData] = Vector.empty
+    var innings: Vector[InningsData] = Vector.empty,
+    var resultDescription: String = ""
 ) {
   def team(id: String): Team = if (teamA.teamId == id) teamA else teamB
   def opponent(id: String): Team = if (teamA.teamId == id) teamB else teamA
@@ -76,6 +78,7 @@ private final class CricketKitApp {
   private val frame = new JFrame("CricketKit | Match Centre")
   private val databaseDir = Paths.get(System.getProperty("user.home"), ".cricketkit")
   private val historyFile = databaseDir.resolve("scala-match-history.tsv")
+  private val activeMatchFile = databaseDir.resolve("active-match.bin")
   private var activeMatch: Option[MatchData] = None
   private var undoStack = List.empty[Vector[InningsData]]
   private val status = new JLabel("Ready to score.")
@@ -122,6 +125,11 @@ private final class CricketKitApp {
     create.setAlignmentX(0f)
     create.addActionListener(_ => showSetup())
     left.add(create)
+    left.add(Box.createVerticalStrut(10))
+    val resume = new JButton("▶  Resume saved match")
+    resume.setAlignmentX(0f)
+    resume.addActionListener(_ => resumeSavedMatch())
+    left.add(resume)
     left.add(Box.createVerticalStrut(10))
     val openHistory = new JButton("↻  Refresh match history")
     openHistory.setAlignmentX(0f)
@@ -424,14 +432,20 @@ private final class CricketKitApp {
     m.innings = m.innings.updated(m.innings.size - 1, current.copy(closed = true))
     persistHistory()
     val nextTeam = m.opponent(current.battingTeam)
-    if (m.innings.size < (if (m.format == MatchFormat.Test) 4 else 2)) {
-      val answer = JOptionPane.showConfirmDialog(frame, s"Innings closed at ${current.runs}/${current.wickets}. Start ${nextTeam.name}'s innings?", "Innings complete", JOptionPane.YES_NO_OPTION)
-      if (answer == JOptionPane.YES_OPTION) startInningsDialog(nextTeam.teamId, current.battingTeam)
-      else showHomeAgain()
-    } else {
-      JOptionPane.showMessageDialog(frame, "Match innings complete. Result entry and full match reopening are planned for a later milestone.")
-      showHomeAgain()
-    }
+    val inningsLimit = if (m.format == MatchFormat.Test) 4 else 2
+    if (m.innings.size < inningsLimit) {
+      val canFollowOn = m.format == MatchFormat.Test && m.innings.size == 2 &&
+        m.innings.head.battingTeam != current.battingTeam
+      val options = if (canFollowOn) Array("Normal innings", "Enforce follow-on", "Finish match")
+                    else Array("Start next innings", "Finish match")
+      val choice = JOptionPane.showOptionDialog(frame,
+        s"Innings closed at ${current.runs}/${current.wickets}.",
+        "Innings complete", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+        null, options.asInstanceOf[Array[Object]], options.head)
+      if (canFollowOn && choice == 1) startInningsDialog(current.battingTeam, nextTeam.teamId)
+      else if (choice == 0) startInningsDialog(nextTeam.teamId, current.battingTeam)
+      else finishMatchDialog()
+    } else finishMatchDialog()
   }
 
   private def refreshScore(): Unit = {
@@ -473,9 +487,54 @@ private final class CricketKitApp {
     }
   }
 
+  private def finishMatchDialog(): Unit = {
+    val m = activeMatch.get
+    val resultType = new JComboBox[String](Array("Win", "Tie", "Draw", "No result"))
+    val winner = new JComboBox[String](Array(m.teamA.name, m.teamB.name))
+    val margin = textField("1")
+    val panel = new JPanel(new GridLayout(3, 2, 8, 8))
+    panel.add(new JLabel("Result")); panel.add(resultType)
+    panel.add(new JLabel("Winner (for a win)")); panel.add(winner)
+    panel.add(new JLabel("Winning margin (runs or wickets)")); panel.add(margin)
+    if (JOptionPane.showConfirmDialog(frame, panel, "Match result", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+      try {
+        val result = resultType.getSelectedItem.toString match {
+          case "Win" =>
+            require(margin.getText.trim.toInt > 0, "Winning margin must be positive.")
+            s"Won by ${margin.getText.trim} (winner: ${winner.getSelectedItem})"
+          case other => other
+        }
+        m.resultDescription = result
+        persistHistory()
+        Files.deleteIfExists(activeMatchFile)
+        JOptionPane.showMessageDialog(frame, s"Match recorded: $result")
+        activeMatch = None
+        showHomeAgain()
+      } catch { case e: Exception => showError(Option(e.getMessage).getOrElse("Invalid match result.")) }
+    }
+  }
+
+  private def persistSnapshot(): Unit = {
+    Files.createDirectories(databaseDir)
+    val out = new ObjectOutputStream(Files.newOutputStream(activeMatchFile, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING))
+    try out.writeObject(activeMatch.get) finally out.close()
+  }
+
+  private def resumeSavedMatch(): Unit = {
+    if (!Files.exists(activeMatchFile)) { showError("There is no saved in-progress match."); return }
+    try {
+      val in = new ObjectInputStream(Files.newInputStream(activeMatchFile))
+      try activeMatch = Some(in.readObject().asInstanceOf[MatchData]) finally in.close()
+      undoStack = Nil
+      showScoring()
+      status.setText("Saved match reopened. Undo history starts from this session.")
+    } catch { case e: Exception => showError(s"Could not reopen saved match: ${e.getMessage}") }
+  }
+
   private def persistHistory(): Unit = {
     try {
       Files.createDirectories(databaseDir)
+      persistSnapshot()
       val m = activeMatch.get
       val summary = Seq(
         LocalDate.now.toString, m.teamA.name, m.teamB.name, m.format.toString,
