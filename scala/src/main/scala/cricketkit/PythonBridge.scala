@@ -52,10 +52,13 @@ private[cricketkit] final class PythonBridge(
 
   override def close(): Unit = synchronized {
     try output.close() catch { case _: Exception => () }
-    try input.close() catch { case _: Exception => () }
     if (!process.waitFor(2, TimeUnit.SECONDS)) {
       process.destroy()
-      if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly()
+      if (!process.waitFor(1, TimeUnit.SECONDS)) {
+        process.destroyForcibly()
+        process.waitFor(1, TimeUnit.SECONDS)
+      }
     }
+    try input.close() catch { case _: Exception => () }
   }
 }
