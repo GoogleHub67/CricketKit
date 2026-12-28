@@ -18,7 +18,7 @@ CricketKit now has a native desktop interface written in Scala. The UI uses Java
 - Change the bowler between overs, rotate strike, track overs, undo the last delivery, close innings and enter match results, including Test follow-on decisions.
 - Enforce the limited-overs maximum allocation per bowler (one-fifth of the innings, rounded up) and prevent consecutive overs by the same bowler. Test matches have no per-bowler over cap.
 - View complete bowling figures: overs, maidens, runs conceded, wickets, wides, no-balls and economy, alongside batting figures and over-by-over summaries.
-- Open dedicated **Fielding**, **Fall of wickets** and **Player of the match** tabs. Fielding figures aggregate attributed catches, stumpings and run-outs across the match; the fall-of-wicket view shows wicket number, team score, dismissed batter and over; the player-of-the-match tab provides a transparent shortlist scored from batting runs, bowler-credited wickets and attributed fielding dismissals. The shortlist is an aid, not an official award decision.
+- Open **Fielding**, **Fall of wickets**, **Player of the match**, **Bowling spells**, **Innings comparison** and **Chase progress** tabs. Fielding figures aggregate attributed catches, stumpings and run-outs across the match; the fall-of-wicket view shows wicket number, team score, dismissed batter and over; the player-of-the-match tab provides a transparent shortlist scored from batting runs, bowler-credited wickets and attributed fielding dismissals. The shortlist is an aid, not an official award decision.
 - Browse and resume matches from the same SQLite database used by the Python/Tkinter frontend. Match sessions, undo state and analytics are hydrated from the Python service.
 
 ### Run the Scala desktop app
