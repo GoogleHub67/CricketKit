@@ -46,7 +46,7 @@
 - [ ] Integrate full fielding, fall-of-wicket and player-of-match views into the Scala desktop workflow.
 - [x] Add bowling spell analysis, innings comparison and an explainable player-of-the-match shortlist with unit tests.
 - [ ] Add repository migration/versioning and concurrency tests.
-- [ ] Add cross-language golden test vectors to guarantee Python, Scala and Rust parity.
+- [x] Add shared CSV golden test vectors consumed by Python, Scala and Rust delivery tests; CI verifies matching totals, legal-ball counts and wickets.
 
 ## Scope and architecture
 - Offline-first; no external API is required for scoring.
