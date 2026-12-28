@@ -20,7 +20,7 @@ private[cricketkit] final class PythonBridge(
     else currentDirectory
 
   private val builder = new ProcessBuilder(
-    (pythonCommand ++ Seq("-m", "cricketkit.bridge"))*
+    PythonBridge.launchCommand(pythonCommand)*
   )
   builder.directory(repositoryRoot.toFile)
   builder.environment().put("CRICKETKIT_DATABASE", database.toAbsolutePath.toString)
@@ -85,4 +85,8 @@ private[cricketkit] object PythonBridge {
   val defaultCommand: Seq[String] = packagedService
     .map(path => Seq(path.toString))
     .getOrElse(if (isWindows) Seq("py", "-3.11") else Seq("python3"))
+
+  private def launchCommand(command: Seq[String]): Seq[String] =
+    if (packagedService.exists(path => command == Seq(path.toString))) command
+    else command ++ Seq("-m", "cricketkit.bridge")
 }
