@@ -491,3 +491,16 @@ def test_no_ball_keeper_exception_does_not_protect_non_striker_run_out() -> None
         ),
     )
     assert delivery.total_runs == 1
+
+
+
+def test_pre_delivery_run_out_rejects_wicket_broken_after_timing_window() -> None:
+    from cricketkit.scoring.delivery import PreDeliveryRunOut
+    with pytest.raises(ValueError, match="Law 38.3"):
+        PreDeliveryRunOut(
+            non_striker_id="runner",
+            left_before_arm_high_point=True,
+            wicket_broken_by_bowler=True,
+            ball_delivered=False,
+            wicket_broken_before_arm_high_point=False,
+        )
