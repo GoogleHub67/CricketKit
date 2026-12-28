@@ -362,11 +362,11 @@ private final class CricketKitApp {
       val wicket = dismissal.map(_._2)
       val dismissalType = dismissal.map(_._1)
       if (extras.byes > 0 || extras.legByes > 0) require(runs == 0, "Byes and leg-byes cannot be combined with batter runs.")
-      if (current.overComplete && current.balls.lastOption.exists(_.bowler == current.bowler))
+      if (current.overComplete && current.balls.lastOption.exists(ball => ball.legal && ball.bowler == current.bowler))
         throw new IllegalArgumentException("A bowler cannot bowl consecutive overs. Select a different bowler.")
       val legalByBowler = current.balls.count(b => b.bowler == current.bowler && b.legal)
       current.maxBowlerOvers.foreach { limit =>
-        require(!((runs + extras.total >= 0) && (extras.wides == 0 && extras.noBalls == 0) && legalByBowler >= limit * 6),
+        require(!((extras.wides == 0 && extras.noBalls == 0) && legalByBowler >= limit * 6),
           s"Bowler has reached the maximum allocation of $limit overs.")
       }
       val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker)
@@ -420,7 +420,7 @@ private final class CricketKitApp {
 
   private def bowlerDialog(): Unit = {
     val current = activeMatch.get.innings.last
-    if (current.balls.nonEmpty && !current.overComplete) {
+    if (current.balls.nonEmpty && !(current.overComplete && current.balls.last.legal)) {
       showError("A bowler can only be changed between completed overs.")
       return
     }
