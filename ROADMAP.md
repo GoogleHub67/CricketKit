@@ -36,7 +36,7 @@
 ## Remaining backend hardening
 - [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs and unusual dismissal cases.
 - [x] Add a Scala bowling-figures calculator for legal balls, runs conceded, bowler-attributed wickets and completed maiden overs, with unit tests.\n- [ ] Add bowling restrictions and over-allocation enforcement, then integrate full bowling figures into both desktop scorecards.
-- [ ] Add complete batting, bowling, fielding, partnership and fall-of-wicket analytics.
+- [x] Add Python partnership and fall-of-wicket analytics with unit tests.\n- [ ] Add fielding analytics and integrate partnership/fall-of-wicket views into both desktop scorecards.
 - [ ] Add repository migration/versioning and concurrency tests.
 - [ ] Add cross-language golden test vectors to guarantee Python, Scala and Rust parity.
 
