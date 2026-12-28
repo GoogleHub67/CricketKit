@@ -284,6 +284,13 @@ class CricketKitApp(tk.Tk):
             batters_crossed = False
             running_runs = None
             batter_runs = int(self.runs_var.get())
+            if self.extra_var.get() == "Wide":
+                running_runs = simpledialog.askinteger(
+                    "Running extras", "Completed runs by running, excluding the Wide/No-ball penalty:",
+                    minvalue=0, initialvalue=0, parent=self,
+                )
+                if running_runs is None:
+                    return
             if kind is DismissalType.RUN_OUT:
                 crossed = messagebox.askyesno(
                     "Run out", "Had the batters crossed at the instant the wicket was broken?",
@@ -303,9 +310,7 @@ class CricketKitApp(tk.Tk):
                         "No-ball run out", "Was the wicket broken by the wicket-keeper alone, without another fielder intervening?",
                         parent=self,
                     )
-                completed = batter_runs
-                if self.extra_var.get() == "Wide":
-                    completed += running_runs or 0
+                completed = batter_runs + (running_runs or 0)
                 if self.extra_var.get() == "Bye":
                     completed += 1
                 elif self.extra_var.get() == "Leg-bye":
@@ -333,13 +338,6 @@ class CricketKitApp(tk.Tk):
                         "Did the fielding captain choose the striker's end for the not-out batter?",
                         parent=self,
                     ) else "non_striker"
-            if self.extra_var.get() == "Wide":
-                running_runs = simpledialog.askinteger(
-                    "Running extras", "Completed runs by running, excluding the Wide/No-ball penalty:",
-                    minvalue=0, initialvalue=0, parent=self,
-                )
-                if running_runs is None:
-                    return
             self.scorer.record_delivery(
                 batter_runs=batter_runs, bowler_id=self._player_id(self.bowler_var.get()),
                 dismissal_type=kind, dismissed_player_id=dismissed, fielder_id=fielder,
