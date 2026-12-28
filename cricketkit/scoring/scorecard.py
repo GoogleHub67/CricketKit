@@ -51,12 +51,12 @@ def build_scorecard(deliveries: tuple[Delivery, ...]) -> tuple[tuple[BattingCard
         striker = ball.striker_id
         if striker is not None:
             row = batters.setdefault(striker, {"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "dismissal": None})
-            row["runs"] = int(row["runs"]) + ball.batter_runs
+            row["runs"] = int(row["runs"]) + ball.credited_batter_runs
             if ball.extras.wides == 0:
                 row["balls"] = int(row["balls"]) + 1
-            if ball.batter_runs == 4:
+            if ball.credited_batter_runs == 4:
                 row["fours"] = int(row["fours"]) + 1
-            if ball.batter_runs == 6:
+            if ball.credited_batter_runs == 6:
                 row["sixes"] = int(row["sixes"]) + 1
             if ball.dismissal is not None and ball.dismissal.player_id == striker:
                 row["dismissal"] = ball.dismissal.kind.value
@@ -66,7 +66,7 @@ def build_scorecard(deliveries: tuple[Delivery, ...]) -> tuple[tuple[BattingCard
             row_b = bowlers.setdefault(bowler, {
                 "balls": 0, "runs": 0, "wickets": 0, "wides": 0, "no_balls": 0, "maidens": 0
             })
-            conceded = ball.batter_runs + ball.extras.wides + ball.extras.no_balls
+            conceded = ball.credited_batter_runs + ball.extras.wides + ball.extras.no_balls
             row_b["balls"] += int(ball.is_legal)
             row_b["runs"] += conceded
             row_b["wides"] += ball.extras.wides
