@@ -98,6 +98,7 @@ class MatchSession:
             max_overs=max_overs,
             striker_id=striker_id,
             non_striker_id=non_striker_id,
+            enforce_bowler_limit=self.match.format.value != "test",
         )
         self.innings.append(current)
         self.batting_team_ids.append(batting_team_id)
