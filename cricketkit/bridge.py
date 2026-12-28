@@ -169,6 +169,7 @@ class Bridge:
 
     def _save(self, scorer: CricketScorer) -> None:
         session = scorer.session
+        scorer.store.save_match(session.match)
         payload = {
             "match": _match_to_dict(session.match),
             "innings": [
