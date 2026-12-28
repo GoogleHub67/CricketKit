@@ -47,6 +47,32 @@ final case class Dismissal(
       case DismissalType.Bowled | DismissalType.Caught | DismissalType.Lbw |
           DismissalType.HitWicket => extras.wides == 0 && extras.noBalls == 0
 
+final case class RunOutDetails(
+    completedRuns: Int,
+    crossedAtDismissal: Boolean,
+    ballTouchedFielder: Boolean = true,
+    strikerAttemptingRun: Boolean = true,
+    wicketkeeperOnly: Boolean = false
+):
+  require(completedRuns >= 0, "Completed runs cannot be negative")
+  require(ballTouchedFielder, "A run-out requires prior contact between the delivered ball and a fielder")
+
+final case class PreDeliveryRunOut(
+    nonStrikerId: String,
+    leftBeforeArmHighPoint: Boolean,
+    wicketBrokenByBowler: Boolean,
+    ballDelivered: Boolean,
+    appealed: Boolean = true
+):
+  require(nonStrikerId.trim.nonEmpty, "Non-striker ID cannot be empty")
+  require(leftBeforeArmHighPoint && wicketBrokenByBowler && appealed,
+    "The facts do not establish a Law 38.3 dismissal")
+
+object RunOutRules:
+  /** End occupied by the not-out batter under Law 18.12.1.2. */
+  def notOutBatterEnd(wicketLeft: String, endReached: String, crossedAtDismissal: Boolean): String =
+    if crossedAtDismissal then endReached else wicketLeft
+
 final case class Delivery(
     batterRuns: Int = 0,
     extras: Extras = Extras(),
@@ -55,7 +81,10 @@ final case class Delivery(
     strikerId: Option[String] = None,
     nonStrikerId: Option[String] = None,
     bowlerId: Option[String] = None,
-    battersCrossed: Boolean = false
+    battersCrossed: Boolean = false,
+    runOut: Option[RunOutDetails] = None,
+    obstructionPreventedCatch: Boolean = false,
+    runningRuns: Option[Int] = None
 ):
   require(batterRuns >= 0, "Batter runs cannot be negative")
   require(strikerId.forall(_.trim.nonEmpty), "Striker ID cannot be empty")
@@ -65,11 +94,29 @@ final case class Delivery(
     "Striker and non-striker must be different players")
   require(extras.byes == 0 && extras.legByes == 0 || batterRuns == 0,
     "Byes and leg-byes cannot be combined with batter runs")
+  require(runningRuns.forall(_ >= 0), "Running runs cannot be negative")
+  require(runOut.isEmpty || dismissal.exists(_.kind == DismissalType.RunOut),
+    "Run-out details require a Run out dismissal")
+  require(runOut.forall(details =>
+    extras.noBalls == 0 || !details.wicketkeeperOnly || details.strikerAttemptingRun
+  ), "The striker is not out Run out on this No-ball wicketkeeper-only exception")
+  require(runOut.forall(_.completedRuns == batterRuns + extras.byes + extras.legByes),
+    "Completed runs must equal batter runs plus completed byes/leg-byes")
   require(!battersCrossed || dismissal.exists(_.kind == DismissalType.RunOut),
     "Batters can only be marked as crossed on a run-out")
   require(dismissal.forall(_.isValidOn(extras)), "Dismissal is not valid for this delivery")
 
-  def totalRuns: Int = batterRuns + extras.total
+  private def penaltyRuns: Int = extras.wides + extras.noBalls + extras.penaltyRuns
+  def totalRuns: Int = dismissal.map(_.kind) match
+    case Some(DismissalType.RunOut) =>
+      runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes) + penaltyRuns
+    case Some(DismissalType.ObstructingField) =>
+      if obstructionPreventedCatch then penaltyRuns
+      else batterRuns + extras.byes + extras.legByes + penaltyRuns
+    case Some(_) => penaltyRuns
+    case None => batterRuns + extras.total
+  def completedRunningRuns: Int =
+    runningRuns.getOrElse(runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes))
   def isWicket: Boolean = wicket || dismissal.nonEmpty
   def isLegal: Boolean = extras.wides == 0 && extras.noBalls == 0
 
@@ -82,6 +129,15 @@ final case class InningsTotals(
     "Innings totals are outside valid ranges")
 
   def record(delivery: Delivery): InningsTotals =
+    val strikerOnly = Set(
+      DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw,
+      DismissalType.Stumped, DismissalType.HitWicket, DismissalType.HitBallTwice
+    )
+    delivery.dismissal.foreach { dismissal =>
+      if strikerOnly.contains(dismissal.kind) then
+        require(delivery.strikerId.contains(dismissal.playerId),
+          "This dismissal type can only dismiss the striker")
+    }
     val nextWickets = wickets + (if delivery.isWicket then 1 else 0)
     require(nextWickets <= 10, "An innings cannot exceed ten wickets")
     copy(
@@ -89,6 +145,9 @@ final case class InningsTotals(
       wickets = nextWickets,
       legalBalls = legalBalls + (if delivery.isLegal then 1 else 0)
     )
+
+  def recordPreDeliveryRunOut(event: PreDeliveryRunOut): InningsTotals =
+    copy(wickets = wickets + 1)
 
   def overs: String = s"${legalBalls / 6}.${legalBalls % 6}"
   def runRate: Double =
