@@ -288,10 +288,10 @@ class Bridge:
             for row in deliveries:
                 current = session.current_innings
                 if current is not None:
-                    if current.striker_id is None and row.get("striker_id"):
-                        current.replace_batter(row["striker_id"], end="striker")
-                    if current.non_striker_id is None and row.get("non_striker_id"):
-                        current.replace_batter(row["non_striker_id"], end="non_striker")
+                    # The relational delivery log records the exact active pair for
+                    # every ball, including replacements and unusual end changes.
+                    current.striker_id = row.get("striker_id")
+                    current.non_striker_id = row.get("non_striker_id")
                 dismissal = None
                 if row.get("dismissal_type"):
                     dismissal = Dismissal(
