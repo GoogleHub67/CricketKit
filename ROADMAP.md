@@ -46,7 +46,7 @@
 - [x] Add limited-overs chase progress calculations for runs required, balls remaining, current/required run rates and completion state.
 - [x] Add per-batter batting figures and per-bowler innings figures, including strike rate, economy, boundaries and bowler-credited wickets, with unit tests.
 - [x] Integrate partnership and bowling-spell summaries into both desktop scorecard views.
-- [ ] Integrate full fielding, fall-of-wicket and player-of-match views into the Scala desktop workflow.
+- [x] Integrate match-wide fielding figures, fall-of-wicket timelines and an explainable player-of-the-match shortlist into the Scala desktop workflow.
 - [x] Add bowling spell analysis, innings comparison and an explainable player-of-the-match shortlist with unit tests.
 - [ ] Add repository migration/versioning and concurrency tests.
 - [x] Add shared CSV golden test vectors consumed by Python, Scala and Rust delivery tests; CI verifies matching totals, legal-ball counts and wickets.
