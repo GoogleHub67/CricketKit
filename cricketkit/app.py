@@ -185,7 +185,10 @@ class CricketKitApp(tk.Tk):
         ttk.Label(self.content, text=f"Set up innings {number}", style="Title.TLabel").pack(anchor="w", pady=(0, 14))
         teams = (self.scorer.match.team_a, self.scorer.match.team_b)
         expected = teams[0].team_id
-        if not self.scorer.session.innings and self.scorer.match.toss:
+        if self.scorer.session.innings:
+            last_batting = self.scorer.session.batting_team_ids[-1]
+            expected = teams[1].team_id if last_batting == teams[0].team_id else teams[0].team_id
+        elif self.scorer.match.toss:
             toss = self.scorer.match.toss
             expected = toss.winner_team_id if toss.decision is TossDecision.BAT else (teams[1].team_id if toss.winner_team_id == teams[0].team_id else teams[0].team_id)
         elif self.scorer.session.batting_team_ids:
