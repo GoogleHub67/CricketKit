@@ -147,6 +147,8 @@ class CricketScorer:
             batter_runs=batter_runs,
             extras=Extras(wides, no_balls, byes, leg_byes, penalty_runs),
             bowler_id=bowler_id,
+            striker_id=self.current_innings.striker_id,
+            non_striker_id=self.current_innings.non_striker_id,
             dismissal=dismissal,
             run_out=run_out,
             obstruction_prevented_catch=obstruction_prevented_catch,
