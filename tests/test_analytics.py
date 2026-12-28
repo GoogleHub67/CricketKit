@@ -30,6 +30,7 @@ def test_empty_innings_has_an_empty_first_partnership() -> None:
     assert len(result.partnerships) == 1
     assert result.partnerships[0].runs == 0
     assert result.fall_of_wickets == ()
+    assert result.overs == ()
 
 
 def test_fielding_figures_count_catches_stumpings_and_run_outs() -> None:
@@ -53,3 +54,33 @@ def test_unattributed_dismissals_do_not_create_fielding_credit() -> None:
         Delivery(dismissal=Dismissal(DismissalType.LBW, "batter-b")),
     ]
     assert innings_analytics(deliveries).fielding_figures == ()
+
+
+def test_over_summaries_include_extras_and_only_close_after_six_legal_balls() -> None:
+    deliveries = [
+        Delivery(batter_runs=4),
+        Delivery(extras=Extras(wides=1)),
+        Delivery(batter_runs=0),
+        Delivery(batter_runs=1),
+        Delivery(batter_runs=6),
+        Delivery(extras=Extras(no_balls=1), batter_runs=2),
+        Delivery(batter_runs=0),
+        Delivery(batter_runs=3),
+        Delivery(batter_runs=0),
+        Delivery(batter_runs=3),
+    ]
+    result = innings_analytics(deliveries)
+    first, second = result.overs
+    assert (first.over_number, first.runs, first.legal_balls) == (1, 18, 6)
+    assert (first.batter_runs, first.extras, first.boundaries, first.dot_balls) == (16, 2, 2, 2)
+    assert first.run_rate == 18.0
+    assert (second.over_number, second.runs, second.legal_balls) == (2, 3, 2)
+
+
+def test_over_summary_tracks_wickets_and_partial_over() -> None:
+    deliveries = [
+        Delivery(dismissal=Dismissal(DismissalType.BOWLED, "batter-a")),
+        Delivery(batter_runs=2),
+    ]
+    over = innings_analytics(deliveries).overs[0]
+    assert (over.over_number, over.runs, over.wickets, over.legal_balls) == (1, 2, 1, 2)
