@@ -146,7 +146,7 @@ class BackendSuite extends FunSuite:
     )
 
   test("Law 38.3 pre-delivery dismissal increments wicket without a ball"):
-    val session = MatchSession(Match("m9", india, australia, MatchFormat.T20))
+    val session = MatchSession(Match("m9", teamA, teamB, MatchFormat.T20))
     session.startInnings("ind")
     session.recordPreDeliveryRunOut(PreDeliveryRunOut(
       "non-striker", leftBeforeArmHighPoint = true,
