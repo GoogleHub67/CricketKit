@@ -337,6 +337,20 @@ class CricketKitApp(tk.Tk):
         over_log.pack(fill="both", expand=True, padx=18, pady=(0, 14))
         for over in innings.over_history:
             over_log.insert("end", f"Over {over.number}: " + "  ".join(str(ball.total_runs) for ball in over.deliveries))
+        from cricketkit.analytics import bowling_spells, innings_analytics
+        analysis = innings_analytics(innings.deliveries)
+        ttk.Label(window, text="Partnerships and fall of wickets", style="Title.TLabel").pack(anchor="w", padx=18, pady=(12, 6))
+        details = tk.Listbox(window, height=5, bg="#1b2a36", fg="#edf3f7", borderwidth=0)
+        details.pack(fill="x", padx=18)
+        for stand in analysis.partnerships:
+            details.insert("end", f"Partnership {stand.wicket}: {stand.runs} runs from {stand.legal_balls} legal balls")
+        for fall in analysis.fall_of_wickets:
+            details.insert("end", f"Fall of wicket {fall.wicket}: {fall.score} at {fall.overs} ov")
+        ttk.Label(window, text="Bowling spells", style="Title.TLabel").pack(anchor="w", padx=18, pady=(10, 6))
+        spells = tk.Listbox(window, height=4, bg="#1b2a36", fg="#edf3f7", borderwidth=0)
+        spells.pack(fill="x", padx=18)
+        for spell in bowling_spells(innings.deliveries):
+            spells.insert("end", f"{self.scorer.player_name(spell.bowler_id)}: spell {spell.spell_number}, {spell.overs} ov, {spell.runs_conceded} runs, {spell.wickets} wickets")
 
     def _close_innings(self) -> None:
         assert self.scorer is not None
