@@ -94,3 +94,62 @@ class BackendSuite extends FunSuite:
   test("generic wicket events increment innings wickets"):
     val totals = InningsTotals().record(Delivery(wicket = true))
     assertEquals(totals.wickets, 1)
+
+
+  test("run-out scoring retains completed runs and excludes the run in progress"):
+    val details = RunOutDetails(completedRuns = 1, crossedAtDismissal = true)
+    val delivery = Delivery(
+      batterRuns = 1,
+      dismissal = Some(Dismissal(DismissalType.RunOut, "a")),
+      strikerId = Some("a"),
+      nonStrikerId = Some("b"),
+      runOut = Some(details)
+    )
+    assertEquals(delivery.totalRuns, 1)
+    assertEquals(RunOutRules.notOutBatterEnd("bowler", "striker", crossedAtDismissal = false), "bowler")
+    assertEquals(RunOutRules.notOutBatterEnd("bowler", "striker", crossedAtDismissal = true), "striker")
+
+  test("run-out rejects a ball that has not contacted a fielder"):
+    intercept[IllegalArgumentException](
+      RunOutDetails(0, crossedAtDismissal = false, ballTouchedFielder = false)
+    )
+
+  test("no-ball wicketkeeper-only exception is not a run-out"):
+    intercept[IllegalArgumentException](
+      Delivery(
+        extras = Extras(noBalls = 1),
+        dismissal = Some(Dismissal(DismissalType.RunOut, "a")),
+        strikerId = Some("a"),
+        runOut = Some(RunOutDetails(
+          0, crossedAtDismissal = false, strikerAttemptingRun = false, wicketkeeperOnly = true
+        ))
+      )
+    )
+
+  test("obstructing the field disallows runs when a catch is prevented"):
+    val delivery = Delivery(
+      batterRuns = 2,
+      dismissal = Some(Dismissal(DismissalType.ObstructingField, "a")),
+      strikerId = Some("a"),
+      obstructionPreventedCatch = true
+    )
+    assertEquals(delivery.totalRuns, 0)
+
+  test("striker-only dismissals reject a non-striker"):
+    intercept[IllegalArgumentException](
+      InningsTotals().record(Delivery(
+        dismissal = Some(Dismissal(DismissalType.Bowled, "b")),
+        strikerId = Some("a"),
+        nonStrikerId = Some("b")
+      ))
+    )
+
+  test("Law 38.3 pre-delivery dismissal increments wicket without a ball"):
+    val session = MatchSession(Match("m9", india, australia, MatchFormat.T20))
+    session.startInnings("ind")
+    session.recordPreDeliveryRunOut(PreDeliveryRunOut(
+      "non-striker", leftBeforeArmHighPoint = true,
+      wicketBrokenByBowler = true, ballDelivered = false
+    ))
+    assertEquals(session.currentInnings.map(_.wickets), Some(1))
+    assertEquals(session.currentInnings.map(_.legalBalls), Some(0))
