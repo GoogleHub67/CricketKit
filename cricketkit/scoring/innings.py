@@ -155,7 +155,7 @@ class Innings:
                 ball.is_legal for ball in self._deliveries
                 if ball.bowler_id == delivery.bowler_id
             )
-            if limit is not None and delivery.is_legal and bowled >= limit * 6:
+            if limit is not None and bowled >= limit * 6:
                 raise ValueError(
                     f"Bowler has reached the maximum allocation of {limit} overs."
                 )
