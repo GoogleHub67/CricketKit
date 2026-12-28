@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -154,7 +155,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
   void initState() { super.initState(); _loadPreferences(); }
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    _apiKey = prefs.getString('cricketdata_api_key') ?? '';
+    _apiKey = await const FlutterSecureStorage().read(key: 'cricketdata_api_key') ?? '';
     _followed = (prefs.getStringList('followed_country_ids') ?? []).toSet();
     if (!mounted) return;
     setState(() => _ready = true);
@@ -193,7 +194,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
         IconButton(onPressed: _loading ? null : _refresh, icon: const Icon(Icons.refresh)),
         IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())).then((_) async {
           final prefs = await SharedPreferences.getInstance();
-          _apiKey = prefs.getString('cricketdata_api_key') ?? '';
+          _apiKey = await const FlutterSecureStorage().read(key: 'cricketdata_api_key') ?? '';
           if (_apiKey.isNotEmpty) _refresh();
         }), icon: const Icon(Icons.settings_outlined)),
       ]),
@@ -256,11 +257,10 @@ class _ApiSettingsPageState extends State<ApiSettingsPage> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((prefs) { _controller.text = prefs.getString('cricketdata_api_key') ?? ''; });
+    const FlutterSecureStorage().read(key: 'cricketdata_api_key').then((value) { _controller.text = value ?? ''; });
   }
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('cricketdata_api_key', _controller.text.trim());
+    await const FlutterSecureStorage().write(key: 'cricketdata_api_key', value: _controller.text.trim());
     if (mounted) setState(() => _saved = true);
   }
   @override
@@ -278,7 +278,7 @@ class _ApiSettingsPageState extends State<ApiSettingsPage> {
       FilledButton.icon(onPressed: _save, icon: const Icon(Icons.save), label: const Text('SAVE API KEY')),
       if (_saved) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Saved on this device.', style: TextStyle(color: Color(0xFF65D6A0)))),
       const SizedBox(height: 16),
-      const Text('The key is stored in local app preferences. Do not share it or commit it to source control.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+      const Text('The key is stored using the platform secure-storage facility (Keychain on Apple platforms and encrypted storage on Android). Do not share it or commit it to source control.', style: TextStyle(color: Colors.white54, fontSize: 12)),
       TextButton(onPressed: () => launchUrl(Uri.parse('https://cricketdata.org/how-to-use-cricket-data-api.aspx'), mode: LaunchMode.externalApplication), child: const Text('Open CricketData API documentation')),
     ]),
   );
