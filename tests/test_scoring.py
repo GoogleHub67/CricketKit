@@ -356,3 +356,15 @@ def test_player_aware_innings_requires_both_batters_before_next_delivery() -> No
     ))
     with pytest.raises(ValueError):
         innings.add_delivery(Delivery())
+
+
+
+def test_bowling_scorecard_includes_maidens_wides_and_no_balls() -> None:
+    innings = Innings()
+    for _ in range(6):
+        innings.add_delivery(Delivery(bowler_id="bowler-a"))
+    innings.add_delivery(Delivery(extras=Extras(wides=1), bowler_id="bowler-b"))
+    innings.add_delivery(Delivery(extras=Extras(no_balls=1), bowler_id="bowler-b"))
+    card = {row.player_id: row for row in innings.bowling_scorecard}
+    assert (card["bowler-a"].maidens, card["bowler-a"].runs_conceded) == (1, 0)
+    assert (card["bowler-b"].wides, card["bowler-b"].no_balls) == (1, 1)
