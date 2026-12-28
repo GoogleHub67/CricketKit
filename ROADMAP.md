@@ -48,7 +48,7 @@
 - [x] Integrate partnership and bowling-spell summaries into both desktop scorecard views.
 - [x] Integrate match-wide fielding figures, fall-of-wicket timelines and an explainable player-of-the-match shortlist into the Scala desktop workflow.
 - [x] Add bowling spell analysis, innings comparison and an explainable player-of-the-match shortlist with unit tests.
-- [ ] Add repository migration/versioning and concurrency tests.
+- [x] Add versioned SQLite schema initialization with migration history, legacy-database adoption and newer-schema protection.\n- [x] Serialize repository writes with SQLite WAL, busy timeout and immediate transactions; test concurrent match and innings snapshot saves.
 - [x] Add shared CSV golden test vectors consumed by Python, Scala and Rust delivery tests; CI verifies matching totals, legal-ball counts and wickets.
 
 ## Scope and architecture
