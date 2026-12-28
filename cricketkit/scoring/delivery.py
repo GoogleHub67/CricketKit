@@ -108,7 +108,7 @@ class Delivery:
                 raise ValueError("A run-out is not valid if the delivered ball had not contacted a fielder.")
             if self.extras.no_balls and self.run_out.wicketkeeper_only and not self.run_out.striker_attempting_run:
                 raise ValueError("The striker is not out Run out on this No-ball wicketkeeper-only exception.")
-            if self.run_out.completed_runs != self.batter_runs + self.extras.byes + self.extras.leg_byes:
+            if self.run_out.completed_runs != self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0):
                 raise ValueError("Completed runs must equal batter runs plus completed byes/leg-byes.")
         if not isinstance(self.batters_crossed, bool):
             raise ValueError("batters_crossed must be a boolean.")
@@ -137,7 +137,7 @@ class Delivery:
             return self.batter_runs + self.extras.byes + self.extras.leg_byes + penalties
         if self.dismissal is not None:
             return penalties
-        return self.batter_runs + self.extras.total
+        return self.batter_runs + self.extras.total + (self.running_runs or 0)
 
     @property
     def completed_running_runs(self) -> int:
@@ -145,7 +145,7 @@ class Delivery:
             return self.running_runs
         if self.dismissal is not None and self.dismissal.kind.value == "run_out" and self.run_out is not None:
             return self.run_out.completed_runs
-        return self.batter_runs + self.extras.byes + self.extras.leg_byes
+        return self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0)
 
     @property
     def is_legal(self) -> bool:
