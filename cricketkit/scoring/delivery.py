@@ -57,6 +57,7 @@ class PreDeliveryRunOut:
     left_before_arm_high_point: bool
     wicket_broken_by_bowler: bool
     ball_delivered: bool
+    wicket_broken_before_arm_high_point: bool = True
     appealed: bool = True
 
     def __post_init__(self) -> None:
@@ -64,10 +65,10 @@ class PreDeliveryRunOut:
             raise ValueError("Non-striker ID cannot be empty.")
         if not all(isinstance(v, bool) for v in (
             self.left_before_arm_high_point, self.wicket_broken_by_bowler,
-            self.ball_delivered, self.appealed
+            self.ball_delivered, self.wicket_broken_before_arm_high_point, self.appealed
         )):
             raise ValueError("Pre-delivery run-out flags must be booleans.")
-        if not self.left_before_arm_high_point or not self.wicket_broken_by_bowler or not self.appealed:
+        if not self.left_before_arm_high_point or not self.wicket_broken_by_bowler or not self.wicket_broken_before_arm_high_point or not self.appealed:
             raise ValueError("The facts do not establish a Law 38.3 dismissal.")
 
 
