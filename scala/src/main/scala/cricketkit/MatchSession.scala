@@ -63,7 +63,8 @@ final class MatchSession(initialMatch: Match):
         require(!delivery.isLegal || bowlerLegalBalls < limit * 6,
           s"Bowler has reached the maximum allocation of $limit overs")
       }
-      if inningsTotals.last.legalBalls > 0 && inningsTotals.last.legalBalls % 6 == 0 then
+      if inningsTotals.last.legalBalls > 0 && inningsTotals.last.legalBalls % 6 == 0 &&
+          history.lastOption.exists(_.isLegal) then
         require(!history.lastOption.flatMap(_.bowlerId).contains(bowler),
           "A bowler cannot bowl consecutive overs")
     }
