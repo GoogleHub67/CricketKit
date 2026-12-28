@@ -538,7 +538,7 @@ private[cricketkit] final class CricketKitApp {
       if choice == 0 then finishMatchDialog(snapshot) else returnToHome()
     } else if canFollowOn then {
       if choice == 0 then startInningsDialog(snapshot, other)
-      else if choice == 1 then startInningsDialog(snapshot, firstBatting, followOn = true)
+      else if choice == 1 then startInningsDialog(snapshot, lastBatting, followOn = true)
       else if choice == 2 then finishMatchDialog(snapshot)
       else returnToHome()
     } else {
