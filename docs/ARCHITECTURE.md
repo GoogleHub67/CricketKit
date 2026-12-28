@@ -2,31 +2,40 @@
 
 ## Decision
 
-CricketKit will use the **Python application service and versioned SQLite repository as the single authoritative application workflow**. The Scala Swing application remains the native desktop presentation layer. Its duplicate in-process scoring and file-based persistence are transitional and must not be treated as a second source of truth.
+CricketKit uses the **Python application service and versioned SQLite repository as the single authoritative application workflow**. The Scala Swing application is intended to become the native desktop presentation layer. Its duplicate in-process scoring and file-based persistence are transitional and are not a second source of truth.
 
-This chooses the shared-service integration route rather than maintaining two independently evolving application engines.
+## Local process protocol
 
-## Target workflow
+The first transport layer is now present:
 
-1. The Scala Swing frontend sends typed match and scoring commands to a local Python service process.
-2. The Python `CricketScorer` application service validates match lifecycle and Laws-aware scoring.
-3. The Python `SQLiteStore` owns durable match, innings and delivery persistence.
-4. The Scala frontend renders responses and refreshes scorecards/analytics from service snapshots.
-5. The Python/Tkinter frontend continues to use the same service and repository directly.
+- `python -m cricketkit.bridge` runs an offline JSON-lines process. It accepts one JSON object per stdin line and emits one structured response per line.
+- The protocol currently exposes `ping`, `create_match`, `start_innings`, `delivery`, `undo`, `close_innings`, `snapshot`, and `list_matches`.
+- The process delegates match creation and scoring to `cricketkit.application.CricketScorer`; durable writes go through `SQLiteStore`.
+- `scala/.../PythonBridge.scala` provides a Scala process client with structured responses and error propagation.
+- The bridge is local and offline. It does not open a network listener.
 
-The local process boundary must remain offline, user-local and explicit. It must not expose a network listener by default.
+Example from the repository root:
+
+```cmd
+py -3.11 -m cricketkit.bridge
+```
+
+The process accepts JSON-lines requests on standard input. Set `CRICKETKIT_DATABASE` to select the SQLite file; otherwise it uses `~/.cricketkit/cricketkit.sqlite3`.
 
 ## Migration status
 
-- Python is already the authoritative implementation for application services, scoring orchestration and SQLite persistence.
-- Scala still has a duplicate in-process scoring workflow and separate serialized active-match/history files.
-- Swing home-screen controls now have an automated interaction smoke test under a virtual display.
-- Full Scala-to-Python command transport, snapshot hydration, resume/undo parity and removal of Scala-owned persistence are **not yet complete**. Until those steps land, the Scala app is a transitional standalone scorer and must not be described as sharing the SQLite database.
+- Python remains the authoritative application service, scoring orchestration and SQLite persistence implementation.
+- Python bridge commands and a Scala process client now exist, and Python protocol tests cover match creation, persistence, scoring and undo.
+- **The Scala Swing screens are not yet wired to call the bridge.** They still use the transitional in-process scorer and separate serialized active-match/history files.
+- Full UI command routing, snapshot hydration, persisted-session reconstruction, resume/undo parity, analytics rendering from service responses, and removal of Scala-owned scoring/persistence are still outstanding.
+- The bridge currently keeps live `CricketScorer` objects in the service process. Restart-safe reconstruction of the complete scoring session is not implemented yet.
+
+Until the UI routing and session hydration steps are complete, the Scala app must not be described as sharing the Python SQLite database.
 
 ## Acceptance criteria
 
 - Match creation, innings start, delivery entry, dismissal entry, undo and innings close from Scala all execute through Python application services.
 - Both frontends read and write the same versioned SQLite database.
-- Restarting either frontend can reopen a match created by the other, subject to persisted session capabilities.
+- Restarting either frontend can reopen a match created by the other.
 - Scoring validation and analytics are not independently reimplemented in the Scala UI.
-- Integration tests cover the local process protocol, errors, process shutdown and persistence round trips.
+- Integration tests cover protocol errors, process shutdown, session reconstruction and persistence round trips.
