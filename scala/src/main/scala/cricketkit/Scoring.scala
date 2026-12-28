@@ -114,9 +114,9 @@ final case class Delivery(
       if obstructionPreventedCatch then penaltyRuns
       else batterRuns + extras.byes + extras.legByes + penaltyRuns
     case Some(_) => penaltyRuns
-    case None => batterRuns + extras.total
+    case None => batterRuns + extras.total + runningRuns.getOrElse(0)
   def completedRunningRuns: Int =
-    runningRuns.getOrElse(runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes))
+    runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0))
   def isWicket: Boolean = wicket || dismissal.nonEmpty
   def isLegal: Boolean = extras.wides == 0 && extras.noBalls == 0
 
@@ -147,6 +147,7 @@ final case class InningsTotals(
     )
 
   def recordPreDeliveryRunOut(event: PreDeliveryRunOut): InningsTotals =
+    require(wickets < 10, "An innings cannot exceed ten wickets")
     copy(wickets = wickets + 1)
 
   def overs: String = s"${legalBalls / 6}.${legalBalls % 6}"
