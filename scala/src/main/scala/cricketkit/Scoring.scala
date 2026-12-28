@@ -62,10 +62,11 @@ final case class PreDeliveryRunOut(
     leftBeforeArmHighPoint: Boolean,
     wicketBrokenByBowler: Boolean,
     ballDelivered: Boolean,
+    wicketBrokenBeforeArmHighPoint: Boolean = true,
     appealed: Boolean = true
 ):
   require(nonStrikerId.trim.nonEmpty, "Non-striker ID cannot be empty")
-  require(leftBeforeArmHighPoint && wicketBrokenByBowler && appealed,
+  require(leftBeforeArmHighPoint && wicketBrokenByBowler && wicketBrokenBeforeArmHighPoint && appealed,
     "The facts do not establish a Law 38.3 dismissal")
 
 object RunOutRules:
