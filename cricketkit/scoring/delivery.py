@@ -134,17 +134,20 @@ class Delivery:
         if self.dismissal is not None and self.dismissal.kind.value == "obstructing_field":
             if self.obstruction_prevented_catch:
                 return penalties
-            return self.batter_runs + self.extras.byes + self.extras.leg_byes + penalties
+            return self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0) + penalties
         if self.dismissal is not None:
             return penalties
         return self.batter_runs + self.extras.total + (self.running_runs or 0)
 
     @property
     def completed_running_runs(self) -> int:
-        if self.running_runs is not None:
-            return self.running_runs
-        if self.dismissal is not None and self.dismissal.kind.value == "run_out" and self.run_out is not None:
-            return self.run_out.completed_runs
+        if self.dismissal is not None:
+            kind = self.dismissal.kind.value
+            if kind == "run_out":
+                return self.run_out.completed_runs if self.run_out is not None else self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0)
+            if kind == "obstructing_field":
+                return 0 if self.obstruction_prevented_catch else self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0)
+            return 0
         return self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0)
 
     @property
