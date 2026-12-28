@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from cricketkit.application import CricketScorer, MatchSetup, create_match
+from cricketkit.analytics import innings_analytics, player_of_match_candidates
 from cricketkit.match_engine import MatchSession
 from cricketkit.matches import (
     Match, MatchFormat, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
@@ -313,6 +314,7 @@ class Bridge:
                  "maidens": row.maidens, "wides": row.wides, "no_balls": row.no_balls}
                 for row in innings.bowling_scorecard
             ]
+            analytics = innings_analytics(innings.deliveries)
             innings_data.append({
                 "number": number,
                 "batting_team_id": scorer.session.batting_team_ids[number - 1],
@@ -323,7 +325,32 @@ class Bridge:
                 "deliveries": [_delivery_to_dict(ball) for ball in innings.deliveries],
                 "pre_delivery_wickets": list(innings.pre_delivery_wickets),
                 "batting": batting, "bowling": bowling,
+                "analytics": {
+                    "fall_of_wickets": [
+                        {"wicket": row.wicket, "score": row.score, "overs": row.overs,
+                         "batter_id": row.batter_id}
+                        for row in analytics.fall_of_wickets
+                    ],
+                    "fielding": [
+                        {"fielder_id": row.fielder_id, "catches": row.catches,
+                         "stumpings": row.stumpings, "run_outs": row.run_outs,
+                         "dismissals": row.dismissals}
+                        for row in analytics.fielding_figures
+                    ],
+                    "partnerships": [
+                        {"wicket": row.wicket, "runs": row.runs, "legal_balls": row.legal_balls}
+                        for row in analytics.partnerships
+                    ],
+                    "overs": [
+                        {"over": row.over_number, "runs": row.runs, "wickets": row.wickets,
+                         "legal_balls": row.legal_balls, "run_rate": row.run_rate}
+                        for row in analytics.overs
+                    ],
+                },
             })
+        candidates = player_of_match_candidates(
+            tuple(innings.deliveries for innings in scorer.session.innings)
+        )
         return {
             "match_id": match.match_id,
             "format": match.format.value,
@@ -335,6 +362,12 @@ class Bridge:
                 for team in (match.team_a, match.team_b)
             ],
             "innings": innings_data,
+            "player_of_match": [
+                {"player_id": row.player_id, "batting_runs": row.batting_runs,
+                 "wickets": row.wickets, "fielding_dismissals": row.fielding_dismissals,
+                 "points": row.points}
+                for row in candidates
+            ],
             "can_undo": scorer.can_undo,
         }
 
