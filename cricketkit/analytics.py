@@ -135,3 +135,42 @@ def innings_analytics(deliveries: tuple[Delivery, ...] | list[Delivery]) -> Inni
     return InningsAnalytics(
         tuple(partnerships), tuple(falls), highest, fielding_figures, tuple(overs)
     )
+
+
+@dataclass(frozen=True, slots=True)
+class ChaseProgress:
+    """Live limited-overs chase requirements derived from the current innings."""
+    target: int
+    score: int
+    legal_balls: int
+    balls_remaining: int
+    runs_required: int
+    current_run_rate: float
+    required_run_rate: float | None
+    status: str
+
+
+def chase_progress(
+    *, target: int, score: int, legal_balls: int, overs_limit: int
+) -> ChaseProgress:
+    """Calculate chase rates and completion state for a limited-overs innings."""
+    values = (target, score, legal_balls, overs_limit)
+    if any(not isinstance(value, int) or isinstance(value, bool) for value in values):
+        raise ValueError("Chase values must be integers.")
+    if target < 1 or score < 0 or legal_balls < 0 or overs_limit < 1:
+        raise ValueError("Target and overs must be positive; score and balls cannot be negative.")
+
+    total_balls = overs_limit * 6
+    balls_remaining = max(0, total_balls - legal_balls)
+    runs_required = max(0, target - score)
+    current_rate = score * 6 / legal_balls if legal_balls else 0.0
+    required_rate = (
+        runs_required * 6 / balls_remaining
+        if balls_remaining and runs_required else
+        0.0 if not runs_required else None
+    )
+    status = "won" if runs_required == 0 else "lost" if balls_remaining == 0 else "in_progress"
+    return ChaseProgress(
+        target, score, legal_balls, balls_remaining, runs_required,
+        current_rate, required_rate, status,
+    )
