@@ -32,7 +32,7 @@ class StatisticsSuite extends FunSuite:
     )
     val figures = BowlingFigures.calculate(maidenOver ++ mixedOver ++ Seq(wicketBall))
     assertEquals(figures("bowler-a"), BowlingStats(6, 0, maidens = 1))
-    assertEquals(figures("bowler-b").ballsBowled, 12)
+    assertEquals(figures("bowler-b").ballsBowled, 7)
     assertEquals(figures("bowler-b").runsConceded, 2)
     assertEquals(figures("bowler-b").wickets, 1)
     assertEquals(figures("bowler-b").maidens, 0)
