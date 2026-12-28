@@ -149,11 +149,12 @@ class CricketMatch {
       venue: json['venue']?.toString(), matchType: json['matchType']?.toString(), date: json['date']?.toString(),
       scores: rows.map((row) {
         final item = Map<String, dynamic>.from(row as Map);
+        if (item['display'] != null) return item['display'].toString();
         return '${item['inning'] ?? item['team'] ?? 'Innings'}: ${item['r'] ?? item['runs'] ?? 0}/${item['w'] ?? item['wickets'] ?? 0} (${item['o'] ?? item['overs'] ?? 0})';
       }).toList(),
     );
   }
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'status': status, 'teams': teams, 'venue': venue, 'matchType': matchType, 'date': date, 'score': scores.map((s) => {'inning': s}).toList()};
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'status': status, 'teams': teams, 'venue': venue, 'matchType': matchType, 'date': date, 'score': scores.map((s) => {'display': s}).toList()};
 }
 
 class HighlightsPage extends StatefulWidget {
@@ -168,6 +169,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
   List<CricketMatch> _matches = [];
   bool _loading = false, _ready = false, _hasMore = false, _loadingMore = false;
   int _matchOffset = 0;
+  int _cacheTimestamp = 0;
   List<CricketArticle> _articles = [];
   bool _newsLoading = false;
   String? _newsError;
@@ -182,6 +184,8 @@ class _HighlightsPageState extends State<HighlightsPage> {
     final cachedCountries = prefs.getString('cached_countries');
     final cachedMatches = prefs.getString('cached_matches');
     final cachedNews = prefs.getString('cached_editorial_news');
+    _cacheTimestamp = prefs.getInt('cricket_cache_timestamp') ?? 0;
+    _matchOffset = _matches.length;
     try { if (cachedCountries != null) _countries = (jsonDecode(cachedCountries) as List).map((e) => CricketCountry.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
     try { if (cachedMatches != null) _matches = (jsonDecode(cachedMatches) as List).map((e) => CricketMatch.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
     try { if (cachedNews != null) _articles = (jsonDecode(cachedNews) as List).map((e) => CricketArticle(title: e['title'], url: e['url'], summary: e['summary'] ?? '', publishedAt: e['publishedAt'] ?? '')).toList(); } catch (_) {}
@@ -190,8 +194,10 @@ class _HighlightsPageState extends State<HighlightsPage> {
     if (_apiKey.isNotEmpty) _refresh();
     _loadNews();
   }
-  Future<void> _refresh() async {
+  Future<void> _refresh({bool force = false}) async {
     if (_apiKey.isEmpty) return;
+    final cacheIsFresh = DateTime.now().millisecondsSinceEpoch - _cacheTimestamp < const Duration(minutes: 10).inMilliseconds;
+    if (!force && cacheIsFresh && _matches.isNotEmpty && _countries.isNotEmpty) return;
     setState(() { _loading = true; _error = null; });
     try {
       final values = await Future.wait([CricketApi.countries(_apiKey), CricketApi.currentMatches(_apiKey)]);
@@ -208,7 +214,8 @@ class _HighlightsPageState extends State<HighlightsPage> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_countries', jsonEncode(_countries.map((c) => {'id': c.id, 'name': c.name, 'genericFlag': c.flag}).toList()));
       await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
-      await prefs.setInt('cricket_cache_timestamp', DateTime.now().millisecondsSinceEpoch);
+      _cacheTimestamp = DateTime.now().millisecondsSinceEpoch;
+      await prefs.setInt('cricket_cache_timestamp', _cacheTimestamp);
     } catch (error) {
       if (mounted) setState(() { _loading = false; _error = error.toString().replaceFirst('Exception: ', ''); });
     }
@@ -265,14 +272,14 @@ class _HighlightsPageState extends State<HighlightsPage> {
     final matches = _matches.where(_matchFollowsCountry).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('LATEST HIGHLIGHTS'), actions: [
-        IconButton(onPressed: _loading ? null : _refresh, icon: const Icon(Icons.refresh)),
+        IconButton(onPressed: _loading ? null : () => _refresh(force: true), icon: const Icon(Icons.refresh)),
         IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())).then((_) async {
           _apiKey = await const FlutterSecureStorage().read(key: 'cricketdata_api_key') ?? '';
-          if (_apiKey.isNotEmpty) _refresh();
+          if (_apiKey.isNotEmpty) _refresh(force: true);
         }), icon: const Icon(Icons.settings_outlined)),
       ]),
       body: !_ready ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
-        onRefresh: _refresh,
+        onRefresh: () => _refresh(force: true),
         child: ListView(padding: const EdgeInsets.all(18), children: [
           _sectionHeader('YOUR COUNTRIES', 'Follow or unfollow countries to tune your match feed.'),
           const SizedBox(height: 12),
