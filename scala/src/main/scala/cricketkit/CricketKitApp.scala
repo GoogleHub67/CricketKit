@@ -21,7 +21,8 @@ private[cricketkit] final class CricketKitApp {
   private val pythonCommand =
     if System.getProperty("os.name").toLowerCase.contains("win") then Seq("py", "-3.11")
     else Seq("python3")
-  private lazy val bridge = new PythonBridge(databasePath, pythonCommand)
+  private var bridgeWasStarted = false
+  private lazy val bridge = { bridgeWasStarted = true; new PythonBridge(databasePath, pythonCommand) }
   private var activeSnapshot: Option[ujson.Value] = None
   private var selectedBowlerId: Option[String] = None
   private val status = new JLabel("Python scoring engine is ready when you create or open a match.")
@@ -56,14 +57,7 @@ private[cricketkit] final class CricketKitApp {
     frame.setVisible(true)
   }
 
-  private def bridgeInitialized: Boolean =
-    try {
-      val field = getClass.getDeclaredFields.find(_.getName.contains("bridge"))
-      field.exists { f =>
-        f.setAccessible(true)
-        f.get(this) != null
-      }
-    } catch { case _: Exception => false }
+  private def bridgeInitialized: Boolean = bridgeWasStarted
 
   private def call(command: ujson.Obj): Option[ujson.Value] =
     try Some(bridge.request(command))
@@ -185,7 +179,8 @@ private[cricketkit] final class CricketKitApp {
     panel.add(top, BorderLayout.NORTH)
     panel.add(squads, BorderLayout.CENTER)
     if JOptionPane.showConfirmDialog(frame, panel, "Create match", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION then {
-      val a, b = names(playersA), names(playersB)
+      val a = names(playersA)
+      val b = names(playersB)
       if teamA.getText.trim.isEmpty || teamB.getText.trim.isEmpty ||
           teamA.getText.trim.equalsIgnoreCase(teamB.getText.trim) ||
           a.size != 11 || b.size != 11 ||
@@ -251,7 +246,7 @@ private[cricketkit] final class CricketKitApp {
         call(ujson.Obj(
           "command" -> "start_innings", "match_id" -> string(snapshot, "match_id"),
           "batting_team_id" -> battingTeamId, "striker_id" -> s,
-          "non_striker_id" -> ns, "max_overs" -> max
+          "non_striker_id" -> ns, "max_overs" -> (if max == 0 then ujson.Null else ujson.Num(max))
         )).foreach { updated =>
           activeSnapshot = Some(updated)
           selectedBowlerId = Some(bowlerId)
@@ -399,7 +394,7 @@ private[cricketkit] final class CricketKitApp {
       vacant.foreach { end =>
         val batting = teamById(snapshot, string(innings, "batting_team_id"))
         val currentIds = Seq(value(innings, "striker_id"), value(innings, "non_striker_id")).flatMap(_.strOpt)
-        val dismissedIds = array(innings, "deliveries").flatMap(d => value(value(d, "dismissal"), "player_id").strOpt)
+        val dismissedIds = array(innings, "deliveries").flatMap(d => value(value(d, "dismissal"), "player_id").strOpt) ++ array(innings, "pre_delivery_wickets").flatMap(_.strOpt)
         val options = array(batting, "players").filter(p =>
           !currentIds.contains(string(p, "player_id")) && !dismissedIds.contains(string(p, "player_id"))
         )
