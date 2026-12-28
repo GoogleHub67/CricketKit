@@ -65,9 +65,9 @@ The Hub is a separate Flutter application under `hub/`; it does not replace or m
 - [x] Link users to the existing desktop scorer releases from the Scoring Tools destination.
 - [x] Add an isolated Flutter build workflow for Windows, Linux, macOS and Android APK artifacts, plus unsigned iOS app-bundle validation.
 - [ ] Validate Flutter analysis, widget tests and all five target builds in CI.
-- [ ] Integrate a separate editorial cricket-news provider for actual article headlines and highlights.
-- [ ] Add native mobile scoring screens rather than linking to desktop-only tools.
-- [ ] Add match detail pages, robust country/team aliases, pagination and sensible cached refresh behaviour.
+- [x] Integrate ESPNcricinfo's editorial RSS feed for article headlines, summaries, publication dates and publisher links; cache the feed locally and open full articles at the source.
+- [x] Add a native Flutter mobile scoring screen with editable teams, batting-side selection, runs, wides, no-balls, byes, leg-byes, wickets, delivery history and undo/reset. Advanced Laws adjudication, player lineups, innings transitions and persistence remain future work.
+- [x] Add match detail pages, common country/team aliases, offset-based match pagination, 10-minute match/country cache and 15-minute editorial-news cache with forced pull-to-refresh.
 - [ ] Add iOS IPA packaging after Apple signing certificates, provisioning profiles and team configuration are available.
 - [ ] Add optional account sync and push notifications only after privacy, consent and backend design are established.
 
