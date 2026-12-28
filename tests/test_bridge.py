@@ -106,3 +106,27 @@ def test_bridge_restores_dismissal_and_replacement_state(tmp_path):
     assert innings["wickets"] == 1
     assert innings["striker_id"] == "a-3"
     assert innings["non_striker_id"] == "a-2"
+
+
+
+def test_bridge_adopts_python_scorer_match_from_shared_sqlite(tmp_path):
+    from cricketkit.application import CricketScorer, MatchSetup, create_match
+    from cricketkit.matches import MatchFormat, TossDecision
+
+    database = tmp_path / "shared.sqlite3"
+    match = create_match(MatchSetup(
+        "Falcons", "Tigers",
+        tuple(f"A{i}" for i in range(1, 12)),
+        tuple(f"B{i}" for i in range(1, 12)),
+        MatchFormat.T20, "team-a", TossDecision.BAT,
+    ))
+    python_scorer = CricketScorer(match, database)
+    python_scorer.start_innings("team-a", "a-1", "a-2", max_overs=20)
+    python_scorer.record_delivery(batter_runs=3, bowler_id="b-1")
+
+    scala_bridge = Bridge(database)
+    restored = scala_bridge.dispatch({"command": "open_match", "match_id": match.match_id})
+    assert restored["innings"][0]["runs"] == 3
+    assert restored["innings"][0]["legal_balls"] == 1
+    assert restored["innings"][0]["striker_id"] == "a-2"
+    assert restored["innings"][0]["non_striker_id"] == "a-1"
