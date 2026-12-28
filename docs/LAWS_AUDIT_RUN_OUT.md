@@ -128,3 +128,8 @@ The follow-up implementation should include focused tests for:
 **Audit result: gaps found; full Laws compliance not yet achieved.**
 
 The most urgent work is a richer run-out event model shared by Python and Scala. A single `batters_crossed` boolean and a generic wicket selector are not sufficient to implement Laws 18, 25, 30, 38 and 39 accurately. Until the follow-up items are implemented and tested, CricketKit should describe its scorer as supporting common run-out entry, not complete Laws-compliant run-out adjudication.
+
+
+## Implemented scope decision
+
+CricketKit now explicitly supports the no-runner workflow only. Both desktop scorers and the Python/Scala scoring models do not expose a runner identity or runner ground mapping. As a result, Law 25.6 runner-specific dismissal and scoring cases, including the special Law 38.5 run-disallowance and return-to-original-end provisions, are unsupported. Do not describe the current scorers as fully compliant for matches in which a batter has a runner.
