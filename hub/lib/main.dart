@@ -185,10 +185,10 @@ class _HighlightsPageState extends State<HighlightsPage> {
     final cachedMatches = prefs.getString('cached_matches');
     final cachedNews = prefs.getString('cached_editorial_news');
     _cacheTimestamp = prefs.getInt('cricket_cache_timestamp') ?? 0;
-    _matchOffset = _matches.length;
     try { if (cachedCountries != null) _countries = (jsonDecode(cachedCountries) as List).map((e) => CricketCountry.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
     try { if (cachedMatches != null) _matches = (jsonDecode(cachedMatches) as List).map((e) => CricketMatch.fromJson(Map<String, dynamic>.from(e))).toList(); } catch (_) {}
     try { if (cachedNews != null) _articles = (jsonDecode(cachedNews) as List).map((e) => CricketArticle(title: e['title'], url: e['url'], summary: e['summary'] ?? '', publishedAt: e['publishedAt'] ?? '')).toList(); } catch (_) {}
+    _matchOffset = _matches.length;
     if (!mounted) return;
     setState(() => _ready = true);
     if (_apiKey.isNotEmpty) _refresh();
@@ -231,14 +231,18 @@ class _HighlightsPageState extends State<HighlightsPage> {
       await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
     } catch (error) { if (mounted) setState(() => _loadingMore = false); }
   }
-  Future<void> _loadNews() async {
+  Future<void> _loadNews({bool force = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final newsTimestamp = prefs.getInt('editorial_news_cache_timestamp') ?? 0;
+    final newsIsFresh = DateTime.now().millisecondsSinceEpoch - newsTimestamp < const Duration(minutes: 15).inMilliseconds;
+    if (!force && newsIsFresh && _articles.isNotEmpty) return;
     if (mounted) setState(() { _newsLoading = true; _newsError = null; });
     try {
       final articles = await CricketNewsApi.fetch();
       if (!mounted) return;
       setState(() { _articles = articles; _newsLoading = false; });
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_editorial_news', jsonEncode(articles.map((a) => {'title': a.title, 'url': a.url, 'summary': a.summary, 'publishedAt': a.publishedAt}).toList()));
+      await prefs.setInt('editorial_news_cache_timestamp', DateTime.now().millisecondsSinceEpoch);
     } catch (error) {
       if (mounted) setState(() { _newsLoading = false; _newsError = error.toString().replaceFirst('Exception: ', ''); });
     }
@@ -258,9 +262,9 @@ class _HighlightsPageState extends State<HighlightsPage> {
     'netherlands': ['netherlands', 'ned'], 'nepal': ['nepal', 'nep'],
   };
   String _normaliseTeam(String value) {
-    final cleaned = value.toLowerCase().replaceAll(RegExp(r"[^a-z0-9 ]"), ' ').replaceAll(RegExp(r'\\s+'), ' ').trim();
+    final cleaned = value.toLowerCase().replaceAll(RegExp(r"[^a-z0-9 ]"), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
     for (final entry in _teamAliases.entries) { if (entry.value.any((alias) => cleaned == alias || cleaned.startsWith('$alias '))) return entry.key; }
-    return cleaned.replaceAll(RegExp(r'\\b(men|women|a|u19|under 19|xi)\\b'), '').trim();
+    return cleaned.replaceAll(RegExp(r'\b(men|women|a|u19|under 19|xi)\b'), '').trim();
   }
   bool _matchFollowsCountry(CricketMatch match) {
     if (_followed.isEmpty) return true;
@@ -297,7 +301,7 @@ class _HighlightsPageState extends State<HighlightsPage> {
           ...matches.map((match) => _MatchCard(match: match)),
           if (_hasMore) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: OutlinedButton(onPressed: _loadingMore ? null : _loadMore, child: Text(_loadingMore ? 'LOADING…' : 'LOAD MORE MATCHES'))),
           const SizedBox(height: 24),
-          EditorialNewsSection(articles: _articles, loading: _newsLoading, error: _newsError, onRetry: _loadNews, onOpen: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)),
+          EditorialNewsSection(articles: _articles, loading: _newsLoading, error: _newsError, onRetry: () => _loadNews(force: true), onOpen: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)),
         ]),
       ),
     );
