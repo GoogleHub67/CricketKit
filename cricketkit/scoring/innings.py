@@ -190,15 +190,21 @@ class Innings:
                 if delivery.run_out is not None
                 else delivery.batters_crossed
             )
-            if crossed and delivery.dismissal is not None and delivery.dismissal.kind.value == "run_out":
+            if crossed and delivery.dismissal is not None and delivery.dismissal.kind.value in {"run_out", "obstructing_field"} and not delivery.obstruction_prevented_catch:
                 striker, non_striker = non_striker, striker
             if delivery.is_legal and over.is_complete:
                 striker, non_striker = non_striker, striker
             if delivery.dismissal is not None:
-                if delivery.dismissal.player_id == striker:
-                    striker = None
-                elif delivery.dismissal.player_id == non_striker:
-                    non_striker = None
+                dismissed = delivery.dismissal.player_id
+                survivor = non_striker if dismissed == striker else striker
+                if delivery.dismissal.kind.value == "obstructing_field" and delivery.obstruction_prevented_catch:
+                    striker = survivor if delivery.obstruction_not_out_end == "striker" else None
+                    non_striker = survivor if delivery.obstruction_not_out_end == "non_striker" else None
+                else:
+                    if dismissed == striker:
+                        striker = None
+                    elif dismissed == non_striker:
+                        non_striker = None
             self.striker_id, self.non_striker_id = striker, non_striker
 
     def record_pre_delivery_run_out(self, event: PreDeliveryRunOut) -> None:
