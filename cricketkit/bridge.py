@@ -158,15 +158,6 @@ def _match_from_dict(value: dict[str, Any]) -> Match:
     )
 
 
-class Bridge:
-    """One local Python process, with sessions durably checkpointed in SQLite."""
-
-    def __init__(self, database_path: str | Path) -> None:
-        self.database_path = Path(database_path).expanduser()
-        self.store = SQLiteStore(self.database_path)
-        self.store.initialize()
-        self.scorers: dict[str, CricketScorer] = {}
-
 def persist_scorer_snapshot(scorer: CricketScorer) -> None:
     """Persist the complete live session so either desktop frontend can reopen it."""
     session = scorer.session
@@ -193,6 +184,15 @@ def persist_scorer_snapshot(scorer: CricketScorer) -> None:
     finally:
         connection.close()
 
+
+class Bridge:
+    """One local Python process, with sessions durably checkpointed in SQLite."""
+
+    def __init__(self, database_path: str | Path) -> None:
+        self.database_path = Path(database_path).expanduser()
+        self.store = SQLiteStore(self.database_path)
+        self.store.initialize()
+        self.scorers: dict[str, CricketScorer] = {}
 
     def _save(self, scorer: CricketScorer) -> None:
         persist_scorer_snapshot(scorer)
