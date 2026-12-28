@@ -85,6 +85,7 @@ class Delivery:
     batters_crossed: bool = False
     run_out: RunOutDetails | None = None
     obstruction_prevented_catch: bool = False
+    obstruction_not_out_end: str | None = None
     running_runs: int | None = None
 
     def __post_init__(self) -> None:
@@ -101,6 +102,10 @@ class Delivery:
             raise ValueError("Running runs must be a non-negative integer.")
         if not isinstance(self.obstruction_prevented_catch, bool):
             raise ValueError("obstruction_prevented_catch must be a boolean.")
+        if self.obstruction_not_out_end not in (None, "striker", "non_striker"):
+            raise ValueError("obstruction_not_out_end must be 'striker' or 'non_striker'.")
+        if self.dismissal is not None and self.dismissal.kind.value == "obstructing_field" and self.obstruction_prevented_catch and self.obstruction_not_out_end is None:
+            raise ValueError("The fielding captain's selected end is required when obstruction prevents a catch.")
         if self.run_out is not None and (self.dismissal is None or self.dismissal.kind.value != "run_out"):
             raise ValueError("Run-out details require a Run out dismissal.")
         if self.dismissal is not None and self.dismissal.kind.value == "run_out" and self.run_out is not None:
@@ -112,8 +117,8 @@ class Delivery:
                 raise ValueError("Completed runs must equal batter runs plus completed byes/leg-byes.")
         if not isinstance(self.batters_crossed, bool):
             raise ValueError("batters_crossed must be a boolean.")
-        if self.batters_crossed and (self.dismissal is None or self.dismissal.kind.value != "run_out"):
-            raise ValueError("Batters can only be marked as crossed on a run-out delivery.")
+        if self.batters_crossed and (self.dismissal is None or self.dismissal.kind.value not in {"run_out", "obstructing_field"}):
+            raise ValueError("Crossing at dismissal can only be recorded for Run out or Obstructing the field.")
         if self.dismissal is not None:
             if not self.dismissal.is_valid_on(
                 is_wide=bool(self.extras.wides),
