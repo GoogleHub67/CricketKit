@@ -26,6 +26,7 @@
 - [x] Keep TypeScript as a small strict compile-time contract layer, without a JavaScript runtime requirement for either desktop app.
 - [x] Add a Windows CMD launcher for the Scala desktop app.
 - [x] Add a cross-platform GitHub Actions packaging workflow for the Scala and Python desktop apps.
+- [ ] Bundle the Python scoring service/runtime as a sidecar in Scala desktop release artifacts.
 - [ ] Validate Windows, Linux and macOS release artifacts through successful CI runs.
 - [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
 - [x] Add restart-safe in-progress match reopening through Python session snapshots and SQLite reconstruction.
