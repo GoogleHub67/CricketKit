@@ -369,6 +369,24 @@ private final class CricketKitApp {
     cardPanel.add(refreshCard, BorderLayout.SOUTH)
     tabs.addTab("Scorecard", cardPanel)
 
+    val fieldingPanel = new JPanel(new BorderLayout())
+    fieldingTextArea.setEditable(false)
+    fieldingTextArea.setFont(new Font("Monospaced", Font.PLAIN, 13))
+    fieldingPanel.add(new JScrollPane(fieldingTextArea), BorderLayout.CENTER)
+    tabs.addTab("Fielding", fieldingPanel)
+
+    val fallPanel = new JPanel(new BorderLayout())
+    fallTextArea.setEditable(false)
+    fallTextArea.setFont(new Font("Monospaced", Font.PLAIN, 13))
+    fallPanel.add(new JScrollPane(fallTextArea), BorderLayout.CENTER)
+    tabs.addTab("Fall of wickets", fallPanel)
+
+    val awardsPanel = new JPanel(new BorderLayout())
+    awardsTextArea.setEditable(false)
+    awardsTextArea.setFont(new Font("Monospaced", Font.PLAIN, 13))
+    awardsPanel.add(new JScrollPane(awardsTextArea), BorderLayout.CENTER)
+    tabs.addTab("Player of the match", awardsPanel)
+
     val historyPanel = new JPanel(new BorderLayout())
     val historyRefresh = new JButton("Refresh local history")
     historyRefresh.addActionListener(_ => refreshHistory())
@@ -625,6 +643,65 @@ private final class CricketKitApp {
     }.mkString("\n")
     overText.setText(overs)
     refreshScorecard()
+    refreshAnalytics()
+  }
+
+  private val fieldingTextArea = new JTextArea()
+  private val fallTextArea = new JTextArea()
+  private val awardsTextArea = new JTextArea()
+
+  private def refreshAnalytics(): Unit = {
+    activeMatch.foreach { m =>
+      val fielding = mutable.LinkedHashMap.empty[String, Array[Int]]
+      val fall = mutable.ArrayBuffer.empty[String]
+      val candidates = mutable.LinkedHashMap.empty[String, Array[Int]]
+      m.innings.zipWithIndex.foreach { case (inn, inningsIndex) =>
+        var runsAtWicket = 0
+        var wicketNumber = 0
+        fall += s"INNINGS ${inningsIndex + 1}: ${m.team(inn.battingTeam).name}"
+        inn.balls.zipWithIndex.foreach { case (ball, ballIndex) =>
+          runsAtWicket += ball.total
+          val batting = candidates.getOrElseUpdate(ball.striker, Array(0, 0, 0))
+          batting(0) += ball.creditedBatterRuns
+          ball.dismissal.foreach { kind =>
+            wicketNumber += 1
+            fall += f"  $wicketNumber%2d  $runsAtWicket%3d/${wicketNumber}%d  ${ball.dismissedPlayer.getOrElse("Unknown")}  (${ballIndex / 6 + 1}.${ballIndex % 6 + 1} ov)"
+            if (Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(kind))
+              candidates.getOrElseUpdate(ball.bowler, Array(0, 0, 0))(1) += 1
+            ball.fielder.foreach { name =>
+              if (Set(DismissalType.Caught, DismissalType.Stumped, DismissalType.RunOut).contains(kind)) {
+                val row = fielding.getOrElseUpdate(name, Array(0, 0, 0))
+                val award = candidates.getOrElseUpdate(name, Array(0, 0, 0))
+                kind match {
+                  case DismissalType.Caught => row(0) += 1
+                  case DismissalType.Stumped => row(1) += 1
+                  case DismissalType.RunOut => row(2) += 1
+                  case _ => ()
+                }
+                award(2) += 1
+              }
+            }
+          }
+        }
+        if (wicketNumber == 0) fall += "  No wickets"
+      }
+      val fieldRows = Vector("PLAYER                  C   ST  RO  TOTAL", "------------------------------------------") ++
+        fielding.toVector.sortBy { case (_, v) => -v.sum }.map { case (name, v) =>
+          f"$name%-22s ${v(0)}%3d ${v(1)}%3d ${v(2)}%3d ${v.sum}%5d"
+        }
+      fieldingTextArea.setText(fieldRows.mkString("\n"))
+      fallTextArea.setText(fall.mkString("\n"))
+      val ranked = candidates.toVector.map { case (name, v) =>
+        (name, v(0), v(1), v(2), v(0) + 20 * v(1) + 10 * v(2))
+      }.sortBy(x => (-x._5, x._1))
+      val awardRows = Vector("EXPLAINABLE SHORTLIST (heuristic, not an official award)",
+        "Points = batting runs + 20 x bowler wickets + 10 x fielding dismissals", "",
+        "PLAYER                  RUNS  WKTS  FIELD  POINTS", "-----------------------------------------------") ++
+        ranked.map { case (name, bat, wkts, catches, points) =>
+          f"$name%-22s $bat%4d $wkts%5d $catches%6d $points%7d"
+        }
+      awardsTextArea.setText(awardRows.mkString("\n"))
+    }
   }
 
   private def refreshScorecard(): Unit = {
