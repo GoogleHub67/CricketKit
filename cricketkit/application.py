@@ -132,6 +132,7 @@ class CricketScorer:
         bowler_id: str, dismissal_type: DismissalType | None = None,
         dismissed_player_id: str | None = None, fielder_id: str | None = None,
         run_out: RunOutDetails | None = None, obstruction_prevented_catch: bool = False,
+        obstruction_not_out_end: str | None = None, batters_crossed: bool = False,
         running_runs: int | None = None,
     ) -> None:
         dismissal = None
@@ -149,6 +150,8 @@ class CricketScorer:
             dismissal=dismissal,
             run_out=run_out,
             obstruction_prevented_catch=obstruction_prevented_catch,
+            obstruction_not_out_end=obstruction_not_out_end,
+            batters_crossed=batters_crossed,
             running_runs=running_runs,
         ))
         self._undo_stack.append(previous_state)
