@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    name: Hub \${{ matrix.target }}
+    name: Hub ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +35,7 @@ jobs:
             target: macos
           - runner: ubuntu-latest
             target: android
-    runs-on: \${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,9 +62,9 @@ jobs:
         working-directory: hub
         shell: bash
         run: |
-          if [[ "\${{ matrix.target }}" == "windows" ]]; then flutter config --enable-windows-desktop; fi
-          if [[ "\${{ matrix.target }}" == "linux" ]]; then flutter config --enable-linux-desktop; fi
-          if [[ "\${{ matrix.target }}" == "macos" ]]; then flutter config --enable-macos-desktop; fi
+          if [[ "${{ matrix.target }}" == "windows" ]]; then flutter config --enable-windows-desktop; fi
+          if [[ "${{ matrix.target }}" == "linux" ]]; then flutter config --enable-linux-desktop; fi
+          if [[ "${{ matrix.target }}" == "macos" ]]; then flutter config --enable-macos-desktop; fi
           flutter pub get
           flutter analyze
           flutter test
@@ -109,7 +109,7 @@ jobs:
       - name: Upload Hub build
         uses: actions/upload-artifact@v4
         with:
-          name: cricketkit-hub-\${{ matrix.target }}
+          name: cricketkit-hub-${{ matrix.target }}
           path: |
             hub/CricketKit-Hub-*.zip
             hub/CricketKit-Hub-*.tar.gz
