@@ -171,3 +171,24 @@ def test_bridge_resumes_match_created_before_first_innings(tmp_path):
     })
     assert started["innings"][0]["runs"] == 0
     assert started["innings"][0]["striker_id"] == "a-1"
+
+
+def test_bridge_completes_match_and_marks_it_read_only(tmp_path):
+    database = tmp_path / "completed.sqlite3"
+    bridge = Bridge(database)
+    created = bridge.dispatch(setup_request())
+    match_id = created["match_id"]
+    bridge.dispatch({
+        "command": "start_innings", "match_id": match_id,
+        "batting_team_id": "team-a", "striker_id": "a-1",
+        "non_striker_id": "a-2", "max_overs": 20,
+    })
+    bridge.dispatch({"command": "close_innings", "match_id": match_id})
+    completed = bridge.dispatch({
+        "command": "complete_match", "match_id": match_id,
+        "result_type": "win", "winner_team_id": "team-a", "margin_runs": 15,
+    })
+    assert completed["status"] == "completed"
+    assert completed["result"]["winner_team_id"] == "team-a"
+    with pytest.raises(ValueError, match="read-only"):
+        Bridge(database).dispatch({"command": "open_match", "match_id": match_id})
