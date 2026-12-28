@@ -1,0 +1,461 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const CricketKitHub());
+}
+
+class CricketKitHub extends StatelessWidget {
+  const CricketKitHub({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'CricketKit Hub',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B4D), brightness: Brightness.dark),
+      scaffoldBackgroundColor: const Color(0xFF101B2D),
+      cardTheme: CardThemeData(
+        color: const Color(0xFF19283D),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFF2B3B51))),
+      ),
+    ),
+    home: const HubHome(),
+  );
+}
+
+class HubHome extends StatelessWidget {
+  const HubHome({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('CRICKETKIT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
+      actions: [IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())), icon: const Icon(Icons.settings_outlined))],
+    ),
+    body: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 32), children: [
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), gradient: const LinearGradient(colors: [Color(0xFF176B4D), Color(0xFF123C3A), Color(0xFF19283D)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('YOUR GAME. YOUR TEAMS.', style: TextStyle(color: Color(0xFFB9F3D5), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 2)),
+          SizedBox(height: 12),
+          Text('Cricket, without the noise.', style: TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w900)),
+          SizedBox(height: 12),
+          Text('Follow international cricket, keep your scoring tools close, or step onto the crease.'),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      _HubTile(number: '01', title: 'LATEST HIGHLIGHTS', subtitle: 'Live scores, match updates and countries you follow.', icon: Icons.bolt_rounded, accent: const Color(0xFF65D6A0), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HighlightsPage()))),
+      _HubTile(number: '02', title: 'SCORING TOOLS', subtitle: 'Launch the existing CricketKit match-scoring application.', icon: Icons.scoreboard_rounded, accent: const Color(0xFF8AB4FF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScoringToolsPage()))),
+      _HubTile(number: '03', title: 'CRICKET GAMES', subtitle: 'Play a batting arcade game with timing-based shots.', icon: Icons.sports_cricket_rounded, accent: const Color(0xFFFFC66D), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BattingGamePage()))),
+      const SizedBox(height: 18),
+      const Text('CRICKETKIT HUB  •  EARLY ACCESS', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10, letterSpacing: 1.5)),
+    ]),
+  );
+}
+
+class _HubTile extends StatelessWidget {
+  const _HubTile({required this.number, required this.title, required this.subtitle, required this.icon, required this.accent, required this.onTap});
+  final String number, title, subtitle;
+  final IconData icon;
+  final Color accent;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(22),
+      onTap: onTap,
+      child: Padding(padding: const EdgeInsets.all(19), child: Row(children: [
+        Container(width: 54, height: 54, decoration: BoxDecoration(color: accent.withOpacity(.14), borderRadius: BorderRadius.circular(17)), child: Icon(icon, color: accent, size: 28)),
+        const SizedBox(width: 16),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(number, style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+          const SizedBox(height: 4),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .8)),
+          const SizedBox(height: 4),
+          Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        ])),
+        const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Colors.white38),
+      ])),
+    ),
+  );
+}
+
+class CricketApi {
+  static const _base = 'https://api.cricapi.com/v1';
+  static Future<Map<String, dynamic>> _get(String endpoint, String key) async {
+    if (key.trim().isEmpty) throw Exception('Add your CricketData API key in Settings first.');
+    final uri = Uri.parse('$_base/$endpoint').replace(queryParameters: {'apikey': key.trim(), 'offset': '0'});
+    final response = await http.get(uri).timeout(const Duration(seconds: 18));
+    if (response.statusCode != 200) throw Exception('CricketData returned HTTP \${response.statusCode}.');
+    final decoded = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+    if (decoded['status'] == 'failure') throw Exception(decoded['reason'] ?? decoded['message'] ?? 'CricketData request failed.');
+    return decoded;
+  }
+  static Future<List<CricketCountry>> countries(String key) async {
+    final json = await _get('countriesList', key);
+    return (json['data'] as List? ?? const []).map((row) => CricketCountry.fromJson(Map<String, dynamic>.from(row as Map))).toList();
+  }
+  static Future<List<CricketMatch>> currentMatches(String key) async {
+    final json = await _get('currentMatches', key);
+    return (json['data'] as List? ?? const []).map((row) => CricketMatch.fromJson(Map<String, dynamic>.from(row as Map))).toList();
+  }
+}
+
+class CricketCountry {
+  const CricketCountry({required this.id, required this.name, this.flag});
+  final String id, name;
+  final String? flag;
+  factory CricketCountry.fromJson(Map<String, dynamic> json) => CricketCountry(id: (json['id'] ?? '').toString(), name: (json['name'] ?? 'Unknown country').toString(), flag: json['genericFlag']?.toString());
+}
+
+class CricketMatch {
+  const CricketMatch({required this.name, required this.status, required this.teams, this.venue, this.matchType, this.date, this.scores = const []});
+  final String name, status;
+  final List<String> teams, scores;
+  final String? venue, matchType, date;
+  factory CricketMatch.fromJson(Map<String, dynamic> json) {
+    final rows = json['score'] as List? ?? const [];
+    return CricketMatch(
+      name: (json['name'] ?? 'Cricket match').toString(),
+      status: (json['status'] ?? 'Status unavailable').toString(),
+      teams: (json['teams'] as List? ?? const []).map((e) => e.toString()).toList(),
+      venue: json['venue']?.toString(), matchType: json['matchType']?.toString(), date: json['date']?.toString(),
+      scores: rows.map((row) {
+        final item = Map<String, dynamic>.from(row as Map);
+        return '\${item['inning'] ?? item['team'] ?? 'Innings'}: \${item['r'] ?? item['runs'] ?? 0}/\${item['w'] ?? item['wickets'] ?? 0} (\${item['o'] ?? item['overs'] ?? 0})';
+      }).toList(),
+    );
+  }
+}
+
+class HighlightsPage extends StatefulWidget {
+  const HighlightsPage({super.key});
+  @override
+  State<HighlightsPage> createState() => _HighlightsPageState();
+}
+class _HighlightsPageState extends State<HighlightsPage> {
+  String _apiKey = '';
+  Set<String> _followed = {};
+  List<CricketCountry> _countries = [];
+  List<CricketMatch> _matches = [];
+  bool _loading = false, _ready = false;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _loadPreferences(); }
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    _apiKey = prefs.getString('cricketdata_api_key') ?? '';
+    _followed = (prefs.getStringList('followed_country_ids') ?? []).toSet();
+    if (!mounted) return;
+    setState(() => _ready = true);
+    if (_apiKey.isNotEmpty) _refresh();
+  }
+  Future<void> _refresh() async {
+    if (_apiKey.isEmpty) return;
+    setState(() { _loading = true; _error = null; });
+    try {
+      final values = await Future.wait([CricketApi.countries(_apiKey), CricketApi.currentMatches(_apiKey)]);
+      if (!mounted) return;
+      setState(() {
+        _countries = values[0] as List<CricketCountry>;
+        _matches = values[1] as List<CricketMatch>;
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() { _loading = false; _error = error.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+  Future<void> _toggleFollow(CricketCountry country) async {
+    setState(() { _followed.contains(country.id) ? _followed.remove(country.id) : _followed.add(country.id); });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('followed_country_ids', _followed.toList());
+  }
+  bool _matchFollowsCountry(CricketMatch match) {
+    if (_followed.isEmpty) return true;
+    final names = _countries.where((c) => _followed.contains(c.id)).map((c) => c.name.toLowerCase()).toList();
+    return match.teams.any((team) => names.any((country) => team.toLowerCase().contains(country) || country.contains(team.toLowerCase())));
+  }
+  @override
+  Widget build(BuildContext context) {
+    final matches = _matches.where(_matchFollowsCountry).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('LATEST HIGHLIGHTS'), actions: [
+        IconButton(onPressed: _loading ? null : _refresh, icon: const Icon(Icons.refresh)),
+        IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())).then((_) async {
+          final prefs = await SharedPreferences.getInstance();
+          _apiKey = prefs.getString('cricketdata_api_key') ?? '';
+          if (_apiKey.isNotEmpty) _refresh();
+        }), icon: const Icon(Icons.settings_outlined)),
+      ]),
+      body: !_ready ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(padding: const EdgeInsets.all(18), children: [
+          _sectionHeader('YOUR COUNTRIES', 'Follow or unfollow countries to tune your match feed.'),
+          const SizedBox(height: 12),
+          if (_apiKey.isEmpty) _notice('Connect CricketData', 'Add your API key in Settings to load country choices and current match updates.'),
+          if (_countries.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: _countries.map((country) => FilterChip(
+            label: Text(country.name), selected: _followed.contains(country.id), onSelected: (_) => _toggleFollow(country),
+            avatar: Text(country.id.toUpperCase(), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
+          )).toList()),
+          const SizedBox(height: 26),
+          _sectionHeader('LIVE & RECENT MATCHES', _followed.isEmpty ? 'All countries until you follow some.' : 'Filtered to your followed countries.'),
+          const SizedBox(height: 12),
+          if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          if (_error != null) _notice('Could not load CricketData', _error!),
+          if (!_loading && _error == null && matches.isEmpty) _notice('No matching matches', 'No current matches were returned for this selection.'),
+          ...matches.map((match) => _MatchCard(match: match)),
+          const SizedBox(height: 24),
+          _sectionHeader('EDITORIAL NEWS', 'A separate article source is still needed.'),
+          const SizedBox(height: 8),
+          _notice('Scores are not articles', 'CricketData supplies match and cricket data. Actual article headlines will be added when an editorial news provider is integrated.'),
+        ]),
+      ),
+    );
+  }
+}
+
+class _MatchCard extends StatelessWidget {
+  const _MatchCard({required this.match});
+  final CricketMatch match;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 10),
+    child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Icon(Icons.circle, color: Color(0xFF65D6A0), size: 8), const SizedBox(width: 7),
+        Expanded(child: Text((match.matchType ?? 'CRICKET').toUpperCase(), style: const TextStyle(fontSize: 10, color: Color(0xFF65D6A0), fontWeight: FontWeight.bold, letterSpacing: 1.2))),
+        Text(match.date ?? '', style: const TextStyle(fontSize: 10, color: Colors.white54)),
+      ]),
+      const SizedBox(height: 10),
+      Text(match.teams.isEmpty ? match.name : match.teams.join('  vs  '), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      if (match.scores.isNotEmpty) ...[const SizedBox(height: 8), ...match.scores.map((s) => Text(s, style: const TextStyle(fontWeight: FontWeight.w600)))],
+      const SizedBox(height: 8), Text(match.status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      if (match.venue != null) Text(match.venue!, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+    ])),
+  );
+}
+
+class ApiSettingsPage extends StatefulWidget {
+  const ApiSettingsPage({super.key});
+  @override
+  State<ApiSettingsPage> createState() => _ApiSettingsPageState();
+}
+class _ApiSettingsPageState extends State<ApiSettingsPage> {
+  final _controller = TextEditingController();
+  bool _saved = false;
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) { _controller.text = prefs.getString('cricketdata_api_key') ?? ''; });
+  }
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('cricketdata_api_key', _controller.text.trim());
+    if (mounted) setState(() => _saved = true);
+  }
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('CRICKETDATA SETTINGS')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('API CONNECTION', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+      const SizedBox(height: 10),
+      const Text('CricketData provides country lists, current matches, scores and series information. Its documented API does not list an editorial news endpoint.', style: TextStyle(color: Colors.white70)),
+      const SizedBox(height: 16),
+      TextField(controller: _controller, obscureText: true, autocorrect: false, decoration: const InputDecoration(labelText: 'CricketData API key', hintText: 'Paste your API key', border: OutlineInputBorder(), prefixIcon: Icon(Icons.key))),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: _save, icon: const Icon(Icons.save), label: const Text('SAVE API KEY')),
+      if (_saved) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Saved on this device.', style: TextStyle(color: Color(0xFF65D6A0)))),
+      const SizedBox(height: 16),
+      const Text('The key is stored in local app preferences. Do not share it or commit it to source control.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+      TextButton(onPressed: () => launchUrl(Uri.parse('https://cricketdata.org/how-to-use-cricket-data-api.aspx'), mode: LaunchMode.externalApplication), child: const Text('Open CricketData API documentation')),
+    ]),
+  );
+}
+
+class ScoringToolsPage extends StatelessWidget {
+  const ScoringToolsPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('SCORING TOOLS')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      const Icon(Icons.scoreboard_rounded, size: 56, color: Color(0xFF8AB4FF)),
+      const SizedBox(height: 14),
+      const Text('CricketKit Scorer', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      const Text('The existing desktop scorer remains a separate application. The Hub keeps it independent so desktop and mobile scoring can evolve without tangling the news and game modules.', style: TextStyle(color: Colors.white70)),
+      const SizedBox(height: 20),
+      Card(child: ListTile(leading: const Icon(Icons.desktop_windows, color: Color(0xFF8AB4FF)), title: const Text('Desktop releases'), subtitle: const Text('Windows, Linux and macOS builds'), trailing: const Icon(Icons.open_in_new), onTap: () => launchUrl(Uri.parse('https://github.com/GoogleHub67/CricketKit/releases'), mode: LaunchMode.externalApplication))),
+      const Card(child: ListTile(leading: Icon(Icons.phone_android, color: Color(0xFF8AB4FF)), title: Text('Mobile scoring'), subtitle: Text('Planned: native Hub scoring workflow for Android and iOS.'))),
+    ]),
+  );
+}
+
+enum ShotType { defend, straight, cover, pull, sweep }
+
+class BattingGamePage extends StatefulWidget {
+  const BattingGamePage({super.key});
+  @override
+  State<BattingGamePage> createState() => _BattingGamePageState();
+}
+class _BattingGamePageState extends State<BattingGamePage> {
+  final _random = Random();
+  int _runs = 0, _wickets = 0, _balls = 0, _targetTiming = 0, _lastRuns = 0;
+  String _message = 'Set your stance. Bowl when ready.', _shotName = 'WAITING';
+  bool _deliveryLive = false, _inningsOver = false;
+  Timer? _deliveryTimer;
+  DateTime? _deliveryStart;
+  int get _overs => _balls ~/ 6;
+  int get _ballInOver => _balls % 6;
+
+  void _bowl() {
+    if (_deliveryLive || _inningsOver) return;
+    setState(() { _deliveryLive = true; _targetTiming = 420 + _random.nextInt(520); _deliveryStart = DateTime.now(); _message = 'The bowler is in... pick your shot!'; _shotName = 'DELIVERY'; });
+    _deliveryTimer = Timer(const Duration(milliseconds: 1250), () { if (mounted && _deliveryLive) _resolveShot(null); });
+  }
+  void _playShot(ShotType shot) {
+    if (!_deliveryLive || _deliveryStart == null) return;
+    _resolveShot(shot, elapsed: DateTime.now().difference(_deliveryStart!).inMilliseconds);
+  }
+  void _resolveShot(ShotType? shot, {int? elapsed}) {
+    _deliveryTimer?.cancel();
+    final timing = elapsed == null ? 1000 : (elapsed - _targetTiming).abs();
+    final quality = timing <= 105 ? 2 : timing <= 220 ? 1 : 0;
+    final roll = _random.nextInt(100);
+    var scored = 0;
+    var wicket = false;
+    String result;
+    if (shot == null) {
+      result = 'Beaten! Dot ball.';
+    } else if (quality == 0 && roll < 32) {
+      wicket = true; result = 'Mistimed. The fielders take it!';
+    } else if (shot == ShotType.defend) {
+      scored = quality == 2 && roll < 20 ? 1 : 0;
+      result = scored == 1 ? 'Soft hands. Quick single!' : 'Solid defence. No run.';
+    } else if (quality == 2) {
+      scored = switch (shot) {
+        ShotType.straight => roll < 45 ? 6 : 4,
+        ShotType.cover => roll < 18 ? 6 : 4,
+        ShotType.pull => roll < 25 ? 6 : 4,
+        ShotType.sweep => roll < 12 ? 6 : 4,
+        ShotType.defend => 0,
+      };
+      result = scored == 6 ? 'SIX! Clean over the rope!' : 'FOUR! Beautifully timed!';
+    } else if (quality == 1) {
+      scored = roll < 12 ? 4 : roll < 55 ? 2 : 1;
+      result = scored == 4 ? 'Finds the gap. FOUR!' : '$scored run(s). Good placement.';
+    } else {
+      scored = roll < 18 ? 2 : roll < 62 ? 1 : 0;
+      result = scored == 0 ? 'No run. Dot ball.' : 'Not quite middled. $scored run(s).';
+    }
+    setState(() {
+      _deliveryLive = false; _balls++; _lastRuns = scored; _runs += scored;
+      if (wicket) _wickets++;
+      _shotName = shot?.name.toUpperCase() ?? 'MISSED'; _message = result;
+      if (_balls >= 12 || _wickets >= 3) { _inningsOver = true; _message = 'INNINGS COMPLETE  •  $_runs/$_wickets'; }
+    });
+  }
+  void _reset() {
+    _deliveryTimer?.cancel();
+    setState(() { _runs = 0; _wickets = 0; _balls = 0; _lastRuns = 0; _deliveryLive = false; _inningsOver = false; _message = 'New innings. Set your stance.'; _shotName = 'WAITING'; });
+  }
+  @override
+  void dispose() { _deliveryTimer?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('CRICKET ARCADE')),
+    body: ListView(padding: const EdgeInsets.all(18), children: [
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: const Color(0xFF176B4D), borderRadius: BorderRadius.circular(22)),
+        child: Column(children: [
+          const Text('YOUR INNINGS', style: TextStyle(letterSpacing: 2, fontWeight: FontWeight.bold, color: Colors.white70)),
+          const SizedBox(height: 8),
+          Text('$_runs / $_wickets', style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text('$_overs.$_ballInOver overs  •  2-over challenge', style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _statPill('LAST BALL', '$_lastRuns'), const SizedBox(width: 8),
+            _statPill('BALL', _balls == 0 ? '-' : '$_balls'), const SizedBox(width: 8),
+            _statPill('SHOT', _shotName),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      Container(height: 190, decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: const Color(0xFF1E6048), border: Border.all(color: const Color(0xFF34785D))), child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _PitchPainter())),
+        Align(alignment: Alignment.center, child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: _deliveryLive ? 34 : 25, height: _deliveryLive ? 34 : 25, decoration: BoxDecoration(color: const Color(0xFFFFD166), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withOpacity(.3), blurRadius: 12)]), child: const Icon(Icons.sports_cricket, color: Color(0xFF27313C), size: 18))),
+        const Positioned(left: 14, top: 12, child: Text('THE CREASE', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold))),
+        Positioned(right: 14, bottom: 12, child: Text(_deliveryLive ? 'PLAY YOUR SHOT!' : 'READY', style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold))),
+      ])),
+      const SizedBox(height: 14),
+      Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF19283D), borderRadius: BorderRadius.circular(16)), child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 14),
+      if (!_deliveryLive && !_inningsOver) FilledButton.icon(onPressed: _bowl, icon: const Icon(Icons.sports_cricket), label: const Text('BOWL NEXT BALL'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52))),
+      if (_deliveryLive) ...[
+        const Text('CHOOSE YOUR SHOT', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+          _shotButton('DEFEND', ShotType.defend), _shotButton('STRAIGHT', ShotType.straight),
+          _shotButton('COVER DRIVE', ShotType.cover), _shotButton('PULL', ShotType.pull), _shotButton('SWEEP', ShotType.sweep),
+        ]),
+      ],
+      if (_inningsOver) FilledButton.icon(onPressed: _reset, icon: const Icon(Icons.replay), label: const Text('PLAY AGAIN'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52))),
+      const SizedBox(height: 12),
+      const Text('Timing matters: play near the delivery window for cleaner contact. This is an arcade game, not a simulation of professional coaching or real match conditions.', style: TextStyle(color: Colors.white38, fontSize: 11), textAlign: TextAlign.center),
+    ]),
+  );
+  Widget _shotButton(String label, ShotType shot) => FilledButton.tonal(onPressed: () => _playShot(shot), child: Text(label));
+  Widget _statPill(String label, String value) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Colors.black.withOpacity(.18), borderRadius: BorderRadius.circular(12)),
+    child: Column(children: [Text(label, style: const TextStyle(fontSize: 8, color: Colors.white60, letterSpacing: 1)), Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))]),
+  );
+}
+
+class _PitchPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.width / 2;
+    final line = Paint()..color = Colors.white.withOpacity(.55)..strokeWidth = 1;
+    canvas.drawLine(Offset(center, 0), Offset(center, size.height), line);
+    final pitch = Paint()..color = const Color(0xFFB4A06A);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(center, size.height / 2), width: 82, height: size.height * .64), const Radius.circular(8)), pitch);
+    final crease = Paint()..color = Colors.white.withOpacity(.8)..strokeWidth = 3;
+    canvas.drawLine(Offset(center - 35, size.height * .23), Offset(center + 35, size.height * .23), crease);
+    canvas.drawLine(Offset(center - 35, size.height * .77), Offset(center + 35, size.height * .77), crease);
+    final stumps = Paint()..color = const Color(0xFFF3E8C8)..strokeWidth = 3;
+    for (var i = -1; i <= 1; i++) {
+      canvas.drawLine(Offset(center + i * 7, size.height * .19), Offset(center + i * 7, size.height * .27), stumps);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+Widget _sectionHeader(String title, String subtitle) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Text(title, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+  const SizedBox(height: 4),
+  Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+]);
+Widget _notice(String title, String message) => Card(child: Padding(
+  padding: const EdgeInsets.all(16),
+  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+    const SizedBox(height: 5),
+    Text(message, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+  ]),
+));
