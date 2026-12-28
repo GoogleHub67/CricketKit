@@ -53,3 +53,56 @@ def test_bridge_returns_protocol_errors_as_json(tmp_path):
         assert "Unsupported command" in str(exc)
     else:
         raise AssertionError("Unsupported command should fail")
+
+
+
+def test_bridge_restores_session_after_service_restart(tmp_path):
+    database = tmp_path / "bridge.sqlite3"
+    first_process = Bridge(database)
+    created = first_process.dispatch(setup_request())
+    match_id = created["match_id"]
+    first_process.dispatch({
+        "command": "start_innings", "match_id": match_id,
+        "batting_team_id": "team-a", "striker_id": "a-1",
+        "non_striker_id": "a-2", "max_overs": 20,
+    })
+    first_process.dispatch({
+        "command": "delivery", "match_id": match_id,
+        "batter_runs": 4, "bowler_id": "b-1",
+    })
+
+    restarted_process = Bridge(database)
+    restored = restarted_process.dispatch({"command": "open_match", "match_id": match_id})
+    assert restored["innings"][0]["runs"] == 4
+    assert restored["innings"][0]["legal_balls"] == 1
+    assert restored["can_undo"] is True
+
+    undone = restarted_process.dispatch({"command": "undo", "match_id": match_id})
+    assert undone["innings"][0]["runs"] == 0
+    assert undone["innings"][0]["legal_balls"] == 0
+
+
+def test_bridge_restores_dismissal_and_replacement_state(tmp_path):
+    database = tmp_path / "bridge.sqlite3"
+    bridge = Bridge(database)
+    created = bridge.dispatch(setup_request())
+    match_id = created["match_id"]
+    bridge.dispatch({
+        "command": "start_innings", "match_id": match_id,
+        "batting_team_id": "team-a", "striker_id": "a-1",
+        "non_striker_id": "a-2", "max_overs": 20,
+    })
+    bridge.dispatch({
+        "command": "delivery", "match_id": match_id, "bowler_id": "b-1",
+        "dismissal_type": "bowled", "dismissed_player_id": "a-1",
+    })
+    bridge.dispatch({
+        "command": "replace_batter", "match_id": match_id,
+        "player_id": "a-3", "end": "striker",
+    })
+
+    reopened = Bridge(database).dispatch({"command": "open_match", "match_id": match_id})
+    innings = reopened["innings"][0]
+    assert innings["wickets"] == 1
+    assert innings["striker_id"] == "a-3"
+    assert innings["non_striker_id"] == "a-2"
