@@ -39,9 +39,13 @@
 - [ ] Add bowling restrictions and over-allocation enforcement, then integrate full bowling figures into both desktop scorecards.
 - [x] Add Python partnership and fall-of-wicket analytics with unit tests.
 - [x] Add Python fielding figures for catches, stumpings and run-outs, with tests for unattributed dismissals.
-- [x] Add Python over-by-over analytics for runs, wickets, legal balls, batter runs, extras, boundaries, dot balls and run rate.\n- [x] Add limited-overs chase progress calculations for runs required, balls remaining, current/required run rates and completion state.
-- [x] Add per-batter batting figures and per-bowler innings figures, including strike rate, economy, boundaries and bowler-credited wickets, with unit tests.\n- [x] Integrate partnership and bowling-spell summaries into both desktop scorecard views.\n- [ ] Integrate full fielding, fall-of-wicket and player-of-match views into the Scala desktop workflow.
-- [x] Add bowling spell analysis, innings comparison and an explainable player-of-the-match shortlist with unit tests.\n- [ ] Add repository migration/versioning and concurrency tests.
+- [x] Add Python over-by-over analytics for runs, wickets, legal balls, batter runs, extras, boundaries, dot balls and run rate.
+- [x] Add limited-overs chase progress calculations for runs required, balls remaining, current/required run rates and completion state.
+- [x] Add per-batter batting figures and per-bowler innings figures, including strike rate, economy, boundaries and bowler-credited wickets, with unit tests.
+- [x] Integrate partnership and bowling-spell summaries into both desktop scorecard views.
+- [ ] Integrate full fielding, fall-of-wicket and player-of-match views into the Scala desktop workflow.
+- [x] Add bowling spell analysis, innings comparison and an explainable player-of-the-match shortlist with unit tests.
+- [ ] Add repository migration/versioning and concurrency tests.
 - [ ] Add cross-language golden test vectors to guarantee Python, Scala and Rust parity.
 
 ## Scope and architecture
