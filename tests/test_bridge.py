@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from cricketkit.bridge import Bridge
 
 
