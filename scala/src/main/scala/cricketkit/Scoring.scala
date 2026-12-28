@@ -104,7 +104,7 @@ final case class Delivery(
   require(runOut.isEmpty || dismissal.exists(_.kind == DismissalType.RunOut),
     "Run-out details require a Run out dismissal")
   require(runOut.forall(details =>
-    extras.noBalls == 0 || !details.wicketkeeperOnly || details.strikerAttemptingRun
+    extras.noBalls == 0 || !details.wicketkeeperOnly || details.strikerAttemptingRun || dismissal.forall(d => !strikerId.contains(d.playerId))
   ), "The striker is not out Run out on this No-ball wicketkeeper-only exception")
   require(runOut.forall(_.completedRuns == batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)),
     "Completed runs must equal batter runs plus completed byes/leg-byes")
