@@ -3,7 +3,7 @@
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def _execute_script_in_transaction(connection: sqlite3.Connection, script: str) -> None:
@@ -59,6 +59,25 @@ def migrate_database(connection: sqlite3.Connection, schema_path: str | Path) ->
                 (2, "Persist complete application session snapshots for cross-frontend resume"),
             )
             connection.execute("PRAGMA user_version = 2")
+        if current_version < 3:
+            connection.execute("ALTER TABLE innings ADD COLUMN max_overs INTEGER")
+            connection.execute(
+                "ALTER TABLE innings ADD COLUMN max_wickets INTEGER NOT NULL DEFAULT 10"
+            )
+            connection.execute(
+                "ALTER TABLE innings ADD COLUMN enforce_bowler_limit INTEGER NOT NULL DEFAULT 1"
+            )
+            connection.execute(
+                "ALTER TABLE innings ADD COLUMN striker_id TEXT REFERENCES players(player_id)"
+            )
+            connection.execute(
+                "ALTER TABLE innings ADD COLUMN non_striker_id TEXT REFERENCES players(player_id)"
+            )
+            connection.execute(
+                "INSERT OR IGNORE INTO schema_migrations(version, description) VALUES (?, ?)",
+                (3, "Persist innings configuration and active batter positions for resume"),
+            )
+            connection.execute("PRAGMA user_version = 3")
         connection.commit()
         return SCHEMA_VERSION
     except Exception:
