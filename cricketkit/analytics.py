@@ -308,7 +308,7 @@ def bowling_spells(deliveries: tuple[Delivery, ...] | list[Delivery]) -> tuple[B
         if bowler is not None:
             end_over = innings_legal // 6 + 1
             legal += int(delivery.is_legal)
-            runs += delivery.batter_runs + delivery.extras.wides + delivery.extras.no_balls
+            runs += delivery.credited_batter_runs + delivery.extras.wides + delivery.extras.no_balls + ((delivery.running_runs or 0) if delivery.extras.wides else 0)
             wickets += int(delivery.dismissal is not None and delivery.dismissal.counts_as_bowler_wicket)
         if delivery.is_legal:
             innings_legal += 1
