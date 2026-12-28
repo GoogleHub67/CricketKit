@@ -30,6 +30,44 @@ final case class BowlingStats(
   def economy: Double =
     if ballsBowled == 0 then 0.0 else runsConceded.toDouble * 6 / ballsBowled
 
+object BowlingFigures:
+  /** Aggregate figures by bowler ID. A maiden is credited only when one bowler
+    * delivers an entire completed six-legal-ball over without conceding runs.
+    * Incomplete overs and overs shared between bowlers are not maidens.
+    */
+  def calculate(deliveries: Seq[Delivery]): Map[String, BowlingStats] =
+    val figures = scala.collection.mutable.Map.empty[String, BowlingStats]
+    var overBowlers = Set.empty[String]
+    var overRunsConceded = 0
+    var legalBallsInOver = 0
+
+    deliveries.foreach { delivery =>
+      val bowler = delivery.bowlerId
+      bowler.foreach { id =>
+        val previous = figures.getOrElse(id, BowlingStats(0, 0))
+        val conceded = delivery.batterRuns + delivery.extras.wides + delivery.extras.noBalls
+        val legal = if delivery.isLegal then 1 else 0
+        val wicket = delivery.dismissal.exists(_.countsAsBowlerWicket)
+        figures.update(id, previous.copy(
+          ballsBowled = previous.ballsBowled + legal,
+          runsConceded = previous.runsConceded + conceded,
+          wickets = previous.wickets + (if wicket then 1 else 0)
+        ))
+        overBowlers += id
+        overRunsConceded += conceded
+      }
+      if delivery.isLegal then legalBallsInOver += 1
+      if legalBallsInOver == 6 then
+        if overRunsConceded == 0 && overBowlers.size == 1 then
+          val id = overBowlers.head
+          val previous = figures.getOrElse(id, BowlingStats(0, 0))
+          figures.update(id, previous.copy(maidens = previous.maidens + 1))
+        overBowlers = Set.empty
+        overRunsConceded = 0
+        legalBallsInOver = 0
+    }
+    figures.toMap
+
 object Statistics:
   def runRate(runs: Int, legalBalls: Int): Double =
     require(runs >= 0 && legalBalls >= 0, "Runs and legal balls cannot be negative")
