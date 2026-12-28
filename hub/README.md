@@ -13,7 +13,7 @@ A separate Flutter application for CricketKit's companion experience. It is isol
 - Flutter stable SDK (Dart 3.3+)
 - A CricketData API key for live match/country data: https://cricketdata.org/
 
-The API key is entered in Settings and stored in local app preferences. It is not committed to this repository.
+The API key is entered in Settings and stored using platform secure storage (Apple Keychain or Android encrypted storage). It is not committed to this repository.
 
 ## Run locally
 
