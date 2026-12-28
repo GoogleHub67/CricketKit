@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from cricketkit.matches import Match
+from cricketkit.migrations import migrate_database
 from cricketkit.scoring.innings import Innings
 
 
@@ -15,23 +16,25 @@ class SQLiteStore:
         self.database_path = str(database_path)
 
     def connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.database_path)
+        connection = sqlite3.connect(self.database_path, timeout=30.0)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 30000")
         return connection
 
     def initialize(self) -> None:
         schema_path = Path(__file__).resolve().parent / "schema.sql"
         connection = self.connect()
         try:
-            connection.executescript(schema_path.read_text(encoding="utf-8"))
-            connection.commit()
+            connection.execute("PRAGMA journal_mode = WAL")
+            migrate_database(connection, schema_path)
         finally:
             connection.close()
 
     def save_match(self, match: Match) -> None:
         connection = self.connect()
         try:
+            connection.execute("BEGIN IMMEDIATE")
             with connection:
                 venue_id = None
                 if match.venue_details is not None:
@@ -127,6 +130,7 @@ class SQLiteStore:
         """Persist a complete innings snapshot and its ordered delivery log."""
         connection = self.connect()
         try:
+            connection.execute("BEGIN IMMEDIATE")
             with connection:
                 existing = connection.execute(
                     "SELECT innings_id FROM innings WHERE match_id=? AND innings_number=?",
