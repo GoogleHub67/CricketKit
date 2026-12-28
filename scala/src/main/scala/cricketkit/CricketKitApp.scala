@@ -564,16 +564,16 @@ private[cricketkit] final class CricketKitApp {
       try {
         val kind = resultType.getSelectedItem.toString.toLowerCase.replace(" ", "_")
         val winnerId = winner.getSelectedItem.toString.split("\\|", 2)(1)
-        val value = if kind == "win" then margin.getText.trim.toInt else 0
-        require(kind != "win" || value > 0, "Winning margin must be positive.")
+        val marginValue = if kind == "win" then margin.getText.trim.toInt else 0
+        require(kind != "win" || marginValue > 0, "Winning margin must be positive.")
         val request = ujson.Obj(
           "command" -> "complete_match", "match_id" -> string(snapshot, "match_id"),
           "result_type" -> kind
         )
         if kind == "win" then {
           request("winner_team_id") = ujson.Str(winnerId)
-          if marginType.getSelectedIndex == 0 then request("margin_runs") = ujson.Num(value)
-          else request("margin_wickets") = ujson.Num(value)
+          if marginType.getSelectedIndex == 0 then request("margin_runs") = ujson.Num(marginValue)
+          else request("margin_wickets") = ujson.Num(marginValue)
         }
         call(request).foreach { completed =>
           activeSnapshot = Some(completed)
