@@ -102,7 +102,7 @@ private final case class MatchData(
   def opponent(id: String): Team = if (teamA.teamId == id) teamB else teamA
 }
 
-private final class CricketKitApp {
+private[cricketkit] final class CricketKitApp {
   private val frame = new JFrame("CricketKit | Match Centre")
   private val databaseDir = Paths.get(System.getProperty("user.home"), ".cricketkit")
   private val historyFile = databaseDir.resolve("scala-match-history.tsv")
@@ -123,6 +123,10 @@ private final class CricketKitApp {
   private val runButtons = new JPanel(new GridLayout(1, 6, 6, 6))
   private val deliveryPanel = new JPanel()
   private var inningsHeading = new JLabel("Live scoring")
+
+  private[cricketkit] def frameForAutomation: JFrame = frame
+
+  private[cricketkit] def showForAutomation(): Unit = show()
 
   def show(): Unit = {
     frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE)
@@ -150,16 +154,19 @@ private final class CricketKitApp {
     left.add(intro)
     left.add(Box.createVerticalStrut(20))
     val create = new JButton("＋  Create new match")
+    create.setName("create-match")
     create.setAlignmentX(0f)
     create.addActionListener(_ => showSetup())
     left.add(create)
     left.add(Box.createVerticalStrut(10))
     val resume = new JButton("▶  Resume saved match")
+    resume.setName("resume-match")
     resume.setAlignmentX(0f)
     resume.addActionListener(_ => resumeSavedMatch())
     left.add(resume)
     left.add(Box.createVerticalStrut(10))
     val openHistory = new JButton("↻  Refresh match history")
+    openHistory.setName("refresh-history")
     openHistory.setAlignmentX(0f)
     openHistory.addActionListener(_ => refreshHistory())
     left.add(openHistory)
