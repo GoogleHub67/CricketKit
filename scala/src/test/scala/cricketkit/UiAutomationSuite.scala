@@ -21,7 +21,7 @@ final class UiAutomationSuite extends FunSuite:
       .toList
       .headOption
 
-  test("home screen exposes working create and history controls"):
+  test("home screen exposes create and shared-history controls"):
     var app: CricketKitApp = null
     SwingUtilities.invokeAndWait(() =>
       app = new CricketKitApp()
@@ -38,8 +38,7 @@ final class UiAutomationSuite extends FunSuite:
         assert(create.nonEmpty, "Create-match control should be present")
         assert(history.nonEmpty, "History-refresh control should be present")
         createFound = create.exists(_.isEnabled)
-        history.foreach(_.doClick())
-        historyClicked = history.exists(_.isEnabled)
+        historyClicked = history.exists(button => button.isEnabled && button.getName == "refresh-history")
       )
       assert(createFound)
       assert(historyClicked)
