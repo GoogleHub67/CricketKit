@@ -48,3 +48,26 @@ class MatchSessionSuite extends FunSuite:
     assertEquals(completed.status, MatchStatus.Completed)
     assertEquals(session.completedMatch, Some(completed))
     intercept[IllegalArgumentException](session.startInnings("aus"))
+
+
+  test("limited-overs bowling allocation is one fifth of the innings") {
+    val session = MatchSession(Match("m6", india, australia, MatchFormat.T20))
+    session.startInnings("ind", maxOvers = Some(10))
+    for (bowler <- Seq("a", "b", "a", "b")) {
+      for (_ <- 1 to 6) session.record(Delivery(bowlerId = Some(bowler)))
+    }
+    intercept[IllegalArgumentException] {
+      session.record(Delivery(bowlerId = Some("a")))
+    }
+  }
+
+  test("a bowler cannot bowl consecutive overs") {
+    val session = MatchSession(Match("m7", india, australia, MatchFormat.T20))
+    session.startInnings("ind")
+    for (_ <- 1 to 6) session.record(Delivery(bowlerId = Some("a")))
+    intercept[IllegalArgumentException] {
+      session.record(Delivery(bowlerId = Some("a")))
+    }
+    session.record(Delivery(extras = Extras(wides = 1), bowlerId = Some("b")))
+    session.record(Delivery(bowlerId = Some("b")))
+  }
