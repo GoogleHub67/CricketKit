@@ -98,6 +98,8 @@ class Delivery:
             raise ValueError("Striker and non-striker must be different players.")
         if (self.extras.byes or self.extras.leg_byes) and self.batter_runs:
             raise ValueError("Byes and leg-byes cannot be combined with batter runs.")
+        if self.extras.wides and self.batter_runs:
+            raise ValueError("Wides cannot be combined with batter runs.")
         if self.running_runs is not None and (not isinstance(self.running_runs, int) or isinstance(self.running_runs, bool) or self.running_runs < 0):
             raise ValueError("Running runs must be a non-negative integer.")
         if not isinstance(self.obstruction_prevented_catch, bool):
