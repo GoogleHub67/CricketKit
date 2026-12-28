@@ -442,3 +442,34 @@ def test_obstructing_field_completed_runs_stand_unless_catch_prevented() -> None
         dismissal=Dismissal(DismissalType.OBSTRUCTING_FIELD, "a"),
     ))
     assert innings.total_runs == 2
+
+
+
+def test_dismissal_only_scores_penalties_except_run_out_and_obstruction() -> None:
+    bowled = Delivery(
+        batter_runs=4,
+        striker_id="striker",
+        dismissal=Dismissal(DismissalType.BOWLED, "striker"),
+    )
+    assert bowled.total_runs == 0
+    assert bowled.credited_batter_runs == 0
+
+    run_out = Delivery(
+        batter_runs=1,
+        striker_id="striker",
+        dismissal=Dismissal(DismissalType.RUN_OUT, "striker"),
+    )
+    assert run_out.total_runs == 1
+    assert run_out.credited_batter_runs == 1
+
+
+def test_run_out_no_ball_keeps_penalty_and_completed_runs_only() -> None:
+    from cricketkit.scoring.delivery import RunOutDetails
+    delivery = Delivery(
+        batter_runs=2,
+        extras=Extras(no_balls=1),
+        striker_id="striker",
+        dismissal=Dismissal(DismissalType.RUN_OUT, "striker"),
+        run_out=RunOutDetails(2, crossed_at_dismissal=True),
+    )
+    assert delivery.total_runs == 3
