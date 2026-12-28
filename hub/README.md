@@ -49,3 +49,7 @@ The initial mobile scorer supports editable team names, batting-side selection, 
 ## Current scope
 
 This is an early functional foundation, not a finished app-store release. Preferences and mobile scoring sessions are local to the device; cloud sync, user accounts and push notifications remain future work.
+
+## Continuous integration
+
+The `Build CricketKit Hub` GitHub Actions workflow runs automatically when changes are pushed to `hub/**` or the workflow file on the `feature/cricketkit-hub` branch. It analyzes and tests the Flutter project, then builds the supported Windows, Linux, macOS and Android targets. The workflow can also be started manually from a branch where GitHub exposes the workflow dispatch control.
