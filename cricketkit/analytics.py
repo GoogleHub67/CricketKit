@@ -262,3 +262,107 @@ def player_innings_figures(
         for player_id, values in sorted(bowling.items())
     )
     return PlayerInningsFigures(batting_figures, bowling_figures)
+
+@dataclass(frozen=True, slots=True)
+class BowlingSpell:
+    """A continuous bowling spell, ending when another bowler takes over."""
+    bowler_id: str
+    spell_number: int
+    start_over: int
+    end_over: int
+    legal_balls: int
+    runs_conceded: int
+    wickets: int
+
+    @property
+    def overs(self) -> str:
+        return f"{self.legal_balls // 6}.{self.legal_balls % 6}"
+
+    @property
+    def economy(self) -> float:
+        return self.runs_conceded * 6 / self.legal_balls if self.legal_balls else 0.0
+
+
+def bowling_spells(deliveries: tuple[Delivery, ...] | list[Delivery]) -> tuple[BowlingSpell, ...]:
+    """Split bowling spells whenever the bowler changes; a returning bowler starts a new spell."""
+    result: list[BowlingSpell] = []
+    counts: dict[str, int] = {}
+    active = None
+    legal = runs = wickets = 0
+    start_over = end_over = innings_legal = 1
+    def finish() -> None:
+        nonlocal active, legal, runs, wickets
+        if active is not None:
+            result.append(BowlingSpell(active, counts[active], start_over, max(start_over, end_over), legal, runs, wickets))
+        active = None
+        legal = runs = wickets = 0
+    innings_legal = 0
+    for delivery in deliveries:
+        bowler = delivery.bowler_id
+        if bowler != active:
+            finish()
+            if bowler is not None:
+                counts[bowler] = counts.get(bowler, 0) + 1
+                active = bowler
+                start_over = innings_legal // 6 + 1
+        if bowler is not None:
+            end_over = innings_legal // 6 + 1
+            legal += int(delivery.is_legal)
+            runs += delivery.batter_runs + delivery.extras.wides + delivery.extras.no_balls
+            wickets += int(delivery.dismissal is not None and delivery.dismissal.counts_as_bowler_wicket)
+        if delivery.is_legal:
+            innings_legal += 1
+    finish()
+    return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class InningsComparison:
+    first_runs: int
+    first_wickets: int
+    first_legal_balls: int
+    second_runs: int
+    second_wickets: int
+    second_legal_balls: int
+    run_difference: int
+    run_rate_difference: float
+
+    @property
+    def leader(self) -> str:
+        return "first" if self.run_difference > 0 else "second" if self.run_difference < 0 else "level"
+
+
+def compare_innings(first: tuple[Delivery, ...] | list[Delivery], second: tuple[Delivery, ...] | list[Delivery]) -> InningsComparison:
+    """Compare innings totals, wickets, legal balls and run rates."""
+    def totals(items):
+        return (sum(d.total_runs for d in items), sum(d.dismissal is not None or d.wicket for d in items), sum(d.is_legal for d in items))
+    ar, aw, ab = totals(first)
+    br, bw, bb = totals(second)
+    rate_a = ar * 6 / ab if ab else 0.0
+    rate_b = br * 6 / bb if bb else 0.0
+    return InningsComparison(ar, aw, ab, br, bw, bb, ar - br, rate_a - rate_b)
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerOfMatchCandidate:
+    """Explainable shortlist score, not an official award decision."""
+    player_id: str
+    batting_runs: int
+    wickets: int
+    fielding_dismissals: int
+    points: int
+
+
+def player_of_match_candidates(innings_deliveries: tuple[tuple[Delivery, ...] | list[Delivery], ...]) -> tuple[PlayerOfMatchCandidate, ...]:
+    """Rank players: runs + 20 per bowler wicket + 10 per fielding dismissal."""
+    totals: dict[str, list[int]] = {}
+    for deliveries in innings_deliveries:
+        figures = player_innings_figures(deliveries)
+        for item in figures.batting:
+            totals.setdefault(item.batter_id, [0, 0, 0])[0] += item.runs
+        for item in figures.bowling:
+            totals.setdefault(item.bowler_id, [0, 0, 0])[1] += item.wickets
+        for item in innings_analytics(deliveries).fielding_figures:
+            totals.setdefault(item.fielder_id, [0, 0, 0])[2] += item.dismissals
+    candidates = [PlayerOfMatchCandidate(pid, v[0], v[1], v[2], v[0] + 20 * v[1] + 10 * v[2]) for pid, v in totals.items()]
+    return tuple(sorted(candidates, key=lambda item: (-item.points, item.player_id)))
