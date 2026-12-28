@@ -1,0 +1,110 @@
+name: Build CricketKit Hub
+
+on:
+  push:
+    branches:
+      - feature/cricketkit-hub
+    paths:
+      - "hub/**"
+      - ".github/workflows/hub-build.yml"
+  pull_request:
+    paths:
+      - "hub/**"
+      - ".github/workflows/hub-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Hub \${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: windows
+          - runner: ubuntu-latest
+            target: linux
+          - runner: macos-latest
+            target: macos
+          - runner: ubuntu-latest
+            target: android
+    runs-on: \${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Linux desktop dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Set up Android SDK
+        if: matrix.target == 'android'
+        uses: android-actions/setup-android@v3
+
+      - name: Enable target and install packages
+        working-directory: hub
+        shell: bash
+        run: |
+          if [[ "\${{ matrix.target }}" == "windows" ]]; then flutter config --enable-windows-desktop; fi
+          if [[ "\${{ matrix.target }}" == "linux" ]]; then flutter config --enable-linux-desktop; fi
+          if [[ "\${{ matrix.target }}" == "macos" ]]; then flutter config --enable-macos-desktop; fi
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build Windows release
+        if: matrix.target == 'windows'
+        working-directory: hub
+        run: flutter build windows --release
+
+      - name: Archive Windows application
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: Compress-Archive -Path hub/build/windows/x64/runner/Release/* -DestinationPath hub/CricketKit-Hub-Windows-x64.zip
+
+      - name: Build Linux release
+        if: matrix.target == 'linux'
+        working-directory: hub
+        run: flutter build linux --release
+
+      - name: Archive Linux application
+        if: matrix.target == 'linux'
+        run: tar -czf hub/CricketKit-Hub-Linux-x64.tar.gz -C hub/build/linux/x64/release/bundle .
+
+      - name: Build macOS release
+        if: matrix.target == 'macos'
+        working-directory: hub
+        run: flutter build macos --release
+
+      - name: Archive macOS application
+        if: matrix.target == 'macos'
+        run: ditto -c -k --sequesterRsrc --keepParent hub/build/macos/Build/Products/Release/cricketkit_hub.app hub/CricketKit-Hub-macOS.zip
+
+      - name: Build Android APK
+        if: matrix.target == 'android'
+        working-directory: hub
+        run: flutter build apk --release
+
+      - name: Copy Android APK
+        if: matrix.target == 'android'
+        run: cp hub/build/app/outputs/flutter-apk/app-release.apk hub/CricketKit-Hub-Android.apk
+
+      - name: Upload Hub build
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-\${{ matrix.target }}
+          path: |
+            hub/CricketKit-Hub-*.zip
+            hub/CricketKit-Hub-*.tar.gz
+            hub/CricketKit-Hub-*.apk
+          if-no-files-found: error
+          retention-days: 14
