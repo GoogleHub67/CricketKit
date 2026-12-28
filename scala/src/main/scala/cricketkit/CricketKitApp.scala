@@ -58,6 +58,8 @@ private final case class InningsData(
   def overComplete: Boolean = legalBalls > 0 && legalBalls % 6 == 0
   def allOut: Boolean = wickets >= 10
   def maxReached: Boolean = maxOvers > 0 && legalBalls >= maxOvers * 6
+  def maxBowlerOvers: Option[Int] =
+    if maxOvers <= 0 then None else Some(math.max(1, (maxOvers + 4) / 5))
 }
 
 private final case class MatchData(
@@ -262,6 +264,8 @@ private final class CricketKitApp {
         val b = selectedBowling.players.find(_.name == bowler.getSelectedItem.toString).get
         val max = overs.getText.trim.toInt
         require(max >= 0, "Over limit cannot be negative.")
+        require(m.format == MatchFormat.Test || max > 0, "Limited-overs innings must have a positive over limit.")
+        require(m.format.scheduledOvers.forall(max <= _), "Innings cannot exceed the format's scheduled overs.")
         val innings = InningsData(teamId, s.name, ns.name, b.name, max)
         m.innings = m.innings :+ innings
         undoStack = Nil
@@ -358,6 +362,13 @@ private final class CricketKitApp {
       val wicket = dismissal.map(_._2)
       val dismissalType = dismissal.map(_._1)
       if (extras.byes > 0 || extras.legByes > 0) require(runs == 0, "Byes and leg-byes cannot be combined with batter runs.")
+      if (current.overComplete && current.balls.lastOption.exists(_.bowler == current.bowler))
+        throw new IllegalArgumentException("A bowler cannot bowl consecutive overs. Select a different bowler.")
+      val legalByBowler = current.balls.count(b => b.bowler == current.bowler && b.legal)
+      current.maxBowlerOvers.foreach { limit =>
+        require(!((runs + extras.total >= 0) && (extras.wides == 0 && extras.noBalls == 0) && legalByBowler >= limit * 6),
+          s"Bowler has reached the maximum allocation of $limit overs.")
+      }
       val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker)
       var next = current.copy(balls = current.balls :+ ball)
       if (wicket.nonEmpty) next = next.copy(dismissed = next.dismissed + wicket.get)
@@ -409,8 +420,15 @@ private final class CricketKitApp {
 
   private def bowlerDialog(): Unit = {
     val current = activeMatch.get.innings.last
-    val bowlers = activeMatch.get.opponent(current.battingTeam).players.map(_.name).toArray
-    val selected = JOptionPane.showInputDialog(frame, "Select next bowler", "Bowler", JOptionPane.PLAIN_MESSAGE, null, bowlers.map(_.asInstanceOf[Object]), current.bowler)
+    if (current.balls.nonEmpty && !current.overComplete) {
+      showError("A bowler can only be changed between completed overs.")
+      return
+    }
+    val previousBowler = current.balls.lastOption.map(_.bowler)
+    val bowlers = activeMatch.get.opponent(current.battingTeam).players.map(_.name)
+      .filterNot(name => previousBowler.contains(name)).toArray
+    if (bowlers.isEmpty) { showError("No eligible bowler is available for the next over."); return }
+    val selected = JOptionPane.showInputDialog(frame, "Select next bowler", "Bowler", JOptionPane.PLAIN_MESSAGE, null, bowlers.map(_.asInstanceOf[Object]), bowlers.head)
     if (selected != null) {
       val m = activeMatch.get
       m.innings = m.innings.updated(m.innings.size - 1, current.copy(bowler = selected.toString))
@@ -497,13 +515,34 @@ private final class CricketKitApp {
           val wickets = balls.count(b => b.dismissal.exists(k => Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(k)))
           scorecardModel.addElement(s"  SPELL $bowler: ${legal / 6}.${legal % 6} ov, $conceded runs, $wickets wickets")
         }
-        val bowlers = inn.balls.map(_.bowler).distinct
-        bowlers.foreach { name =>
-          val faced = inn.balls.filter(_.bowler == name)
-          val conceded = faced.map(b => b.batterRuns + b.extras.wides + b.extras.noBalls).sum
-          val wickets = faced.count(b => b.dismissal.exists(k => Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(k)))
-          val legal = faced.count(_.legal)
-          scorecardModel.addElement(f"  BOWL $name%-22s  $wickets%2d wickets  $conceded%3d runs  ${legal / 6}.${legal % 6} ov  econ ${(if (legal == 0) 0.0 else conceded * 6.0 / legal)}%.2f")
+        val figures = mutable.LinkedHashMap.empty[String, Array[Int]]
+        var overBowler: Option[String] = None
+        var overRunsConceded = 0
+        var overLegalBalls = 0
+        inn.balls.foreach { ball =>
+          val values = figures.getOrElseUpdate(ball.bowler, Array(0, 0, 0, 0, 0, 0))
+          val conceded = ball.batterRuns + ball.extras.wides + ball.extras.noBalls
+          values(0) += (if (ball.legal) 1 else 0)
+          values(1) += conceded
+          values(2) += (if (ball.dismissal.exists(k => Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(k))) 1 else 0)
+          values(3) += ball.extras.wides
+          values(4) += ball.extras.noBalls
+          overBowler = Some(ball.bowler)
+          overRunsConceded += conceded
+          if (ball.legal) overLegalBalls += 1
+          if (overLegalBalls == 6) {
+            if (overRunsConceded == 0) overBowler.foreach(name => figures(name)(5) += 1)
+            overBowler = None
+            overRunsConceded = 0
+            overLegalBalls = 0
+          }
+        }
+        figures.foreach { case (name, values) =>
+          val legal = values(0)
+          val economy = if (legal == 0) 0.0 else values(1) * 6.0 / legal
+          scorecardModel.addElement(
+            s"  BOWL $name: ${legal / 6}.${legal % 6} ov, ${values(5)} maidens, ${values(1)} runs, ${values(2)} wickets, ${values(3)} wides, ${values(4)} no-balls, econ ${"%.2f".format(economy)}"
+          )
         }
       }
     }
