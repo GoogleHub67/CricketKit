@@ -286,6 +286,12 @@ class Bridge:
                 max_overs=match.format.scheduled_overs,
             )
             for row in deliveries:
+                current = session.current_innings
+                if current is not None:
+                    if current.striker_id is None and row.get("striker_id"):
+                        current.replace_batter(row["striker_id"], end="striker")
+                    if current.non_striker_id is None and row.get("non_striker_id"):
+                        current.replace_batter(row["non_striker_id"], end="non_striker")
                 dismissal = None
                 if row.get("dismissal_type"):
                     dismissal = Dismissal(
