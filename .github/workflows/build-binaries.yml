@@ -69,13 +69,25 @@ jobs:
             $wix | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           }
 
-      - name: Run Scala tests
-        run: scala-cli test scala
+      - name: Install Python application and build dependencies
+        run: |
+          python -m pip install ".[dev]" pyinstaller
+          python -m pytest
 
-      - name: Package Scala desktop application
+      - name: Build bundled Python scoring sidecar
         shell: bash
         run: |
-          mkdir -p dist/scala-input dist/jpackage dist/release
+          pyinstaller --noconfirm --clean --onedir --console \
+            --collect-all cricketkit \
+            --distpath dist/sidecar-dist --workpath dist/sidecar-build --specpath dist/sidecar-spec \
+            --name cricketkit-service packaging/python_service.py
+          mkdir -p dist/scala-input/python-service dist/jpackage dist/release
+          cp -R dist/sidecar-dist/cricketkit-service/. dist/scala-input/python-service/
+
+      - name: Build Scala desktop application image
+        shell: bash
+        run: |
+          scala-cli test scala
           scala-cli --power package scala --assembly \
             --main-class cricketkit.CricketKitApp \
             --output dist/scala-input/CricketKit-Scala.jar \
@@ -141,11 +153,6 @@ jobs:
             dist/jpackage/CricketKit-Scala.app \
             dist/release/CricketKit-Scala-macOS.zip
 
-      - name: Install Python application and build dependencies
-        run: |
-          python -m pip install ".[dev]" pyinstaller
-          python -m pytest
-
       - name: Package Python desktop application
         shell: bash
         run: |
@@ -168,6 +175,17 @@ jobs:
               chmod +x dist/python-dist/CricketKit-Python
               tar -czf dist/release/CricketKit-Python-Linux-x64.tar.gz -C dist/python-dist CricketKit-Python
             fi
+          fi
+
+      - name: Verify Scala sidecar is present in app image
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            test -x dist/jpackage/CricketKit-Scala/app/python-service/cricketkit-service.exe
+          elif [[ "$RUNNER_OS" == "macOS" ]]; then
+            test -x dist/jpackage/CricketKit-Scala.app/Contents/app/python-service/cricketkit-service
+          else
+            test -x dist/jpackage/CricketKit-Scala/lib/python-service/cricketkit-service
           fi
 
       - name: Upload platform release assets
