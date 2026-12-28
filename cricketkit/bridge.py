@@ -47,6 +47,9 @@ class Bridge:
                 {"id": match.team_b.team_id, "name": match.team_b.name,
                  "players": [{"id": p.player_id, "name": p.name} for p in match.team_b.players]},
             ]}
+        supported = {"start_innings", "delivery", "undo", "close_innings", "snapshot", "list_matches"}
+        if command not in supported:
+            raise ValueError(f"Unsupported command: {command!r}")
         match_id = str(request.get("match_id", ""))
         scorer = self.scorers.get(match_id)
         if command != "list_matches" and scorer is None:
