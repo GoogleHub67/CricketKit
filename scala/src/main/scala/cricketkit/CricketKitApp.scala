@@ -24,9 +24,20 @@ private final case class Ball(
     fielder: Option[String],
     bowler: String,
     striker: String,
-    nonStriker: String
+    nonStriker: String,
+    runOut: Option[RunOutDetails] = None,
+    obstructionPreventedCatch: Boolean = false,
+    runningRuns: Int = 0
 ) {
-  def total: Int = batterRuns + extras.total
+  private def penaltyRuns: Int = extras.wides + extras.noBalls + extras.penaltyRuns
+  def total: Int = dismissal match {
+    case Some(DismissalType.RunOut) => runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns) + penaltyRuns
+    case Some(DismissalType.ObstructingField) =>
+      if (obstructionPreventedCatch) penaltyRuns else batterRuns + extras.byes + extras.legByes + runningRuns + penaltyRuns
+    case Some(_) => penaltyRuns
+    case None => batterRuns + extras.total + runningRuns
+  }
+  def completedRunningRuns: Int = runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns)
   def legal: Boolean = extras.wides == 0 && extras.noBalls == 0
   def wicket: Boolean = dismissal.nonEmpty
   def label: String = {
@@ -49,10 +60,11 @@ private final case class InningsData(
     balls: Vector[Ball] = Vector.empty,
     dismissed: Set[String] = Set.empty,
     closed: Boolean = false,
-    limitedOvers: Boolean = true
+    limitedOvers: Boolean = true,
+    preDeliveryWickets: Int = 0
 ) {
   def runs: Int = balls.map(_.total).sum
-  def wickets: Int = balls.count(_.wicket)
+  def wickets: Int = balls.count(_.wicket) + preDeliveryWickets
   def legalBalls: Int = balls.count(_.legal)
   def overs: String = s"${legalBalls / 6}.${legalBalls % 6}"
   def runRate: Double = if (legalBalls == 0) 0.0 else runs.toDouble * 6 / legalBalls
@@ -370,18 +382,43 @@ private final class CricketKitApp {
         require(legalByBowler < limit * 6,
           s"Bowler has reached the maximum allocation of $limit overs.")
       }
-      val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker)
+      var runOutDetails: Option[RunOutDetails] = None
+      var obstructionPreventedCatch = false
+      if (dismissalType.contains(DismissalType.RunOut)) {
+        val crossed = JOptionPane.showConfirmDialog(frame, "Had the batters crossed when the wicket was broken?", "Run out", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+        val touched = JOptionPane.showConfirmDialog(frame, "Had the delivered ball contacted a fielder before the wicket was broken?", "Run out", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+        val keeperOnly = extras.noBalls > 0 && wicket.contains(current.striker) &&
+          JOptionPane.showConfirmDialog(frame, "Was the wicket broken by the wicket-keeper alone, without another fielder intervening?", "No-ball exception", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+        val attempting = !keeperOnly || JOptionPane.showConfirmDialog(frame, "Was the striker attempting a run?", "No-ball exception", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+        runOutDetails = Some(RunOutDetails(runs + extras.byes + extras.legByes, crossed, touched, attempting, keeperOnly))
+      }
+      if (dismissalType.contains(DismissalType.ObstructingField)) {
+        obstructionPreventedCatch = JOptionPane.showConfirmDialog(frame, "Did the obstruction prevent the striker being caught?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+      }
+      val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker,
+        runOutDetails, obstructionPreventedCatch)
       var next = current.copy(balls = current.balls :+ ball)
       if (wicket.nonEmpty) next = next.copy(dismissed = next.dismissed + wicket.get)
-      val rotate = (runs + extras.byes + extras.legByes) % 2 == 1
+      val rotate = ball.completedRunningRuns % 2 == 1
       if (rotate) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
+      if (dismissalType.contains(DismissalType.RunOut) && runOutDetails.exists(_.crossedAtDismissal))
+        next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
       if (ball.legal && next.overComplete) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
       if (wicket.nonEmpty) {
+        val dismissedAtStriker = next.striker == wicket.get
+        val dismissedAtNonStriker = next.nonStriker == wicket.get
+        next = next.copy(
+          striker = if (dismissedAtStriker) "" else next.striker,
+          nonStriker = if (dismissedAtNonStriker) "" else next.nonStriker
+        )
         val team = m.team(current.battingTeam)
         val replacement = team.players.map(_.name).filterNot(n => next.dismissed.contains(n) || n == next.striker || n == next.nonStriker)
         if (replacement.nonEmpty) {
           val selected = JOptionPane.showInputDialog(frame, "Select replacement batter", "Wicket", JOptionPane.PLAIN_MESSAGE, null, replacement.toArray, replacement.head)
-          if (selected != null) next = next.copy(striker = selected.toString)
+          if (selected != null) {
+            if (dismissedAtStriker) next = next.copy(striker = selected.toString)
+            else next = next.copy(nonStriker = selected.toString)
+          }
         }
       }
       undoStack = before :: undoStack
