@@ -375,17 +375,24 @@ class CricketKitApp(tk.Tk):
         )
         if not wicket_broken:
             return
-        appealed = messagebox.askyesno("Appeal", "Was an appeal made?", parent=self)
-        if not appealed:
-            messagebox.showinfo("Law 38.3", "No dismissal recorded. The umpire's Dead ball procedure applies where required.", parent=self)
+        broken_in_window = messagebox.askyesno(
+            "Law 38.3", "Was the wicket broken before the bowler's arm reached its highest point?",
+            parent=self,
+        )
+        if not broken_in_window:
             return
         delivered = messagebox.askyesno("Law 38.3", "Was the ball subsequently delivered?", parent=self)
+        appealed = messagebox.askyesno("Appeal", "Was an appeal made?", parent=self)
+        if not appealed:
+            messagebox.showinfo("Law 38.3", "No dismissal recorded. If the ball was delivered, record that delivery normally; if not, the umpire's Dead ball procedure applies.", parent=self)
+            return
         try:
             self.scorer.record_pre_delivery_run_out(PreDeliveryRunOut(
                 non_striker_id=innings.non_striker_id,
                 left_before_arm_high_point=True,
                 wicket_broken_by_bowler=True,
                 ball_delivered=delivered,
+                wicket_broken_before_arm_high_point=True,
                 appealed=True,
             ))
             self.delivery_log.insert("end", f"{innings.overs}  W  non-striker run out (pre-delivery; no ball)")
