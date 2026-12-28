@@ -174,3 +174,91 @@ def chase_progress(
         target, score, legal_balls, balls_remaining, runs_required,
         current_rate, required_rate, status,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class BatterFigures:
+    """One batter's innings contribution."""
+    batter_id: str
+    runs: int
+    balls_faced: int
+    fours: int
+    sixes: int
+    dismissed: bool
+    dismissal_type: DismissalType | None
+
+    @property
+    def strike_rate(self) -> float:
+        return self.runs * 100 / self.balls_faced if self.balls_faced else 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class BowlerFigures:
+    """One bowler's innings figures, using legal-ball and conceded-run rules."""
+    bowler_id: str
+    legal_balls: int
+    runs_conceded: int
+    wickets: int
+
+    @property
+    def overs(self) -> str:
+        return f"{self.legal_balls // 6}.{self.legal_balls % 6}"
+
+    @property
+    def economy(self) -> float:
+        return self.runs_conceded * 6 / self.legal_balls if self.legal_balls else 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class PlayerInningsFigures:
+    """Batting and bowling contributions for the players in an innings."""
+    batting: tuple[BatterFigures, ...]
+    bowling: tuple[BowlerFigures, ...]
+
+
+def player_innings_figures(
+    deliveries: tuple[Delivery, ...] | list[Delivery],
+) -> PlayerInningsFigures:
+    """Calculate batter and bowler figures from a sequence of deliveries.
+
+    Wides do not count as balls faced; no-balls do. Byes and leg-byes are
+    excluded from the bowler's conceded runs. Only bowler-credited dismissals
+    contribute to bowling wickets.
+    """
+    batting: dict[str, list[object]] = {}
+    bowling: dict[str, list[int]] = {}
+
+    for delivery in deliveries:
+        striker = delivery.striker_id
+        if striker is not None:
+            values = batting.setdefault(striker, [0, 0, 0, 0, False, None])
+            values[0] += delivery.batter_runs
+            if not delivery.extras.wides:
+                values[1] += 1
+            if delivery.batter_runs == 4:
+                values[2] += 1
+            elif delivery.batter_runs == 6:
+                values[3] += 1
+            if delivery.dismissal is not None and delivery.dismissal.player_id == striker:
+                values[4] = True
+                values[5] = delivery.dismissal.kind
+
+        bowler = delivery.bowler_id
+        if bowler is not None:
+            values = bowling.setdefault(bowler, [0, 0, 0])
+            if delivery.is_legal:
+                values[0] += 1
+            values[1] += delivery.batter_runs + delivery.extras.wides + delivery.extras.no_balls
+            if delivery.dismissal is not None and delivery.dismissal.counts_as_bowler_wicket:
+                values[2] += 1
+
+    batting_figures = tuple(
+        BatterFigures(player_id, int(values[0]), int(values[1]), int(values[2]),
+                      int(values[3]), bool(values[4]), values[5])
+        for player_id, values in sorted(batting.items())
+    )
+    bowling_figures = tuple(
+        BowlerFigures(player_id, *values)
+        for player_id, values in sorted(bowling.items())
+    )
+    return PlayerInningsFigures(batting_figures, bowling_figures)
