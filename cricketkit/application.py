@@ -86,6 +86,8 @@ class CricketScorer:
         self.session = MatchSession(match)
         self._undo_stack = []
         self.store.save_match(self.session.match)
+        from cricketkit.bridge import persist_scorer_snapshot
+        persist_scorer_snapshot(self)
 
     @property
     def current_innings(self):
@@ -192,3 +194,5 @@ class CricketScorer:
             self.match.match_id, self.session.batting_team_ids[-1],
             len(self.session.innings), innings, closed=closed,
         )
+        from cricketkit.bridge import persist_scorer_snapshot
+        persist_scorer_snapshot(self)
