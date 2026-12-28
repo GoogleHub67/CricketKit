@@ -100,7 +100,7 @@ final case class Delivery(
   require(runOut.forall(details =>
     extras.noBalls == 0 || !details.wicketkeeperOnly || details.strikerAttemptingRun
   ), "The striker is not out Run out on this No-ball wicketkeeper-only exception")
-  require(runOut.forall(_.completedRuns == batterRuns + extras.byes + extras.legByes),
+  require(runOut.forall(_.completedRuns == batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)),
     "Completed runs must equal batter runs plus completed byes/leg-byes")
   require(!battersCrossed || dismissal.exists(_.kind == DismissalType.RunOut),
     "Batters can only be marked as crossed on a run-out")
@@ -112,7 +112,7 @@ final case class Delivery(
       runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes) + penaltyRuns
     case Some(DismissalType.ObstructingField) =>
       if obstructionPreventedCatch then penaltyRuns
-      else batterRuns + extras.byes + extras.legByes + penaltyRuns
+      else batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0) + penaltyRuns
     case Some(_) => penaltyRuns
     case None => batterRuns + extras.total + runningRuns.getOrElse(0)
   def completedRunningRuns: Int =
