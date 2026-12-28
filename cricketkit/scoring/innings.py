@@ -74,6 +74,11 @@ class Innings:
         )
 
     @property
+    def max_bowler_overs(self) -> int | None:
+        """Maximum overs per bowler for limited-overs innings (one-fifth rule)."""
+        return None if self.max_overs is None else max(1, (self.max_overs + 4) // 5)
+
+    @property
     def batting_scorecard(self) -> tuple[BattingCard, ...]:
         return build_scorecard(self.deliveries)[0]
 
@@ -144,7 +149,21 @@ class Innings:
             raise ValueError("Dismissed player must be one of the active batters.")
 
         over = self.current_over
+        if delivery.bowler_id is not None:
+            limit = self.max_bowler_overs
+            bowled = sum(
+                ball.is_legal for ball in self._deliveries
+                if ball.bowler_id == delivery.bowler_id
+            )
+            if limit is not None and delivery.is_legal and bowled >= limit * 6:
+                raise ValueError(
+                    f"Bowler has reached the maximum allocation of {limit} overs."
+                )
         if over is None:
+            if self._overs and delivery.bowler_id is not None:
+                previous_bowler = self._overs[-1].bowler_id
+                if previous_bowler == delivery.bowler_id:
+                    raise ValueError("A bowler cannot bowl consecutive overs.")
             over = Over(number=len(self._overs) + 1, bowler_id=delivery.bowler_id)
             self._overs.append(over)
         over.add_delivery(delivery)
