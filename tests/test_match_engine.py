@@ -124,3 +124,15 @@ def test_first_innings_must_follow_toss_decision():
     with pytest.raises(ValueError, match="toss decision"):
         session.start_innings("a", striker_id="a1", non_striker_id="a2")
     session.start_innings("b", striker_id="b1", non_striker_id="b2")
+
+
+def test_test_match_has_no_bowler_over_cap_even_with_an_innings_limit():
+    session = MatchSession(_match(MatchFormat.TEST))
+    innings = session.start_innings(
+        "a", striker_id="p1", non_striker_id="p2", max_overs=10
+    )
+    for over in range(3):
+        bowler = f"bowler-{over % 2}"
+        for _ in range(6):
+            session.record_delivery(Delivery(bowler_id=bowler))
+    assert innings.legal_balls == 18
