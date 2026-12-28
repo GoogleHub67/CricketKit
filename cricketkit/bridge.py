@@ -115,6 +115,14 @@ def _match_to_dict(match: Match) -> dict[str, Any]:
         }
     return {
         "match_id": match.match_id,
+        "status": match.status.value,
+        "result": None if match.result is None else {
+            "result_type": match.result.result_type.value,
+            "winner_team_id": match.result.winner_team_id,
+            "margin_runs": match.result.margin_runs,
+            "margin_wickets": match.result.margin_wickets,
+            "description": match.result.description,
+        },
         "team_a": team_data(match.team_a), "team_b": team_data(match.team_b),
         "format": match.format.value, "venue": match.venue,
         "scheduled_date": match.scheduled_date,
@@ -142,6 +150,14 @@ def _match_from_dict(value: dict[str, Any]) -> Match:
     a, b = team_from(value["team_a"]), team_from(value["team_b"])
     toss_data = value.get("toss")
     venue_data = value.get("venue_details")
+    result_data = value.get("result")
+    result = None if result_data is None else MatchResult(
+        MatchResultType(result_data["result_type"]),
+        winner_team_id=result_data.get("winner_team_id"),
+        margin_runs=int(result_data.get("margin_runs", 0)),
+        margin_wickets=int(result_data.get("margin_wickets", 0)),
+        description=result_data.get("description"),
+    )
     return Match(
         match_id=value["match_id"], team_a=a, team_b=b,
         format=MatchFormat(value["format"]), venue=value.get("venue", ""),
@@ -149,7 +165,8 @@ def _match_from_dict(value: dict[str, Any]) -> Match:
         toss=None if toss_data is None else Toss(
             toss_data["winner_team_id"], TossDecision(toss_data["decision"])
         ),
-        status=MatchStatus.IN_PROGRESS,
+        status=MatchStatus(value.get("status", "in_progress")),
+        result=result,
         venue_details=None if venue_data is None else Venue(**venue_data),
         lineups=tuple(PlayingXI(
             item["team_id"], tuple(item["player_ids"]),
@@ -210,6 +227,8 @@ class Bridge:
             return self._restore_from_relational(match_id)
         payload = json.loads(row["snapshot_json"])
         match = _match_from_dict(payload["match"])
+        if match.status in {MatchStatus.COMPLETED, MatchStatus.ABANDONED}:
+            raise ValueError("Completed matches are read-only and cannot be resumed.")
         session = MatchSession(match)
         session.innings = []
         session.batting_team_ids = []
@@ -369,7 +388,7 @@ class Bridge:
             raise ValueError(f"Unsupported command: {command!r}")
         match_id = str(request.get("match_id", ""))
         scorer = self.scorers.get(match_id)
-        if scorer is None and command in {"open_match", "snapshot", "start_innings", "delivery", "undo", "close_innings", "replace_batter", "pre_delivery_run_out"}:
+        if scorer is None and command in {"open_match", "snapshot", "start_innings", "delivery", "undo", "close_innings", "complete_match", "replace_batter", "pre_delivery_run_out"}:
             scorer = self._restore(match_id)
         if scorer is None:
             raise ValueError("Unknown or inactive match. Open a saved match first.")
