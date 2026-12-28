@@ -491,7 +491,7 @@ class Bridge:
 def main() -> int:
     database = os.environ.get(
         "CRICKETKIT_DATABASE",
-        str(Path.home() / ".cricketkit" / "cricketkit.sqlite3"),
+        str(Path.home() / ".cricketkit" / "cricketkit.db"),
     )
     bridge = Bridge(database)
     for raw in sys.stdin:
