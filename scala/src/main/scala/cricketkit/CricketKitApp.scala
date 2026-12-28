@@ -343,37 +343,68 @@ private[cricketkit] final class CricketKitApp {
   private def wicketDialog(): Unit = {
     activeSnapshot.flatMap(latestInnings).foreach { innings =>
       val snapshot = activeSnapshot.get
-      val types = Array("Bowled", "Caught", "LBW", "Run out", "Stumped", "Hit wicket", "Obstructing the field")
-      val codes = Array("bowled", "caught", "lbw", "run_out", "stumped", "hit_wicket", "obstructing_field")
+      val types = Array("Bowled", "Caught", "LBW", "Run out", "Stumped", "Hit wicket", "Hit the ball twice", "Obstructing the field")
+      val codes = Array("bowled", "caught", "lbw", "run_out", "stumped", "hit_wicket", "hit_ball_twice", "obstructing_field")
       val selectedType = new JComboBox[String](types)
       val strikerId = value(innings, "striker_id").strOpt.getOrElse("")
       val nonStrikerId = value(innings, "non_striker_id").strOpt.getOrElse("")
       val batterIds = Seq(strikerId, nonStrikerId).filter(_.nonEmpty)
+      if batterIds.isEmpty then { showError("There is no active batter to dismiss."); return }
       val batter = new JComboBox[String](batterIds.map(id => s"${playerName(snapshot, id)}|$id").toArray)
       val opponent = array(snapshot, "teams").find(t => string(t, "team_id") != string(innings, "batting_team_id")).get
       val fielder = new JComboBox[String](array(opponent, "players").map(p => s"${string(p, "name")}|${string(p, "player_id")}").toArray)
-      val panel = new JPanel(new GridLayout(3, 2, 8, 8))
+      val deliveryType = new JComboBox[String](Array("Normal", "Wide", "No-ball"))
+      val panel = new JPanel(new GridLayout(4, 2, 8, 8))
       panel.add(new JLabel("Dismissal")); panel.add(selectedType)
       panel.add(new JLabel("Dismissed batter")); panel.add(batter)
       panel.add(new JLabel("Fielder (if applicable)")); panel.add(fielder)
+      panel.add(new JLabel("Delivery type")); panel.add(deliveryType)
       if JOptionPane.showConfirmDialog(frame, panel, "Record wicket", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION then {
         try {
           val index = selectedType.getSelectedIndex
+          val kind = codes(index)
           val dismissed = batter.getSelectedItem.toString.split("\\|", 2)(1)
           val fielderId = fielder.getSelectedItem.toString.split("\\|", 2)(1)
+          val extras = deliveryType.getSelectedItem.toString match {
+            case "Wide" => ujson.Obj("wides" -> 1)
+            case "No-ball" => ujson.Obj("no_balls" -> 1)
+            case _ => ujson.Obj()
+          }
           val request = ujson.Obj(
             "command" -> "delivery", "match_id" -> string(snapshot, "match_id"),
             "bowler_id" -> selectedBowlerId.getOrElse(""),
-            "dismissal_type" -> codes(index), "dismissed_player_id" -> dismissed
+            "dismissal_type" -> kind, "dismissed_player_id" -> dismissed,
+            "wides" -> extras.obj.get("wides").map(_.num.toInt).getOrElse(0),
+            "no_balls" -> extras.obj.get("no_balls").map(_.num.toInt).getOrElse(0)
           )
-          if Set("caught", "stumped", "run_out").contains(codes(index)) then request("fielder_id") = ujson.Str(fielderId)
-          if codes(index) == "run_out" then {
+          if Set("caught", "stumped", "run_out").contains(kind) then request("fielder_id") = ujson.Str(fielderId)
+          if kind == "run_out" then {
+            val completed = JOptionPane.showInputDialog(frame, "Completed runs before the wicket was broken:", "Run out", JOptionPane.QUESTION_MESSAGE)
+            if completed == null then return
+            val runs = completed.trim.toInt
+            require(runs >= 0, "Completed runs cannot be negative.")
             val crossed = JOptionPane.showConfirmDialog(frame, "Had the batters crossed when the wicket was broken?", "Run out", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            val touched = JOptionPane.showConfirmDialog(frame, "Had the delivered ball contacted a fielder before the wicket was broken?", "Run out", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            val keeperOnly = deliveryType.getSelectedItem.toString == "No-ball" &&
+              JOptionPane.showConfirmDialog(frame, "Was the wicket broken by the wicket-keeper alone?", "No-ball exception", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            val attempting = !keeperOnly || JOptionPane.showConfirmDialog(frame, "Was the striker attempting a run?", "No-ball exception", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            if deliveryType.getSelectedItem.toString == "Wide" then request("running_runs") = ujson.Num(runs)
+            else request("batter_runs") = ujson.Num(runs)
             request("run_out") = ujson.Obj(
-              "completed_runs" -> 0, "crossed_at_dismissal" -> crossed,
-              "ball_touched_fielder" -> true, "striker_attempting_run" -> true,
-              "wicketkeeper_only" -> false
+              "completed_runs" -> runs, "crossed_at_dismissal" -> crossed,
+              "ball_touched_fielder" -> touched, "striker_attempting_run" -> attempting,
+              "wicketkeeper_only" -> keeperOnly
             )
+          }
+          if kind == "obstructing_field" then {
+            val crossed = JOptionPane.showConfirmDialog(frame, "Had the batters crossed at the instant of obstruction?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            val prevented = JOptionPane.showConfirmDialog(frame, "Did the obstruction prevent a catch?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            request("batters_crossed") = ujson.Bool(crossed)
+            request("obstruction_prevented_catch") = ujson.Bool(prevented)
+            if prevented then {
+              val strikerEnd = JOptionPane.showConfirmDialog(frame, "Did the fielding captain choose the striker's end for the not-out batter?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+              request("obstruction_not_out_end") = ujson.Str(if strikerEnd then "striker" else "non_striker")
+            }
           }
           call(request).foreach { updated =>
             activeSnapshot = Some(updated)
