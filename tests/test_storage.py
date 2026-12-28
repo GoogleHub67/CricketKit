@@ -59,7 +59,7 @@ def test_store_persists_ordered_innings_deliveries(tmp_path):
     store = SQLiteStore(tmp_path / "cricketkit.db")
     store.initialize()
     store.save_match(_match())
-    innings = Innings(striker_id="a1", non_striker_id="a2")
+    innings = Innings(max_overs=20, striker_id="a1", non_striker_id="a2")
     innings.add_delivery(Delivery(
         batter_runs=4, striker_id="a1", non_striker_id="a2", bowler_id="b1"
     ))
@@ -75,6 +75,9 @@ def test_store_persists_ordered_innings_deliveries(tmp_path):
     assert [row["sequence_number"] for row in record["deliveries"]] == [1, 2, 3]
     assert record["deliveries"][1]["wides"] == 1
     assert record["deliveries"][2]["wicket"] == 1
+    assert record["max_overs"] == 20
+    assert record["striker_id"] == "a1"
+    assert record["non_striker_id"] == "a2"
 
 
 def test_schema_enforces_foreign_keys_and_check_constraints(tmp_path):
@@ -208,3 +211,20 @@ def test_concurrent_innings_snapshots_do_not_duplicate_deliveries(tmp_path):
     assert record["total_runs"] == 4
     assert len(record["deliveries"]) == 1
     assert record["deliveries"][0]["sequence_number"] == 1
+
+
+
+def test_recent_match_totals_are_not_duplicated_by_team_join(tmp_path):
+    store = SQLiteStore(tmp_path / "history.db")
+    store.initialize()
+    store.save_match(_match())
+    first = Innings(striker_id="a1", non_striker_id="a2")
+    first.add_delivery(Delivery(batter_runs=4, striker_id="a1", non_striker_id="a2", bowler_id="b1"))
+    second = Innings(striker_id="b1", non_striker_id="b2")
+    second.add_delivery(Delivery(batter_runs=2, striker_id="b1", non_striker_id="b2", bowler_id="a1"))
+    store.save_innings("m1", "a", 1, first)
+    store.save_innings("m1", "b", 2, second)
+    row = store.list_recent_matches()[0]
+    assert row["teams"] == "Alpha vs Beta"
+    assert row["innings_count"] == 2
+    assert row["runs"] == 6
