@@ -4,17 +4,25 @@ package cricketkit
 
 import java.io.{BufferedReader, BufferedWriter, InputStreamReader, OutputStreamWriter}
 import java.nio.charset.StandardCharsets
-import java.nio.file.Path
+import java.nio.file.{Path, Paths}
 import java.util.concurrent.TimeUnit
 
-/** Local, offline JSON-lines client for the authoritative Python scoring service. */
+/** Local JSON-lines client for CricketKit's authoritative Python application service. */
 private[cricketkit] final class PythonBridge(
     database: Path,
-    pythonCommand: String = "python"
+    pythonCommand: Seq[String] = Seq("python")
 ) extends AutoCloseable {
+  private val currentDirectory = Paths.get(System.getProperty("user.dir")).toAbsolutePath.normalize()
+  private val repositoryRoot =
+    if currentDirectory.getFileName != null &&
+        currentDirectory.getFileName.toString.equalsIgnoreCase("scala")
+    then currentDirectory.getParent
+    else currentDirectory
+
   private val builder = new ProcessBuilder(
-    pythonCommand, "-m", "cricketkit.bridge"
+    (pythonCommand ++ Seq("-m", "cricketkit.bridge"))*
   )
+  builder.directory(repositoryRoot.toFile)
   builder.environment().put("CRICKETKIT_DATABASE", database.toAbsolutePath.toString)
   builder.redirectError(ProcessBuilder.Redirect.INHERIT)
   private val process = builder.start()
