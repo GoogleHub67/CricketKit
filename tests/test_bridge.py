@@ -124,6 +124,12 @@ def test_bridge_adopts_python_scorer_match_from_shared_sqlite(tmp_path):
     python_scorer = CricketScorer(match, database)
     python_scorer.start_innings("team-a", "a-1", "a-2", max_overs=20)
     python_scorer.record_delivery(batter_runs=3, bowler_id="b-1")
+    connection = python_scorer.store.connect()
+    try:
+        with connection:
+            connection.execute("DELETE FROM match_session_snapshots WHERE match_id=?", (match.match_id,))
+    finally:
+        connection.close()
 
     scala_bridge = Bridge(database)
     restored = scala_bridge.dispatch({"command": "open_match", "match_id": match.match_id})
@@ -131,3 +137,24 @@ def test_bridge_adopts_python_scorer_match_from_shared_sqlite(tmp_path):
     assert restored["innings"][0]["legal_balls"] == 1
     assert restored["innings"][0]["striker_id"] == "a-2"
     assert restored["innings"][0]["non_striker_id"] == "a-1"
+
+
+
+def test_python_application_service_persists_restartable_session_snapshot(tmp_path):
+    from cricketkit.application import CricketScorer, MatchSetup, create_match
+    from cricketkit.matches import MatchFormat, TossDecision
+
+    database = tmp_path / "python-service.sqlite3"
+    match = create_match(MatchSetup(
+        "Falcons", "Tigers",
+        tuple(f"A{i}" for i in range(1, 12)),
+        tuple(f"B{i}" for i in range(1, 12)),
+        MatchFormat.T20, "team-a", TossDecision.BAT,
+    ))
+    scorer = CricketScorer(match, database)
+    scorer.start_innings("team-a", "a-1", "a-2", max_overs=12)
+    scorer.record_delivery(batter_runs=6, bowler_id="b-1")
+
+    reopened = Bridge(database).dispatch({"command": "open_match", "match_id": match.match_id})
+    assert reopened["innings"][0]["runs"] == 6
+    assert reopened["innings"][0]["legal_balls"] == 1
