@@ -280,6 +280,8 @@ class CricketKitApp(tk.Tk):
             extras = {"None": {}, "Wide": {"wides": 1}, "No-ball": {"no_balls": 1}, "Bye": {"byes": 1}, "Leg-bye": {"leg_byes": 1}}[self.extra_var.get()]
             run_out = None
             obstruction_prevented_catch = False
+            obstruction_not_out_end = None
+            batters_crossed = False
             running_runs = None
             batter_runs = int(self.runs_var.get())
             if kind is DismissalType.RUN_OUT:
@@ -316,11 +318,21 @@ class CricketKitApp(tk.Tk):
                     wicketkeeper_only=keeper_only,
                 )
             if kind is DismissalType.OBSTRUCTING_FIELD:
+                batters_crossed = messagebox.askyesno(
+                    "Obstructing the field", "Had the batters crossed at the instant of the obstruction?",
+                    parent=self,
+                )
                 obstruction_prevented_catch = messagebox.askyesno(
                     "Obstructing the field",
                     "Did the obstruction or distraction prevent the striker being caught?",
                     parent=self,
                 )
+                if obstruction_prevented_catch:
+                    obstruction_not_out_end = "striker" if messagebox.askyesno(
+                        "Obstructing the field",
+                        "Did the fielding captain choose the striker's end for the not-out batter?",
+                        parent=self,
+                    ) else "non_striker"
             if self.extra_var.get() == "Wide":
                 running_runs = simpledialog.askinteger(
                     "Running extras", "Completed runs by running, excluding the Wide/No-ball penalty:",
@@ -332,6 +344,7 @@ class CricketKitApp(tk.Tk):
                 batter_runs=batter_runs, bowler_id=self._player_id(self.bowler_var.get()),
                 dismissal_type=kind, dismissed_player_id=dismissed, fielder_id=fielder,
                 run_out=run_out, obstruction_prevented_catch=obstruction_prevented_catch,
+                obstruction_not_out_end=obstruction_not_out_end, batters_crossed=batters_crossed,
                 running_runs=running_runs, **extras,
             )
             self.delivery_log.insert("end", f"{innings.overs}  +{self.runs_var.get()}  {self.extra_var.get()}  {kind.value if kind else ''}")
