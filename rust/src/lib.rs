@@ -124,7 +124,7 @@ pub struct InningsTotals {
 impl InningsTotals {
     pub fn record(self, delivery: Delivery) -> Result<Self, &'static str> {
         delivery.validate()?;
-        let wickets = self.wickets + u8::from(delivery.wicket || delivery.dismissal.is_some());
+        let wickets = self.wickets + (if delivery.wicket || delivery.dismissal.is_some() { 1 } else { 0 });
         if wickets > 10 {
             return Err("an innings cannot exceed ten wickets");
         }
@@ -269,7 +269,7 @@ mod tests {
             };
             delivery.validate().unwrap();
             assert_eq!(delivery.total_runs(), fields[8].parse::<u32>().unwrap(), "{}", fields[0]);
-            assert_eq!(u32::from(delivery.is_legal()), fields[9].parse::<u32>().unwrap(), "{}", fields[0]);
+            assert_eq!((if delivery.is_legal() { 1 } else { 0 }), fields[9].parse::<u32>().unwrap(), "{}", fields[0]);
             assert_eq!(u8::from(delivery.wicket || delivery.dismissal.is_some()), fields[10].parse::<u8>().unwrap(), "{}", fields[0]);
         }
     }
