@@ -158,3 +158,23 @@ def test_player_figures_without_player_ids_are_empty() -> None:
     assert result.batting == ()
     assert result.bowling == ()
 
+
+def test_bowling_spells_split_when_bowler_changes_and_returns() -> None:
+    from cricketkit.analytics import bowling_spells
+    items = [Delivery(batter_runs=1, bowler_id="x"), Delivery(batter_runs=2, bowler_id="x"), Delivery(batter_runs=4, bowler_id="y"), Delivery(extras=Extras(wides=1), bowler_id="y"), Delivery(batter_runs=0, bowler_id="x")]
+    spells = bowling_spells(items)
+    assert [(s.bowler_id, s.spell_number, s.legal_balls, s.runs_conceded) for s in spells] == [("x", 1, 2, 3), ("y", 1, 1, 5), ("x", 2, 1, 0)]
+
+def test_innings_comparison_reports_totals_and_rates() -> None:
+    from cricketkit.analytics import compare_innings
+    result = compare_innings([Delivery(batter_runs=4), Delivery(batter_runs=2)], [Delivery(batter_runs=1), Delivery(batter_runs=1)])
+    assert (result.first_runs, result.second_runs, result.run_difference, result.leader) == (6, 2, 4, "first")
+    assert result.run_rate_difference == 12.0
+
+def test_player_of_match_candidates_use_transparent_points() -> None:
+    from cricketkit.analytics import player_of_match_candidates
+    items = [Delivery(batter_runs=30, striker_id="allrounder", bowler_id="bowler"), Delivery(striker_id="other", bowler_id="bowler", dismissal=Dismissal(DismissalType.CAUGHT, "other", "fielder"))]
+    candidates = player_of_match_candidates((items,))
+    assert candidates[0].player_id == "allrounder" and candidates[0].points == 30
+    assert next(x for x in candidates if x.player_id == "bowler").points == 20
+    assert next(x for x in candidates if x.player_id == "fielder").points == 10
