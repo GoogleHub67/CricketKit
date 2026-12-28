@@ -15,6 +15,7 @@ class Innings:
     max_wickets: int = 10
     striker_id: str | None = None
     non_striker_id: str | None = None
+    enforce_bowler_limit: bool = True
     _deliveries: list[Delivery] = field(default_factory=list, init=False, repr=False)
     _overs: list[Over] = field(default_factory=list, init=False, repr=False)
     _retired_hurt: set[str] = field(default_factory=set, init=False, repr=False)
@@ -76,7 +77,11 @@ class Innings:
     @property
     def max_bowler_overs(self) -> int | None:
         """Maximum overs per bowler for limited-overs innings (one-fifth rule)."""
-        return None if self.max_overs is None else max(1, (self.max_overs + 4) // 5)
+        return (
+            None
+            if not self.enforce_bowler_limit or self.max_overs is None
+            else max(1, (self.max_overs + 4) // 5)
+        )
 
     @property
     def batting_scorecard(self) -> tuple[BattingCard, ...]:
