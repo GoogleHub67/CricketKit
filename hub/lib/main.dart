@@ -96,7 +96,7 @@ class CricketApi {
     if (key.trim().isEmpty) throw Exception('Add your CricketData API key in Settings first.');
     final uri = Uri.parse('$_base/$endpoint').replace(queryParameters: {'apikey': key.trim(), 'offset': '0'});
     final response = await http.get(uri).timeout(const Duration(seconds: 18));
-    if (response.statusCode != 200) throw Exception('CricketData returned HTTP \${response.statusCode}.');
+    if (response.statusCode != 200) throw Exception('CricketData returned HTTP ${response.statusCode}.');
     final decoded = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
     if (decoded['status'] == 'failure') throw Exception(decoded['reason'] ?? decoded['message'] ?? 'CricketData request failed.');
     return decoded;
@@ -132,7 +132,7 @@ class CricketMatch {
       venue: json['venue']?.toString(), matchType: json['matchType']?.toString(), date: json['date']?.toString(),
       scores: rows.map((row) {
         final item = Map<String, dynamic>.from(row as Map);
-        return '\${item['inning'] ?? item['team'] ?? 'Innings'}: \${item['r'] ?? item['runs'] ?? 0}/\${item['w'] ?? item['wickets'] ?? 0} (\${item['o'] ?? item['overs'] ?? 0})';
+        return '${item['inning'] ?? item['team'] ?? 'Innings'}: ${item['r'] ?? item['runs'] ?? 0}/${item['w'] ?? item['wickets'] ?? 0} (${item['o'] ?? item['overs'] ?? 0})';
       }).toList(),
     );
   }
