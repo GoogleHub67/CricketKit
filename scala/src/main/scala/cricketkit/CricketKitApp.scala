@@ -632,11 +632,11 @@ private final class CricketKitApp {
     activeMatch.foreach { m =>
       m.innings.zipWithIndex.foreach { case (inn, idx) =>
         scorecardModel.addElement(s"INNINGS ${idx + 1}: ${m.team(inn.battingTeam).name}  ${inn.runs}/${inn.wickets} (${inn.overs} ov)")
-        val batters = (inn.balls.flatMap(b => Vector(b.striker, b.nonStriker)) ++ Vector(inn.striker, inn.nonStriker)).distinct
+        val batters = (inn.balls.flatMap(b => Vector(b.striker, b.nonStriker)) ++ Vector(inn.striker, inn.nonStriker) ++ inn.dismissed.toVector).filter(_.nonEmpty).distinct
         batters.foreach { name =>
           val faced = inn.balls.filter(b => b.striker == name && b.legal)
           val scored = inn.balls.filter(_.striker == name).map(_.creditedBatterRuns).sum
-          val out = inn.balls.exists(b => b.dismissedPlayer.contains(name))
+          val out = inn.dismissed.contains(name)
           scorecardModel.addElement(f"  BAT  $name%-22s  $scored%3d  balls ${faced.size}%3d  SR ${(if (faced.isEmpty) 0.0 else scored * 100.0 / faced.size)}%.1f  ${if (out) "out" else "not out"}")
         }
         var standRuns = 0
