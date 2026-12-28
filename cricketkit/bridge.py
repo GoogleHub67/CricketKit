@@ -12,7 +12,7 @@ from cricketkit.application import CricketScorer, MatchSetup, create_match
 from cricketkit.analytics import innings_analytics, player_of_match_candidates
 from cricketkit.match_engine import MatchSession
 from cricketkit.matches import (
-    Match, MatchFormat, MatchResult, MatchResultType, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
+    Match, MatchFormat, MatchOfficials, MatchResult, MatchResultType, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
 )
 from cricketkit.players import Player
 from cricketkit.scoring import (
@@ -126,6 +126,13 @@ def _match_to_dict(match: Match) -> dict[str, Any]:
         "team_a": team_data(match.team_a), "team_b": team_data(match.team_b),
         "format": match.format.value, "venue": match.venue,
         "scheduled_date": match.scheduled_date,
+        "officials": None if match.officials is None else {
+            "on_field_umpire_1": match.officials.on_field_umpire_1,
+            "on_field_umpire_2": match.officials.on_field_umpire_2,
+            "third_umpire": match.officials.third_umpire,
+            "reserve_umpire": match.officials.reserve_umpire,
+            "match_referee": match.officials.match_referee,
+        },
         "toss": None if match.toss is None else {
             "winner_team_id": match.toss.winner_team_id, "decision": match.toss.decision.value,
         },
@@ -150,6 +157,7 @@ def _match_from_dict(value: dict[str, Any]) -> Match:
     a, b = team_from(value["team_a"]), team_from(value["team_b"])
     toss_data = value.get("toss")
     venue_data = value.get("venue_details")
+    officials_data = value.get("officials")
     result_data = value.get("result")
     result = None if result_data is None else MatchResult(
         MatchResultType(result_data["result_type"]),
@@ -167,6 +175,7 @@ def _match_from_dict(value: dict[str, Any]) -> Match:
         ),
         status=MatchStatus(value.get("status", "in_progress")),
         result=result,
+        officials=None if officials_data is None else MatchOfficials(**officials_data),
         venue_details=None if venue_data is None else Venue(**venue_data),
         lineups=tuple(PlayingXI(
             item["team_id"], tuple(item["player_ids"]),
