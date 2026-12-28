@@ -147,7 +147,7 @@ def test_store_adopts_existing_unversioned_database(tmp_path):
     store.initialize()
     connection = store.connect()
     try:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
         assert connection.execute(
             "SELECT COUNT(*) FROM schema_migrations WHERE version=1"
         ).fetchone()[0] == 1
