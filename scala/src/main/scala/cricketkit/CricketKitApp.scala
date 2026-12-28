@@ -680,6 +680,7 @@ private[cricketkit] final class CricketKitApp {
   private def renderAnalytics(snapshot: ujson.Value): Unit = {
     val fieldRows = scala.collection.mutable.ArrayBuffer("PLAYER                  C   ST  RO  TOTAL")
     val fallRows = scala.collection.mutable.ArrayBuffer.empty[String]
+    val spellRows = scala.collection.mutable.ArrayBuffer("BOWLER                  SPELL  OVERS  RUNS  WKTS  ECON")
     array(snapshot, "innings").foreach { innings =>
       val team = teamById(snapshot, string(innings, "batting_team_id"))
       fallRows += s"INNINGS ${int(innings, "number")}: ${string(team, "name")}"
@@ -693,18 +694,16 @@ private[cricketkit] final class CricketKitApp {
       array(analytics, "partnerships").foreach { row =>
         fallRows += s"  Partnership ${int(row, "wicket")}: ${int(row, "runs")} runs"
       }
-    }
-    fieldingText.setText(fieldRows.mkString("\n"))
-    fallText.setText(fallRows.mkString("\n"))
-    val spellRows = scala.collection.mutable.ArrayBuffer("BOWLER                  SPELL  OVERS  RUNS  WKTS  ECON")
-    array(snapshot, "innings").foreach { innings =>
-      array(value(innings, "analytics"), "bowling_spells").foreach { row =>
+      array(analytics, "bowling_spells").foreach { row =>
         val legal = int(row, "legal_balls")
         val economy = value(row, "economy").numOpt.getOrElse(0.0)
         spellRows += f"${playerName(snapshot, string(row, "bowler_id"))}%-22s ${int(row, "spell_number")}%5d ${legal / 6}.${legal % 6}  ${int(row, "runs")}%4d ${int(row, "wickets")}%4d $economy%5.2f"
       }
     }
+    fieldingText.setText(fieldRows.mkString("\n"))
+    fallText.setText(fallRows.mkString("\n"))
     spellText.setText(spellRows.mkString("\n"))
+
     val matchAnalytics = value(snapshot, "match_analytics")
     val comparison = value(matchAnalytics, "innings_comparison")
     comparisonText.setText(
@@ -712,18 +711,19 @@ private[cricketkit] final class CricketKitApp {
       else s"First innings: ${int(comparison, "first_runs")}/${int(comparison, "first_wickets")}\n" +
         s"Second innings: ${int(comparison, "second_runs")}/${int(comparison, "second_wickets")}\n" +
         s"Run difference: ${int(comparison, "run_difference")}\n" +
-        s"Run-rate difference: ${value(comparison, "run_rate_difference").numOpt.getOrElse(0.0)}\\n" +
+        s"Run-rate difference: ${value(comparison, "run_rate_difference").numOpt.getOrElse(0.0)}\n" +
         s"Leader: ${string(comparison, "leader")}"
     )
     val chase = value(matchAnalytics, "chase_progress")
     chaseText.setText(
       if chase == ujson.Null then "Chase progress is available during a limited-overs second innings."
-      else s"Target: ${int(chase, "target")}\\nScore: ${int(chase, "score")}\\n" +
-        s"Runs required: ${int(chase, "runs_required")}\\nBalls remaining: ${int(chase, "balls_remaining")}\\n" +
-        s"Current run rate: ${value(chase, "current_run_rate").numOpt.getOrElse(0.0)}\\n" +
-        s"Required run rate: ${value(chase, "required_run_rate").numOpt.map(_.toString).getOrElse("—")}\\n" +
+      else s"Target: ${int(chase, "target")}\nScore: ${int(chase, "score")}\n" +
+        s"Runs required: ${int(chase, "runs_required")}\nBalls remaining: ${int(chase, "balls_remaining")}\n" +
+        s"Current run rate: ${value(chase, "current_run_rate").numOpt.getOrElse(0.0)}\n" +
+        s"Required run rate: ${value(chase, "required_run_rate").numOpt.map(_.toString).getOrElse("—")}\n" +
         s"Status: ${string(chase, "status")}"
     )
+
     val awardRows = scala.collection.mutable.ArrayBuffer("PLAYER                  RUNS  WKTS  FIELD  POINTS")
     array(snapshot, "player_of_match").foreach { row =>
       awardRows += f"${playerName(snapshot, string(row, "player_id"))}%-22s ${int(row, "batting_runs")}%4d ${int(row, "wickets")}%5d ${int(row, "fielding_dismissals")}%6d ${int(row, "points")}%7d"
