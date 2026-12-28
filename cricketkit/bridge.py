@@ -12,7 +12,7 @@ from cricketkit.application import CricketScorer, MatchSetup, create_match
 from cricketkit.analytics import innings_analytics, player_of_match_candidates
 from cricketkit.match_engine import MatchSession
 from cricketkit.matches import (
-    Match, MatchFormat, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
+    Match, MatchFormat, MatchResult, MatchResultType, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
 )
 from cricketkit.players import Player
 from cricketkit.scoring import (
@@ -364,7 +364,7 @@ class Bridge:
         if command == "list_matches":
             return {"matches": self.store.list_recent_matches()}
         supported = {"open_match", "snapshot", "start_innings", "delivery", "undo",
-                     "close_innings", "replace_batter", "pre_delivery_run_out"}
+                     "close_innings", "complete_match", "replace_batter", "pre_delivery_run_out"}
         if command not in supported:
             raise ValueError(f"Unsupported command: {command!r}")
         match_id = str(request.get("match_id", ""))
@@ -416,6 +416,19 @@ class Bridge:
             return self.snapshot(scorer)
         if command == "close_innings":
             scorer.close_innings()
+            self._save(scorer)
+            return self.snapshot(scorer)
+        if command == "complete_match":
+            result_type = MatchResultType(str(request["result_type"]))
+            result = MatchResult(
+                result_type,
+                winner_team_id=request.get("winner_team_id"),
+                margin_runs=int(request.get("margin_runs", 0)),
+                margin_wickets=int(request.get("margin_wickets", 0)),
+                description=request.get("description"),
+            )
+            completed = scorer.session.complete_match(result)
+            scorer.match = completed
             self._save(scorer)
             return self.snapshot(scorer)
         raise ValueError(f"Unsupported command: {command!r}")
@@ -478,6 +491,13 @@ class Bridge:
             "format": match.format.value,
             "venue": match.venue,
             "status": match.status.value,
+            "result": None if match.result is None else {
+                "type": match.result.result_type.value,
+                "winner_team_id": match.result.winner_team_id,
+                "margin_runs": match.result.margin_runs,
+                "margin_wickets": match.result.margin_wickets,
+                "description": match.result.description,
+            },
             "toss": None if match.toss is None else {
                 "winner_team_id": match.toss.winner_team_id,
                 "decision": match.toss.decision.value,
