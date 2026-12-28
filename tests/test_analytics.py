@@ -116,3 +116,45 @@ def test_chase_progress_rejects_invalid_values() -> None:
         chase_progress(target=0, score=20, legal_balls=5, overs_limit=10)
     with pytest.raises(ValueError):
         chase_progress(target=50, score=-1, legal_balls=5, overs_limit=10)
+
+def test_player_innings_figures_calculate_batting_and_bowling_totals() -> None:
+    from cricketkit.analytics import player_innings_figures
+
+    deliveries = [
+        Delivery(batter_runs=4, striker_id="bat-a", bowler_id="bowl-x"),
+        Delivery(extras=Extras(wides=1), striker_id="bat-a", bowler_id="bowl-x"),
+        Delivery(extras=Extras(no_balls=1), batter_runs=2, striker_id="bat-a", bowler_id="bowl-x"),
+        Delivery(extras=Extras(byes=2), striker_id="bat-b", bowler_id="bowl-x"),
+        Delivery(striker_id="bat-b", bowler_id="bowl-x",
+                 dismissal=Dismissal(DismissalType.CAUGHT, "bat-b", "fielder")),
+    ]
+    result = player_innings_figures(deliveries)
+    batter = {item.batter_id: item for item in result.batting}
+    bowler = result.bowling[0]
+
+    assert (batter["bat-a"].runs, batter["bat-a"].balls_faced) == (6, 2)
+    assert (batter["bat-a"].fours, batter["bat-a"].sixes) == (1, 0)
+    assert batter["bat-b"].dismissed is True
+    assert batter["bat-b"].dismissal_type == DismissalType.CAUGHT
+    assert (bowler.legal_balls, bowler.overs, bowler.runs_conceded, bowler.wickets) == (3, "0.3", 8, 1)
+    assert bowler.economy == 16.0
+
+
+def test_player_figures_do_not_credit_run_outs_to_bowler() -> None:
+    from cricketkit.analytics import player_innings_figures
+
+    result = player_innings_figures([
+        Delivery(striker_id="bat", bowler_id="bowl",
+                 dismissal=Dismissal(DismissalType.RUN_OUT, "bat", "fielder"))
+    ])
+    assert result.bowling[0].wickets == 0
+    assert result.batting[0].dismissed is True
+
+
+def test_player_figures_without_player_ids_are_empty() -> None:
+    from cricketkit.analytics import player_innings_figures
+
+    result = player_innings_figures([Delivery(batter_runs=1)])
+    assert result.batting == ()
+    assert result.bowling == ()
+
