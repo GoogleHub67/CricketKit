@@ -7,9 +7,9 @@ CricketKit uses the **Python application service and versioned SQLite repository
 ## Local process protocol
 
 - `python -m cricketkit.bridge` runs an offline JSON-lines process. It accepts one JSON object per stdin line and emits one structured response per line.
-- The protocol exposes `ping`, `create_match`, `start_innings`, `delivery`, `pre_delivery_run_out`, `replace_batter`, `undo`, `close_innings`, `open_match`, `snapshot` and `list_matches`.
+- The protocol exposes `ping`, `create_match`, `start_innings`, `delivery`, `pre_delivery_run_out`, `replace_batter`, `undo`, `close_innings`, `complete_match`, `open_match`, `snapshot` and `list_matches`.
 - `scala/.../PythonBridge.scala` launches and owns the Python process. Requests are serialized over stdin/stdout; diagnostics are kept on stderr. No network listener is opened.
-- The Swing UI routes match creation, innings setup, scoring, dismissal, batter replacement, undo, innings closure and history/resume through this client.
+- The Swing UI routes match creation, innings setup, scoring, dismissal, batter replacement, undo, innings closure, Test follow-on decisions, match-result entry and history/resume through this client.
 - The Python service owns scoring validation, persistence, scorecard calculation and analytics. Scala renders the returned snapshot rather than recalculating totals or analytics.
 
 The default database is `~/.cricketkit/cricketkit.db` (Windows: `%USERPROFILE%\\.cricketkit\\cricketkit.db`). Both desktop frontends use this same file. Override it for a service process with `CRICKETKIT_DATABASE`.
