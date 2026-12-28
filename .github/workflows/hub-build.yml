@@ -40,6 +40,10 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Flutter platform projects
+        working-directory: hub
+        run: flutter create --project-name cricketkit_hub --platforms=windows,linux,macos,android,ios .
+
       - name: Install Linux desktop dependencies
         if: matrix.target == 'linux'
         run: |
