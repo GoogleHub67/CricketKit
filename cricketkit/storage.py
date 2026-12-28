@@ -138,14 +138,17 @@ class SQLiteStore:
                 ).fetchone()
                 values = (
                     match_id, batting_team_id, innings_number, innings.total_runs,
-                    innings.wickets, innings.legal_balls, int(closed),
+                    innings.wickets, innings.legal_balls, int(closed), innings.max_overs,
+                    innings.max_wickets, int(innings.enforce_bowler_limit),
+                    innings.striker_id, innings.non_striker_id,
                 )
                 if existing is None:
                     cursor = connection.execute(
                         """INSERT INTO innings(
                             match_id, batting_team_id, innings_number, total_runs, wickets,
-                            legal_balls, is_closed
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                            legal_balls, is_closed, max_overs, max_wickets,
+                            enforce_bowler_limit, striker_id, non_striker_id
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         values,
                     )
                     innings_id = int(cursor.lastrowid)
@@ -153,9 +156,13 @@ class SQLiteStore:
                     innings_id = int(existing["innings_id"])
                     connection.execute(
                         """UPDATE innings SET batting_team_id=?, total_runs=?, wickets=?,
-                           legal_balls=?, is_closed=? WHERE innings_id=?""",
+                           legal_balls=?, is_closed=?, max_overs=?, max_wickets=?,
+                           enforce_bowler_limit=?, striker_id=?, non_striker_id=?
+                           WHERE innings_id=?""",
                         (batting_team_id, innings.total_runs, innings.wickets,
-                         innings.legal_balls, int(closed), innings_id),
+                         innings.legal_balls, int(closed), innings.max_overs,
+                         innings.max_wickets, int(innings.enforce_bowler_limit),
+                         innings.striker_id, innings.non_striker_id, innings_id),
                     )
                     connection.execute("DELETE FROM deliveries WHERE innings_id=?", (innings_id,))
 
