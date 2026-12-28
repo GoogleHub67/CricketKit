@@ -39,7 +39,7 @@
 - [ ] Add bowling restrictions and over-allocation enforcement, then integrate full bowling figures into both desktop scorecards.
 - [x] Add Python partnership and fall-of-wicket analytics with unit tests.
 - [x] Add Python fielding figures for catches, stumpings and run-outs, with tests for unattributed dismissals.
-- [x] Add Python over-by-over analytics for runs, wickets, legal balls, batter runs, extras, boundaries, dot balls and run rate.
+- [x] Add Python over-by-over analytics for runs, wickets, legal balls, batter runs, extras, boundaries, dot balls and run rate.\n- [x] Add limited-overs chase progress calculations for runs required, balls remaining, current/required run rates and completion state.
 - [ ] Integrate fielding, partnership, fall-of-wicket and over analytics into both desktop scorecards.
 - [ ] Add repository migration/versioning and concurrency tests.
 - [ ] Add cross-language golden test vectors to guarantee Python, Scala and Rust parity.
