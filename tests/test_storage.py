@@ -1,4 +1,6 @@
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 
@@ -109,3 +111,92 @@ def test_schema_rejects_delivery_players_from_the_wrong_side(tmp_path):
             )
     finally:
         connection.close()
+
+
+
+def test_store_records_schema_version_and_migration_history(tmp_path):
+    store = SQLiteStore(tmp_path / "versioned.db")
+    store.initialize()
+    connection = store.connect()
+    try:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        row = connection.execute(
+            "SELECT version, description FROM schema_migrations"
+        ).fetchone()
+        assert row["version"] == 1
+        assert "normalized cricket" in row["description"]
+    finally:
+        connection.close()
+
+
+def test_store_adopts_existing_unversioned_database(tmp_path):
+    database = tmp_path / "legacy.db"
+    schema = Path(__file__).parents[1] / "cricketkit" / "schema.sql"
+    connection = sqlite3.connect(database)
+    try:
+        connection.executescript(schema.read_text(encoding="utf-8"))
+    finally:
+        connection.close()
+
+    store = SQLiteStore(database)
+    store.initialize()
+    connection = store.connect()
+    try:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert connection.execute(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=1"
+        ).fetchone()[0] == 1
+    finally:
+        connection.close()
+
+
+def test_store_refuses_to_open_database_from_newer_schema(tmp_path):
+    store = SQLiteStore(tmp_path / "future.db")
+    store.initialize()
+    connection = store.connect()
+    try:
+        connection.execute("PRAGMA user_version = 999")
+    finally:
+        connection.close()
+
+    with pytest.raises(RuntimeError, match="newer than this CricketKit build supports"):
+        store.initialize()
+
+
+def test_concurrent_match_saves_are_serialized(tmp_path):
+    store = SQLiteStore(tmp_path / "concurrent-matches.db")
+    store.initialize()
+
+    def save_once(_):
+        SQLiteStore(store.database_path).save_match(_match())
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(save_once, range(16)))
+
+    record = store.get_match_record("m1")
+    assert record is not None
+    assert len(record["teams"]) == 2
+    assert len(record["lineups"]) == 22
+
+
+def test_concurrent_innings_snapshots_do_not_duplicate_deliveries(tmp_path):
+    store = SQLiteStore(tmp_path / "concurrent-innings.db")
+    store.initialize()
+    store.save_match(_match())
+    innings = Innings(striker_id="a1", non_striker_id="a2")
+    innings.add_delivery(
+        Delivery(batter_runs=4, striker_id="a1", non_striker_id="a2", bowler_id="b1")
+    )
+    store.save_innings("m1", "a", 1, innings)
+
+    def save_once(_):
+        SQLiteStore(store.database_path).save_innings("m1", "a", 1, innings)
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(save_once, range(16)))
+
+    record = store.get_innings_record("m1", 1)
+    assert record is not None
+    assert record["total_runs"] == 4
+    assert len(record["deliveries"]) == 1
+    assert record["deliveries"][0]["sequence_number"] == 1
