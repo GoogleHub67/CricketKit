@@ -194,3 +194,27 @@ def test_bridge_completes_match_and_marks_it_read_only(tmp_path):
     assert completed["result"]["winner_team_id"] == "team-a"
     with pytest.raises(ValueError, match="read-only"):
         Bridge(database).dispatch({"command": "open_match", "match_id": match_id})
+
+
+def test_bridge_supports_test_follow_on_command(tmp_path):
+    request = setup_request()
+    request["format"] = "test"
+    bridge = Bridge(tmp_path / "follow-on.sqlite3")
+    created = bridge.dispatch(request)
+    match_id = created["match_id"]
+    bridge.dispatch({
+        "command": "start_innings", "match_id": match_id,
+        "batting_team_id": "team-a", "striker_id": "a-1", "non_striker_id": "a-2",
+    })
+    bridge.dispatch({"command": "close_innings", "match_id": match_id})
+    bridge.dispatch({
+        "command": "start_innings", "match_id": match_id,
+        "batting_team_id": "team-b", "striker_id": "b-1", "non_striker_id": "b-2",
+    })
+    bridge.dispatch({"command": "close_innings", "match_id": match_id})
+    followed_on = bridge.dispatch({
+        "command": "start_innings", "match_id": match_id,
+        "batting_team_id": "team-b", "striker_id": "b-3", "non_striker_id": "b-4",
+        "follow_on": True,
+    })
+    assert followed_on["innings"][-1]["batting_team_id"] == "team-b"
