@@ -84,7 +84,7 @@ flutter analyze
 flutter test
 ```
 
-The dedicated **Build CricketKit Hub** workflow packages Windows, Linux, macOS and Android builds as downloadable workflow artifacts. iOS packaging is not enabled yet because a distributable IPA requires Apple signing credentials and provisioning. The Hub is experimental and is not merged into the main branch.
+The dedicated **Build CricketKit Hub** workflow packages Windows, Linux, macOS and Android APK builds as downloadable workflow artifacts, and also compiles an unsigned iOS app bundle for validation. A distributable IPA still requires Apple signing certificates, provisioning profiles and team configuration. The Hub is experimental and is not merged into the main branch.
 
 ## Tests
 
