@@ -15,7 +15,7 @@ CricketKit now has a native desktop interface written in Scala. The UI uses Java
 - Record supported dismissals, attribute fielders for catches/stumpings, and select replacement batters.
 - Run-out entry records completed runs, crossing at the instant the wicket is broken, fielder contact, and the No-ball wicketkeeper exception. Law 38.3 non-striker run-outs can be recorded separately and do not count as a ball in the over.
 - Obstructing-the-field entry distinguishes whether a catch was prevented and records the fielding captain's choice of end for the not-out batter.
-- Change the bowler only between overs, rotate strike, track overs and undo the last delivery.
+- Change the bowler between overs, rotate strike, track overs, undo the last delivery, close innings and enter match results, including Test follow-on decisions.
 - Enforce the limited-overs maximum allocation per bowler (one-fifth of the innings, rounded up) and prevent consecutive overs by the same bowler. Test matches have no per-bowler over cap.
 - View complete bowling figures: overs, maidens, runs conceded, wickets, wides, no-balls and economy, alongside batting figures and over-by-over summaries.
 - Open dedicated **Fielding**, **Fall of wickets** and **Player of the match** tabs. Fielding figures aggregate attributed catches, stumpings and run-outs across the match; the fall-of-wicket view shows wicket number, team score, dismissed batter and over; the player-of-the-match tab provides a transparent shortlist scored from batting runs, bowler-credited wickets and attributed fielding dismissals. The shortlist is an aid, not an official award decision.
