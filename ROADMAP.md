@@ -30,8 +30,8 @@
 - [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
 - [x] Add in-progress match reopening with delivery-by-delivery restoration from a local snapshot in the Scala UI.
 - [x] Add match-result entry for wins, ties, draws and no-results, plus a Test follow-on innings choice in the Scala UI.
-- [ ] Connect the Scala UI to the Python application service and shared SQLite persistence, or formally consolidate the application workflow in one engine.
-- [ ] Add UI automation tests.
+- [ ] Complete the Scala-to-Python local service bridge so match creation, innings, scoring, dismissal, undo, resume and analytics use the Python application service and shared SQLite repository. Architecture decision recorded in `docs/ARCHITECTURE.md`; the Scala-owned scoring/persistence path is transitional until the bridge is complete.
+- [x] Add automated Swing UI interaction smoke tests and run them under Xvfb in CI.
 
 ## Remaining backend hardening
 - [x] Audit run-out timing, crossing, completed runs and unusual dismissal cases against the MCC 2026 Laws; document findings in `docs/LAWS_AUDIT_RUN_OUT.md`.
@@ -54,7 +54,6 @@
 
 ## Scope and architecture
 - Offline-first; no external API is required for scoring.
-- Python remains the mature application-services and SQLite persistence implementation.
-- Scala provides the native desktop interface and typed cricket domain/scoring implementation.
-- The Scala UI currently has its own in-process match workflow and separate summary-history file; shared Python/SQLite integration remains planned.
+- Python is the authoritative application-service and SQLite persistence engine.
+- Scala remains the native desktop presentation layer; its duplicate in-process workflow and separate summary-history file are transitional pending the local service bridge documented in `docs/ARCHITECTURE.md`.
 - TypeScript provides a small, strict compile-time contract layer. No JavaScript or Node.js runtime is needed to run either desktop app.
