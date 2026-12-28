@@ -1,4 +1,4 @@
-from cricketkit.analytics import innings_analytics
+from cricketkit.analytics import chase_progress, innings_analytics
 from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras
 
 
@@ -84,3 +84,35 @@ def test_over_summary_tracks_wickets_and_partial_over() -> None:
     ]
     over = innings_analytics(deliveries).overs[0]
     assert (over.over_number, over.runs, over.wickets, over.legal_balls) == (1, 2, 1, 2)
+
+
+
+def test_chase_progress_calculates_required_rate_and_remaining_balls() -> None:
+    result = chase_progress(target=181, score=90, legal_balls=60, overs_limit=20)
+    assert (result.runs_required, result.balls_remaining) == (91, 60)
+    assert result.current_run_rate == 9.0
+    assert result.required_run_rate == 9.1
+    assert result.status == "in_progress"
+
+
+def test_chase_progress_marks_target_reached_as_won() -> None:
+    result = chase_progress(target=101, score=101, legal_balls=48, overs_limit=10)
+    assert result.runs_required == 0
+    assert result.required_run_rate == 0.0
+    assert result.status == "won"
+
+
+def test_chase_progress_marks_exhausted_overs_as_lost() -> None:
+    result = chase_progress(target=101, score=99, legal_balls=60, overs_limit=10)
+    assert result.balls_remaining == 0
+    assert result.required_run_rate is None
+    assert result.status == "lost"
+
+
+def test_chase_progress_rejects_invalid_values() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        chase_progress(target=0, score=20, legal_balls=5, overs_limit=10)
+    with pytest.raises(ValueError):
+        chase_progress(target=50, score=-1, legal_balls=5, overs_limit=10)
