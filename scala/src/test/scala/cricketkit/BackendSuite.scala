@@ -184,3 +184,15 @@ class BackendSuite extends FunSuite:
       ))
     )
     assertEquals(delivery.totalRuns, 1)
+
+
+  test("Law 38.3 rejects a wicket broken after the timing window"):
+    intercept[IllegalArgumentException](
+      PreDeliveryRunOut(
+        "runner",
+        leftBeforeArmHighPoint = true,
+        wicketBrokenByBowler = true,
+        ballDelivered = false,
+        wicketBrokenBeforeArmHighPoint = false
+      )
+    )
