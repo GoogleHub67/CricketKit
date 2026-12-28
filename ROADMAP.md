@@ -36,7 +36,7 @@
 ## Remaining backend hardening
 - [ ] Complete a Laws of Cricket audit for run-out timing, crossing, completed runs and unusual dismissal cases.
 - [x] Add a Scala bowling-figures calculator for legal balls, runs conceded, bowler-attributed wickets and completed maiden overs, with unit tests.
-- [ ] Add bowling restrictions and over-allocation enforcement, then integrate full bowling figures into both desktop scorecards.
+- [x] Enforce limited-overs bowler allocations (one-fifth of the innings, rounded up), prevent consecutive overs by the same bowler, and show complete bowling figures (overs, maidens, runs, wickets, wides, no-balls and economy) in both desktop scorecards. Test matches retain no per-bowler over cap.
 - [x] Add Python partnership and fall-of-wicket analytics with unit tests.
 - [x] Add Python fielding figures for catches, stumpings and run-outs, with tests for unattributed dismissals.
 - [x] Add Python over-by-over analytics for runs, wickets, legal balls, batter runs, extras, boundaries, dot balls and run rate.
