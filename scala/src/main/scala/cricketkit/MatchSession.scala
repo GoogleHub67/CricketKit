@@ -60,7 +60,7 @@ final class MatchSession(initialMatch: Match):
       val bowlerLegalBalls = history.count(item => item.bowlerId.contains(bowler) && item.isLegal)
       val maxBowlerOvers = inningsMaxOvers.last.map(overs => math.max(1, (overs + 4) / 5))
       maxBowlerOvers.foreach { limit =>
-        require(!delivery.isLegal || bowlerLegalBalls < limit * 6,
+        require(bowlerLegalBalls < limit * 6,
           s"Bowler has reached the maximum allocation of $limit overs")
       }
       if inningsTotals.last.legalBalls > 0 && inningsTotals.last.legalBalls % 6 == 0 &&
