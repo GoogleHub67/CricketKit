@@ -442,7 +442,7 @@ private final class CricketKitApp {
         s"Innings closed at ${current.runs}/${current.wickets}.",
         "Innings complete", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
         null, options.asInstanceOf[Array[Object]], options.head)
-      if (canFollowOn && choice == 1) startInningsDialog(current.battingTeam, nextTeam.teamId)
+      if (canFollowOn && choice == 1) startInningsDialog(m.innings.head.battingTeam, current.battingTeam)
       else if (choice == 0) startInningsDialog(nextTeam.teamId, current.battingTeam)
       else finishMatchDialog()
     } else finishMatchDialog()
