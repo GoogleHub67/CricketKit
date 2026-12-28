@@ -71,3 +71,14 @@ class MatchSessionSuite extends FunSuite:
     session.record(Delivery(extras = Extras(wides = 1), bowlerId = Some("b")))
     session.record(Delivery(bowlerId = Some("b")))
   }
+
+
+  test("Test innings do not impose a limited-overs bowler cap") {
+    val session = MatchSession(Match("m8", india, australia, MatchFormat.Test))
+    session.startInnings("ind", maxOvers = Some(10))
+    for (over <- 0 until 3) {
+      val bowler = if (over % 2 == 0) "a" else "b"
+      for (_ <- 1 to 6) session.record(Delivery(bowlerId = Some(bowler)))
+    }
+    assertEquals(session.currentInnings.map(_.legalBalls), Some(18))
+  }
