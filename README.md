@@ -72,7 +72,7 @@ Python:
 py -3.11 -m pytest
 ```
 
-Scala:
+Scala (the Swing UI automation suite uses a virtual display in CI):
 
 ```cmd
 cd scala
@@ -113,5 +113,7 @@ npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
 - `tests/`: Python backend and application-service tests.
 
 The Scala desktop frontend currently runs its own in-process scoring workflow and writes a separate lightweight match-history file. It does not yet call the Python application service or read/write the Python SQLite database. The Python and Scala scorers are therefore separate applications at this stage, not a shared live client/server stack.
+
+The Python application service is the selected authoritative workflow engine. The Scala Swing frontend is still transitioning from its standalone scorer to the shared local service and SQLite repository; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the decision and remaining acceptance criteria.
 
 See [ROADMAP.md](ROADMAP.md) for implementation status and remaining work.
