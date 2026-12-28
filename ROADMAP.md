@@ -53,6 +53,24 @@
 - [x] Serialize repository writes with SQLite WAL, busy timeout and immediate transactions; test concurrent match and innings snapshot saves.
 - [x] Add shared CSV golden test vectors consumed by Python, Scala and Rust delivery tests; CI verifies matching totals, legal-ball counts and wickets.
 
+## CricketKit Hub (feature/cricketkit-hub)
+
+The Hub is a separate Flutter application under `hub/`; it does not replace or modify the existing Python/Scala scorer.
+
+- [x] Create the separate Flutter application shell and three main destinations: Latest Highlights, Scoring Tools and Cricket Games.
+- [x] Add CricketData API-key configuration using platform secure storage.
+- [x] Fetch the documented CricketData countries list and current-match feed.
+- [x] Add local follow/unfollow country selections and filter current matches by followed country names.
+- [x] Add a graphical two-over batting arcade with shot selection, timing quality, runs, wickets and replay.
+- [x] Link users to the existing desktop scorer releases from the Scoring Tools destination.
+- [x] Add an isolated Flutter build workflow for Windows, Linux, macOS and Android APK artifacts.
+- [ ] Validate Flutter analysis, widget tests and all four platform builds in CI.
+- [ ] Integrate a separate editorial cricket-news provider for actual article headlines and highlights.
+- [ ] Add native mobile scoring screens rather than linking to desktop-only tools.
+- [ ] Add match detail pages, robust country/team aliases, pagination and sensible cached refresh behaviour.
+- [ ] Add iOS IPA packaging after Apple signing certificates, provisioning profiles and team configuration are available.
+- [ ] Add optional account sync and push notifications only after privacy, consent and backend design are established.
+
 ## Scope and architecture
 - Offline-first; no external API is required for scoring.
 - Python is the authoritative application-service and SQLite persistence engine.
