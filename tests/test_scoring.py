@@ -504,3 +504,18 @@ def test_pre_delivery_run_out_rejects_wicket_broken_after_timing_window() -> Non
             ball_delivered=False,
             wicket_broken_before_arm_high_point=False,
         )
+
+
+
+def test_pre_delivery_run_out_appears_in_batting_scorecard() -> None:
+    from cricketkit.scoring.delivery import PreDeliveryRunOut
+    innings = Innings(striker_id="striker", non_striker_id="runner")
+    innings.record_pre_delivery_run_out(PreDeliveryRunOut(
+        non_striker_id="runner",
+        left_before_arm_high_point=True,
+        wicket_broken_by_bowler=True,
+        ball_delivered=False,
+    ))
+    card = {row.player_id: row for row in innings.batting_scorecard}
+    assert card["runner"].dismissal == "run_out"
+    assert card["runner"].runs == 0
