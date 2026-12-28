@@ -48,7 +48,8 @@ private final case class InningsData(
     maxOvers: Int,
     balls: Vector[Ball] = Vector.empty,
     dismissed: Set[String] = Set.empty,
-    closed: Boolean = false
+    closed: Boolean = false,
+    limitedOvers: Boolean = true
 ) {
   def runs: Int = balls.map(_.total).sum
   def wickets: Int = balls.count(_.wicket)
@@ -59,7 +60,7 @@ private final case class InningsData(
   def allOut: Boolean = wickets >= 10
   def maxReached: Boolean = maxOvers > 0 && legalBalls >= maxOvers * 6
   def maxBowlerOvers: Option[Int] =
-    if maxOvers <= 0 then None else Some(math.max(1, (maxOvers + 4) / 5))
+    if !limitedOvers || maxOvers <= 0 then None else Some(math.max(1, (maxOvers + 4) / 5))
 }
 
 private final case class MatchData(
@@ -266,7 +267,7 @@ private final class CricketKitApp {
         require(max >= 0, "Over limit cannot be negative.")
         require(m.format == MatchFormat.Test || max > 0, "Limited-overs innings must have a positive over limit.")
         require(m.format.scheduledOvers.forall(max <= _), "Innings cannot exceed the format's scheduled overs.")
-        val innings = InningsData(teamId, s.name, ns.name, b.name, max)
+        val innings = InningsData(teamId, s.name, ns.name, b.name, max, limitedOvers = m.format != MatchFormat.Test)
         m.innings = m.innings :+ innings
         undoStack = Nil
         showScoring()
