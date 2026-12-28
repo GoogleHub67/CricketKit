@@ -131,7 +131,8 @@ class BackendSuite extends FunSuite:
       batterRuns = 2,
       dismissal = Some(Dismissal(DismissalType.ObstructingField, "a")),
       strikerId = Some("a"),
-      obstructionPreventedCatch = true
+      obstructionPreventedCatch = true,
+      obstructionNotOutEnd = Some("striker")
     )
     assertEquals(delivery.totalRuns, 0)
 
