@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from cricketkit.application import CricketScorer, MatchSetup, create_match
-from cricketkit.analytics import innings_analytics, player_of_match_candidates
+from cricketkit.analytics import bowling_spells, chase_progress, compare_innings, innings_analytics, player_of_match_candidates
 from cricketkit.match_engine import MatchSession
 from cricketkit.matches import (
     Match, MatchFormat, MatchOfficials, MatchResult, MatchResultType, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
@@ -509,11 +509,48 @@ class Bridge:
                          "legal_balls": row.legal_balls, "run_rate": row.run_rate}
                         for row in analytics.overs
                     ],
+                    "bowling_spells": [
+                        {"bowler_id": row.bowler_id, "spell_number": row.spell_number,
+                         "start_over": row.start_over, "end_over": row.end_over,
+                         "legal_balls": row.legal_balls, "runs": row.runs_conceded,
+                         "wickets": row.wickets, "economy": row.economy}
+                        for row in bowling_spells(innings.deliveries)
+                    ],
                 },
             })
         candidates = player_of_match_candidates(
             tuple(innings.deliveries for innings in scorer.session.innings)
         )
+        comparison = None
+        chase = None
+        if len(scorer.session.innings) >= 2:
+            first, second = scorer.session.innings[0], scorer.session.innings[1]
+            comparison_row = compare_innings(first.deliveries, second.deliveries)
+            comparison = {
+                "first_runs": comparison_row.first_runs,
+                "first_wickets": comparison_row.first_wickets,
+                "first_legal_balls": comparison_row.first_legal_balls,
+                "second_runs": comparison_row.second_runs,
+                "second_wickets": comparison_row.second_wickets,
+                "second_legal_balls": comparison_row.second_legal_balls,
+                "run_difference": comparison_row.run_difference,
+                "run_rate_difference": comparison_row.run_rate_difference,
+                "leader": comparison_row.leader,
+            }
+            if second.max_overs is not None:
+                chase_row = chase_progress(
+                    target=first.total_runs + 1, score=second.total_runs,
+                    legal_balls=second.legal_balls, overs_limit=second.max_overs,
+                )
+                chase = {
+                    "target": chase_row.target, "score": chase_row.score,
+                    "legal_balls": chase_row.legal_balls,
+                    "balls_remaining": chase_row.balls_remaining,
+                    "runs_required": chase_row.runs_required,
+                    "current_run_rate": chase_row.current_run_rate,
+                    "required_run_rate": chase_row.required_run_rate,
+                    "status": chase_row.status,
+                }
         return {
             "match_id": match.match_id,
             "format": match.format.value,
@@ -536,6 +573,7 @@ class Bridge:
                 for team in (match.team_a, match.team_b)
             ],
             "innings": innings_data,
+            "match_analytics": {"innings_comparison": comparison, "chase_progress": chase},
             "player_of_match": [
                 {"player_id": row.player_id, "batting_runs": row.batting_runs,
                  "wickets": row.wickets, "fielding_dismissals": row.fielding_dismissals,
