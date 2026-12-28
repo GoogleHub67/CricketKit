@@ -158,3 +158,16 @@ def test_python_application_service_persists_restartable_session_snapshot(tmp_pa
     reopened = Bridge(database).dispatch({"command": "open_match", "match_id": match.match_id})
     assert reopened["innings"][0]["runs"] == 6
     assert reopened["innings"][0]["legal_balls"] == 1
+
+
+def test_bridge_resumes_match_created_before_first_innings(tmp_path):
+    database = tmp_path / "before-innings.sqlite3"
+    created = Bridge(database).dispatch(setup_request())
+    restarted = Bridge(database)
+    started = restarted.dispatch({
+        "command": "start_innings", "match_id": created["match_id"],
+        "batting_team_id": "team-a", "striker_id": "a-1",
+        "non_striker_id": "a-2", "max_overs": 20,
+    })
+    assert started["innings"][0]["runs"] == 0
+    assert started["innings"][0]["striker_id"] == "a-1"
