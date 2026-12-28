@@ -409,6 +409,7 @@ def test_obstructing_field_catch_prevented_disallows_runs() -> None:
         batter_runs=3, striker_id="a", non_striker_id="b",
         dismissal=Dismissal(DismissalType.OBSTRUCTING_FIELD, "a"),
         obstruction_prevented_catch=True,
+        obstruction_not_out_end="striker",
     ))
     assert innings.total_runs == 0
 
