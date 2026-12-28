@@ -4,12 +4,12 @@ Run with: python -m cricketkit.app
 """
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from pathlib import Path
 
 from cricketkit.application import CricketScorer, MatchSetup, create_match
 from cricketkit.matches import MatchFormat, TossDecision
-from cricketkit.scoring import DismissalType
+from cricketkit.scoring import DismissalType, PreDeliveryRunOut, RunOutDetails
 from cricketkit.storage import SQLiteStore
 
 
@@ -223,7 +223,7 @@ class CricketKitApp(tk.Tk):
         self.dismissed_var = tk.StringVar()
         self.fielder_var = tk.StringVar()
         self.bowler_var = tk.StringVar(value=f"{self.scorer.player_name(self.active_bowler)} [{self.active_bowler}]")
-        ttk.Label(panel, text="Runs off bat").grid(row=0, column=0, sticky="w", padx=6, pady=6)
+        ttk.Label(panel, text="Completed runs off bat").grid(row=0, column=0, sticky="w", padx=6, pady=6)
         ttk.Combobox(panel, textvariable=self.runs_var, values=("0", "1", "2", "3", "4", "5", "6"), state="readonly", width=10).grid(row=0, column=1, padx=6, pady=6)
         ttk.Label(panel, text="Extras").grid(row=0, column=2, sticky="w", padx=6, pady=6)
         ttk.Combobox(panel, textvariable=self.extra_var, values=("None", "Wide", "No-ball", "Bye", "Leg-bye"), state="readonly", width=12).grid(row=0, column=3, padx=6, pady=6)
@@ -246,7 +246,8 @@ class CricketKitApp(tk.Tk):
         ttk.Button(panel, text="Record delivery", style="Accent.TButton", command=self._record).grid(row=4, column=0, columnspan=4, sticky="ew", padx=6, pady=8)
         actions = ttk.Frame(self.content)
         actions.pack(fill="x")
-        ttk.Button(actions, text="Undo last delivery", command=self._undo).pack(side="left")
+        ttk.Button(actions, text="Non-striker leaving early…", command=self._pre_delivery_run_out).pack(side="left")
+        ttk.Button(actions, text="Undo last event", command=self._undo).pack(side="left", padx=8)
         ttk.Button(actions, text="Scorecards", command=self._show_scorecards).pack(side="left", padx=8)
         self.delivery_log = tk.Listbox(self.content, height=8, bg="#1b2a36", fg="#edf3f7", borderwidth=0, highlightthickness=0, font=("Consolas", 10))
         self.delivery_log.pack(fill="both", expand=True, pady=14)
@@ -277,9 +278,59 @@ class CricketKitApp(tk.Tk):
             else:
                 fielder = None
             extras = {"None": {}, "Wide": {"wides": 1}, "No-ball": {"no_balls": 1}, "Bye": {"byes": 1}, "Leg-bye": {"leg_byes": 1}}[self.extra_var.get()]
+            run_out = None
+            obstruction_prevented_catch = False
+            running_runs = None
+            batter_runs = int(self.runs_var.get())
+            if kind is DismissalType.RUN_OUT:
+                crossed = messagebox.askyesno(
+                    "Run out", "Had the batters crossed at the instant the wicket was broken?",
+                    parent=self,
+                )
+                touched = messagebox.askyesno(
+                    "Run out", "Had the delivered ball contacted a fielder before the wicket was broken?",
+                    parent=self,
+                )
+                attempting = True
+                keeper_only = False
+                if self.extra_var.get() == "No-ball" and dismissed == innings.striker_id:
+                    attempting = messagebox.askyesno(
+                        "No-ball run out", "Was the striker attempting a run?", parent=self,
+                    )
+                    keeper_only = messagebox.askyesno(
+                        "No-ball run out", "Was the wicket broken by the wicket-keeper alone, without another fielder intervening?",
+                        parent=self,
+                    )
+                completed = batter_runs
+                if self.extra_var.get() == "Bye":
+                    completed += 1
+                elif self.extra_var.get() == "Leg-bye":
+                    completed += 1
+                run_out = RunOutDetails(
+                    completed_runs=completed,
+                    crossed_at_dismissal=crossed,
+                    ball_touched_fielder=touched,
+                    striker_attempting_run=attempting,
+                    wicketkeeper_only=keeper_only,
+                )
+            if kind is DismissalType.OBSTRUCTING_FIELD:
+                obstruction_prevented_catch = messagebox.askyesno(
+                    "Obstructing the field",
+                    "Did the obstruction or distraction prevent the striker being caught?",
+                    parent=self,
+                )
+            if self.extra_var.get() in ("Wide", "No-ball"):
+                running_runs = simpledialog.askinteger(
+                    "Running extras", "Completed runs by running, excluding the Wide/No-ball penalty:",
+                    minvalue=0, initialvalue=0, parent=self,
+                )
+                if running_runs is None:
+                    return
             self.scorer.record_delivery(
-                batter_runs=int(self.runs_var.get()), bowler_id=self._player_id(self.bowler_var.get()),
-                dismissal_type=kind, dismissed_player_id=dismissed, fielder_id=fielder, **extras,
+                batter_runs=batter_runs, bowler_id=self._player_id(self.bowler_var.get()),
+                dismissal_type=kind, dismissed_player_id=dismissed, fielder_id=fielder,
+                run_out=run_out, obstruction_prevented_catch=obstruction_prevented_catch,
+                running_runs=running_runs, **extras,
             )
             self.delivery_log.insert("end", f"{innings.overs}  +{self.runs_var.get()}  {self.extra_var.get()}  {kind.value if kind else ''}")
             self.dismissed_box["values"] = [self.scorer.player_name(pid) + f" [{pid}]" for pid in (innings.striker_id, innings.non_striker_id) if pid]
@@ -292,6 +343,42 @@ class CricketKitApp(tk.Tk):
             self._refresh_score()
         except Exception as exc:
             messagebox.showerror("Delivery rejected", str(exc), parent=self)
+
+    def _pre_delivery_run_out(self) -> None:
+        assert self.scorer is not None and self.scorer.current_innings is not None
+        innings = self.scorer.current_innings
+        if innings.non_striker_id is None:
+            messagebox.showerror("Law 38.3", "There is no active non-striker.", parent=self)
+            return
+        left_early = messagebox.askyesno(
+            "Law 38.3", "Was the non-striker out of their ground before the bowler's arm reached its highest point?",
+            parent=self,
+        )
+        if not left_early:
+            return
+        wicket_broken = messagebox.askyesno(
+            "Law 38.3", "Did the bowler break the non-striker's wicket while holding or throwing the ball?",
+            parent=self,
+        )
+        if not wicket_broken:
+            return
+        appealed = messagebox.askyesno("Appeal", "Was an appeal made?", parent=self)
+        if not appealed:
+            messagebox.showinfo("Law 38.3", "No dismissal recorded. The umpire's Dead ball procedure applies where required.", parent=self)
+            return
+        delivered = messagebox.askyesno("Law 38.3", "Was the ball subsequently delivered?", parent=self)
+        try:
+            self.scorer.record_pre_delivery_run_out(PreDeliveryRunOut(
+                non_striker_id=innings.non_striker_id,
+                left_before_arm_high_point=True,
+                wicket_broken_by_bowler=True,
+                ball_delivered=delivered,
+                appealed=True,
+            ))
+            self.delivery_log.insert("end", f"{innings.overs}  W  non-striker run out (pre-delivery; no ball)")
+            self._refresh_score()
+        except Exception as exc:
+            messagebox.showerror("Run out rejected", str(exc), parent=self)
 
     def _quick_score(self, runs: int) -> None:
         self.runs_var.set(str(runs))
