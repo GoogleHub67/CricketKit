@@ -49,7 +49,7 @@ final class MatchSession(initialMatch: Match):
       "Innings cannot exceed the format's scheduled overs")
     inningsTotals :+= InningsTotals()
     inningsDeliveries :+= Vector.empty
-    inningsMaxOvers :+= inningsLimitOvers
+    inningsMaxOvers :+= (if currentMatch.format == MatchFormat.Test then None else inningsLimitOvers)
     battingTeams :+= battingTeamId
     inningsOpen = true
 
