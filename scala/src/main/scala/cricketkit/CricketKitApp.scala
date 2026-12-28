@@ -496,7 +496,7 @@ private final class CricketKitApp {
         var standRuns = 0
         var standNumber = 1
         inn.balls.foreach { ball =>
-          standRuns += ball.totalRuns
+          standRuns += ball.total
           if (ball.dismissedPlayer.nonEmpty) {
             scorecardModel.addElement(s"  PARTNERSHIP $standNumber: $standRuns runs")
             standNumber += 1
