@@ -63,8 +63,8 @@ The Hub is a separate Flutter application under `hub/`; it does not replace or m
 - [x] Add local follow/unfollow country selections and filter current matches by followed country names.
 - [x] Add a graphical two-over batting arcade with shot selection, timing quality, runs, wickets and replay.
 - [x] Link users to the existing desktop scorer releases from the Scoring Tools destination.
-- [x] Add an isolated Flutter build workflow for Windows, Linux, macOS and Android APK artifacts.
-- [ ] Validate Flutter analysis, widget tests and all four platform builds in CI.
+- [x] Add an isolated Flutter build workflow for Windows, Linux, macOS and Android APK artifacts, plus unsigned iOS app-bundle validation.
+- [ ] Validate Flutter analysis, widget tests and all five target builds in CI.
 - [ ] Integrate a separate editorial cricket-news provider for actual article headlines and highlights.
 - [ ] Add native mobile scoring screens rather than linking to desktop-only tools.
 - [ ] Add match detail pages, robust country/team aliases, pagination and sensible cached refresh behaviour.
