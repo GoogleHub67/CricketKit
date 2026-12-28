@@ -202,7 +202,7 @@ class Bridge:
         finally:
             connection.close()
         if row is None:
-            raise ValueError("No resumable CricketKit session exists for that match.")
+            return self._restore_from_relational(match_id)
         payload = json.loads(row["snapshot_json"])
         match = _match_from_dict(payload["match"])
         session = MatchSession(match)
@@ -220,6 +220,101 @@ class Bridge:
         scorer.session = session
         scorer._undo_stack = [_innings_from_dict(item) for item in payload.get("undo", [])]
         self.scorers[match_id] = scorer
+        return scorer
+
+    def _restore_from_relational(self, match_id: str) -> CricketScorer:
+        """Adopt a match saved by the Python/Tkinter scorer before bridge snapshots existed."""
+        record = self.store.get_match_record(match_id)
+        if record is None:
+            raise ValueError("No saved match exists for that match ID.")
+        if record.get("status") in {"completed", "abandoned"}:
+            raise ValueError("Only scheduled or in-progress matches can be resumed.")
+        teams = []
+        for team_data in record["teams"]:
+            teams.append(Team(
+                team_data["team_id"], team_data["name"],
+                tuple(Player(player["player_id"], player["name"])
+                      for player in team_data.get("players", [])),
+            ))
+        if len(teams) != 2:
+            raise ValueError("Saved match does not contain two teams.")
+        toss = None
+        if record.get("toss_winner_team_id"):
+            toss = Toss(record["toss_winner_team_id"], TossDecision(record["toss_decision"]))
+        venue_row = record.get("venue")
+        venue = Venue(
+            venue_row["name"], venue_row["city"], venue_row["country"], venue_row["venue_id"]
+        ) if venue_row else None
+        lineup_by_team: dict[str, list[dict[str, Any]]] = {}
+        for row_data in record.get("lineups", []):
+            lineup_by_team.setdefault(row_data["team_id"], []).append(row_data)
+        lineups = []
+        for team in teams:
+            rows = sorted(lineup_by_team.get(team.team_id, []), key=lambda item: item["batting_order"])
+            if len(rows) == 11:
+                lineups.append(PlayingXI(
+                    team.team_id,
+                    tuple(item["player_id"] for item in rows),
+                    next((item["player_id"] for item in rows if item["is_captain"]), rows[0]["player_id"]),
+                    next((item["player_id"] for item in rows if item["is_wicketkeeper"]), rows[0]["player_id"]),
+                ))
+        match = Match(
+            match_id=match_id, team_a=teams[0], team_b=teams[1],
+            format=MatchFormat(record["format"]), venue=record.get("venue_name") or "",
+            scheduled_date=record.get("scheduled_date"), toss=toss,
+            status=MatchStatus.IN_PROGRESS, venue_details=venue, lineups=tuple(lineups),
+        )
+        session = MatchSession(match)
+        connection = self.store.connect()
+        try:
+            innings_rows = connection.execute(
+                "SELECT innings_number, batting_team_id, is_closed FROM innings "
+                "WHERE match_id=? ORDER BY innings_number", (match_id,)
+            ).fetchall()
+        finally:
+            connection.close()
+        for row_data in innings_rows:
+            innings_record = self.store.get_innings_record(match_id, int(row_data["innings_number"]))
+            deliveries = innings_record["deliveries"] if innings_record else []
+            batting_team_id = row_data["batting_team_id"]
+            batting_team = next(team for team in teams if team.team_id == batting_team_id)
+            default_ids = [player.player_id for player in batting_team.players[:2]]
+            striker_id = (deliveries[0].get("striker_id") if deliveries else None) or default_ids[0]
+            non_striker_id = (deliveries[0].get("non_striker_id") if deliveries else None) or default_ids[1]
+            session.start_innings(
+                batting_team_id, striker_id=striker_id, non_striker_id=non_striker_id,
+                max_overs=match.format.scheduled_overs,
+            )
+            for row in deliveries:
+                dismissal = None
+                if row.get("dismissal_type"):
+                    dismissal = Dismissal(
+                        DismissalType(row["dismissal_type"]), row["dismissed_player_id"],
+                        row.get("fielder_id"),
+                    )
+                delivery = Delivery(
+                    batter_runs=int(row["batter_runs"]),
+                    extras=Extras(
+                        int(row["wides"]), int(row["no_balls"]), int(row["byes"]),
+                        int(row["leg_byes"]), int(row["penalty_runs"]),
+                    ),
+                    wicket=bool(row["wicket"]),
+                    striker_id=row.get("striker_id"),
+                    non_striker_id=row.get("non_striker_id"),
+                    bowler_id=row.get("bowler_id"),
+                    dismissal=dismissal,
+                    batters_crossed=bool(row.get("batters_crossed", 0)),
+                )
+                session.record_delivery(delivery)
+            if bool(row_data["is_closed"]):
+                session.close_innings()
+        scorer = CricketScorer.__new__(CricketScorer)
+        scorer.match = match
+        scorer.store = self.store
+        scorer.session = session
+        scorer._undo_stack = []
+        self.scorers[match_id] = scorer
+        self._save(scorer)
         return scorer
 
     def dispatch(self, request: dict[str, Any]) -> dict[str, Any]:
