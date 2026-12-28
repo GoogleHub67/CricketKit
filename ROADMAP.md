@@ -21,16 +21,16 @@
 - [x] Add supported dismissal selection, fielder attribution for catches/stumpings and replacement-batter selection.
 - [x] Add bowler selection, strike rotation and last-delivery undo in the Scala UI.
 - [x] Add batting/bowling scorecard views and over-by-over summaries.
-- [x] Add local match-history summary persistence for the Scala UI.
+- [x] Add shared SQLite match history and resume support to the Scala Swing UI.
 - [x] Retain Python SQLite persistence, match history and application-service tests.
 - [x] Keep TypeScript as a small strict compile-time contract layer, without a JavaScript runtime requirement for either desktop app.
 - [x] Add a Windows CMD launcher for the Scala desktop app.
 - [x] Add a cross-platform GitHub Actions packaging workflow for the Scala and Python desktop apps.
 - [ ] Validate Windows, Linux and macOS release artifacts through successful CI runs.
 - [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
-- [x] Add in-progress match reopening with delivery-by-delivery restoration from a local snapshot in the Scala UI.
-- [x] Add match-result entry for wins, ties, draws and no-results, plus a Test follow-on innings choice in the Scala UI.
-- [ ] Wire the Scala Swing screens to the new offline Python JSON-lines service and Scala process client; complete session reconstruction, shared SQLite resume, analytics hydration and removal of Scala-owned scoring/persistence. The protocol/client foundation and Python integration tests are implemented; UI routing remains outstanding.
+- [x] Add restart-safe in-progress match reopening through Python session snapshots and SQLite reconstruction.
+- [ ] Restore match-result entry and Test follow-on workflow through Python service commands.
+- [x] Wire all active Scala Swing scoring screens to the offline Python JSON-lines service; persist/reconstruct sessions in shared SQLite; hydrate scorecards and analytics from Python snapshots; remove Scala-owned scoring and history persistence. Python/Tkinter can also resume Scala-created sessions. Self-contained Python sidecar packaging for Scala release artifacts remains outstanding.
 - [x] Add automated Swing UI interaction smoke tests and run them under Xvfb in CI.
 
 ## Remaining backend hardening
@@ -55,5 +55,5 @@
 ## Scope and architecture
 - Offline-first; no external API is required for scoring.
 - Python is the authoritative application-service and SQLite persistence engine.
-- Scala remains the native desktop presentation layer; its duplicate in-process workflow and separate summary-history file are transitional pending the local service bridge documented in `docs/ARCHITECTURE.md`.
+- Scala is the native desktop presentation layer and delegates scoring, persistence and analytics to Python through the local process bridge documented in `docs/ARCHITECTURE.md`.
 - TypeScript provides a small, strict compile-time contract layer. No JavaScript or Node.js runtime is needed to run either desktop app.
