@@ -85,9 +85,9 @@ def innings_analytics(deliveries: tuple[Delivery, ...] | list[Delivery]) -> Inni
         total += delivery.total_runs
         partnership_runs += delivery.total_runs
         over_runs += delivery.total_runs
-        over_batter_runs += delivery.batter_runs
-        over_extras += delivery.extras.total
-        if delivery.batter_runs in (4, 6):
+        over_batter_runs += delivery.credited_batter_runs
+        over_extras += delivery.extras.total + (delivery.running_runs or 0)
+        if delivery.credited_batter_runs in (4, 6):
             over_boundaries += 1
         if delivery.total_runs == 0:
             over_dots += 1
@@ -232,12 +232,12 @@ def player_innings_figures(
         striker = delivery.striker_id
         if striker is not None:
             values = batting.setdefault(striker, [0, 0, 0, 0, False, None])
-            values[0] += delivery.batter_runs
+            values[0] += delivery.credited_batter_runs
             if not delivery.extras.wides:
                 values[1] += 1
-            if delivery.batter_runs == 4:
+            if delivery.credited_batter_runs == 4:
                 values[2] += 1
-            elif delivery.batter_runs == 6:
+            elif delivery.credited_batter_runs == 6:
                 values[3] += 1
             if delivery.dismissal is not None and delivery.dismissal.player_id == striker:
                 values[4] = True
@@ -248,7 +248,7 @@ def player_innings_figures(
             values = bowling.setdefault(bowler, [0, 0, 0])
             if delivery.is_legal:
                 values[0] += 1
-            values[1] += delivery.batter_runs + delivery.extras.wides + delivery.extras.no_balls
+            values[1] += delivery.credited_batter_runs + delivery.extras.wides + delivery.extras.no_balls + (delivery.running_runs or 0 if delivery.extras.wides else 0)
             if delivery.dismissal is not None and delivery.dismissal.counts_as_bowler_wicket:
                 values[2] += 1
 
