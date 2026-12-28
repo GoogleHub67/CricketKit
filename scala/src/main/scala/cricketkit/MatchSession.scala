@@ -53,6 +53,13 @@ final class MatchSession(initialMatch: Match):
     battingTeams :+= battingTeamId
     inningsOpen = true
 
+  def recordPreDeliveryRunOut(event: PreDeliveryRunOut): Unit =
+    require(inningsOpen, "Start an innings before recording a pre-delivery dismissal")
+    inningsTotals = inningsTotals.updated(
+      inningsTotals.size - 1,
+      inningsTotals.last.recordPreDeliveryRunOut(event)
+    )
+
   def record(delivery: Delivery): Unit =
     require(inningsOpen, "Start an innings before recording deliveries")
     val history = inningsDeliveries.last
