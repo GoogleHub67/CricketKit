@@ -1,6 +1,6 @@
 """Innings-level aggregation and batter lifecycle management."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from cricketkit.scoring.delivery import Delivery, PreDeliveryRunOut
 from cricketkit.scoring.over import Over
@@ -41,6 +41,10 @@ class Innings:
     @property
     def current_over(self) -> Over | None:
         return self._overs[-1] if self._overs and not self._overs[-1].is_complete else None
+
+    @property
+    def pre_delivery_wickets(self) -> tuple[str, ...]:
+        return tuple(self._pre_delivery_wickets)
 
     @property
     def retired_hurt(self) -> tuple[str, ...]:
@@ -86,7 +90,14 @@ class Innings:
 
     @property
     def batting_scorecard(self) -> tuple[BattingCard, ...]:
-        return build_scorecard(self.deliveries)[0]
+        rows = {row.player_id: row for row in build_scorecard(self.deliveries)[0]}
+        for player_id in self._pre_delivery_wickets:
+            existing = rows.get(player_id)
+            if existing is None:
+                rows[player_id] = BattingCard(player_id, 0, 0, 0, 0, "run_out")
+            else:
+                rows[player_id] = replace(existing, dismissal="run_out")
+        return tuple(rows.values())
 
     @property
     def bowling_scorecard(self) -> tuple[BowlingCard, ...]:
