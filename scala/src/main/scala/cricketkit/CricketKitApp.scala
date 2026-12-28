@@ -522,8 +522,12 @@ private[cricketkit] final class CricketKitApp {
           .filter(_.nonEmpty)
       }
       if latestInnings(snapshot).isEmpty then {
-        val firstTeam = array(snapshot, "teams").headOption.map(t => string(t, "team_id")).getOrElse("team-a")
-        startInningsDialog(snapshot, firstTeam)
+        val toss = value(snapshot, "toss")
+        val winner = string(toss, "winner_team_id", "team-a")
+        val decision = string(toss, "decision", "bat")
+        val other = array(snapshot, "teams").find(t => string(t, "team_id") != winner)
+          .map(t => string(t, "team_id")).getOrElse("team-b")
+        startInningsDialog(snapshot, if decision == "bat" then winner else other)
       } else if latestInnings(snapshot).exists(i => value(i, "closed").boolOpt.contains(true)) then {
         val lastBatting = string(latestInnings(snapshot).get, "batting_team_id")
         val nextTeam = array(snapshot, "teams").find(t => string(t, "team_id") != lastBatting)
