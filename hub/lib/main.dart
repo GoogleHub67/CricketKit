@@ -193,7 +193,6 @@ class _HighlightsPageState extends State<HighlightsPage> {
       appBar: AppBar(title: const Text('LATEST HIGHLIGHTS'), actions: [
         IconButton(onPressed: _loading ? null : _refresh, icon: const Icon(Icons.refresh)),
         IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())).then((_) async {
-          final prefs = await SharedPreferences.getInstance();
           _apiKey = await const FlutterSecureStorage().read(key: 'cricketdata_api_key') ?? '';
           if (_apiKey.isNotEmpty) _refresh();
         }), icon: const Icon(Icons.settings_outlined)),
