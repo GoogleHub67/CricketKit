@@ -347,6 +347,10 @@ class Bridge:
             return self.snapshot(scorer)
         if command == "list_matches":
             return {"matches": self.store.list_recent_matches()}
+        supported = {"open_match", "snapshot", "start_innings", "delivery", "undo",
+                     "close_innings", "replace_batter", "pre_delivery_run_out"}
+        if command not in supported:
+            raise ValueError(f"Unsupported command: {command!r}")
         match_id = str(request.get("match_id", ""))
         scorer = self.scorers.get(match_id)
         if scorer is None and command in {"open_match", "snapshot", "start_innings", "delivery", "undo", "close_innings", "replace_batter", "pre_delivery_run_out"}:
