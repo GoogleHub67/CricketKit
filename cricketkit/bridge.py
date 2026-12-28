@@ -167,30 +167,35 @@ class Bridge:
         self.store.initialize()
         self.scorers: dict[str, CricketScorer] = {}
 
+def persist_scorer_snapshot(scorer: CricketScorer) -> None:
+    """Persist the complete live session so either desktop frontend can reopen it."""
+    session = scorer.session
+    scorer.store.save_match(session.match)
+    payload = {
+        "match": _match_to_dict(session.match),
+        "innings": [
+            {"batting_team_id": team_id, "closed": index < len(session.innings) - 1 or session._innings_closed,
+             "state": _innings_to_dict(innings)}
+            for index, (team_id, innings) in enumerate(zip(session.batting_team_ids, session.innings))
+        ],
+        "undo": [_innings_to_dict(item) for item in scorer._undo_stack],
+    }
+    connection = scorer.store.connect()
+    try:
+        with connection:
+            connection.execute(
+                """INSERT INTO match_session_snapshots(match_id, snapshot_json, updated_at)
+                   VALUES (?, ?, CURRENT_TIMESTAMP)
+                   ON CONFLICT(match_id) DO UPDATE SET
+                   snapshot_json=excluded.snapshot_json, updated_at=CURRENT_TIMESTAMP""",
+                (session.match.match_id, json.dumps(payload, separators=(",", ":"))),
+            )
+    finally:
+        connection.close()
+
+
     def _save(self, scorer: CricketScorer) -> None:
-        session = scorer.session
-        scorer.store.save_match(session.match)
-        payload = {
-            "match": _match_to_dict(session.match),
-            "innings": [
-                {"batting_team_id": team_id, "closed": index < len(session.innings) - 1 or session._innings_closed,
-                 "state": _innings_to_dict(innings)}
-                for index, (team_id, innings) in enumerate(zip(session.batting_team_ids, session.innings))
-            ],
-            "undo": [_innings_to_dict(item) for item in scorer._undo_stack],
-        }
-        connection = self.store.connect()
-        try:
-            with connection:
-                connection.execute(
-                    """INSERT INTO match_session_snapshots(match_id, snapshot_json, updated_at)
-                       VALUES (?, ?, CURRENT_TIMESTAMP)
-                       ON CONFLICT(match_id) DO UPDATE SET
-                       snapshot_json=excluded.snapshot_json, updated_at=CURRENT_TIMESTAMP""",
-                    (session.match.match_id, json.dumps(payload, separators=(",", ":"))),
-                )
-        finally:
-            connection.close()
+        persist_scorer_snapshot(scorer)
 
     def _restore(self, match_id: str) -> CricketScorer:
         connection = self.store.connect()
