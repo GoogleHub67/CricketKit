@@ -1,30 +1,229 @@
-"""Offline JSON-lines process bridge for the Scala desktop frontend.
-
-The protocol is deliberately line-oriented: one JSON request per stdin line and
-one JSON response per stdout line. Diagnostics belong on stderr only.
-"""
+"""Offline JSON-lines bridge exposing the Python application service to desktop UIs."""
 from __future__ import annotations
 
 import json
 import os
 import sys
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
 from cricketkit.application import CricketScorer, MatchSetup, create_match
-from cricketkit.matches import MatchFormat, TossDecision
-from cricketkit.scoring import DismissalType
+from cricketkit.match_engine import MatchSession
+from cricketkit.matches import (
+    Match, MatchFormat, MatchStatus, PlayingXI, Team, Toss, TossDecision, Venue,
+)
+from cricketkit.players import Player
+from cricketkit.scoring import (
+    Delivery, Dismissal, DismissalType, Extras, Innings, PreDeliveryRunOut, RunOutDetails,
+)
+from cricketkit.storage import SQLiteStore
+
+
+def _delivery_to_dict(ball: Delivery) -> dict[str, Any]:
+    return {
+        "batter_runs": ball.batter_runs,
+        "extras": {
+            "wides": ball.extras.wides, "no_balls": ball.extras.no_balls,
+            "byes": ball.extras.byes, "leg_byes": ball.extras.leg_byes,
+            "penalty_runs": ball.extras.penalty_runs,
+        },
+        "wicket": ball.wicket,
+        "striker_id": ball.striker_id,
+        "non_striker_id": ball.non_striker_id,
+        "bowler_id": ball.bowler_id,
+        "dismissal": None if ball.dismissal is None else {
+            "kind": ball.dismissal.kind.value, "player_id": ball.dismissal.player_id,
+            "fielder_id": ball.dismissal.fielder_id,
+        },
+        "batters_crossed": ball.batters_crossed,
+        "run_out": None if ball.run_out is None else {
+            "completed_runs": ball.run_out.completed_runs,
+            "crossed_at_dismissal": ball.run_out.crossed_at_dismissal,
+            "ball_touched_fielder": ball.run_out.ball_touched_fielder,
+            "striker_attempting_run": ball.run_out.striker_attempting_run,
+            "wicketkeeper_only": ball.run_out.wicketkeeper_only,
+        },
+        "obstruction_prevented_catch": ball.obstruction_prevented_catch,
+        "obstruction_not_out_end": ball.obstruction_not_out_end,
+        "running_runs": ball.running_runs,
+    }
+
+
+def _delivery_from_dict(value: dict[str, Any]) -> Delivery:
+    extras = value.get("extras", {})
+    dismissal_data = value.get("dismissal")
+    dismissal = None if dismissal_data is None else Dismissal(
+        DismissalType(dismissal_data["kind"]),
+        dismissal_data["player_id"],
+        dismissal_data.get("fielder_id"),
+    )
+    run_data = value.get("run_out")
+    run_out = None if run_data is None else RunOutDetails(**run_data)
+    return Delivery(
+        batter_runs=int(value.get("batter_runs", 0)),
+        extras=Extras(**extras),
+        wicket=bool(value.get("wicket", False)),
+        striker_id=value.get("striker_id"),
+        non_striker_id=value.get("non_striker_id"),
+        bowler_id=value.get("bowler_id"),
+        dismissal=dismissal,
+        batters_crossed=bool(value.get("batters_crossed", False)),
+        run_out=run_out,
+        obstruction_prevented_catch=bool(value.get("obstruction_prevented_catch", False)),
+        obstruction_not_out_end=value.get("obstruction_not_out_end"),
+        running_runs=value.get("running_runs"),
+    )
+
+
+def _innings_to_dict(innings: Innings) -> dict[str, Any]:
+    return {
+        "max_overs": innings.max_overs,
+        "max_wickets": innings.max_wickets,
+        "enforce_bowler_limit": innings.enforce_bowler_limit,
+        "striker_id": innings.striker_id,
+        "non_striker_id": innings.non_striker_id,
+        "deliveries": [_delivery_to_dict(ball) for ball in innings.deliveries],
+        "pre_delivery_wickets": list(innings.pre_delivery_wickets),
+        "retired_hurt": list(innings.retired_hurt),
+        "retired_out": list(innings.retired_out),
+    }
+
+
+def _innings_from_dict(value: dict[str, Any]) -> Innings:
+    innings = Innings(
+        max_overs=value.get("max_overs"),
+        max_wickets=int(value.get("max_wickets", 10)),
+        enforce_bowler_limit=bool(value.get("enforce_bowler_limit", True)),
+    )
+    for item in value.get("deliveries", []):
+        innings.add_delivery(_delivery_from_dict(item))
+    innings._pre_delivery_wickets = list(value.get("pre_delivery_wickets", []))
+    innings._retired_hurt = set(value.get("retired_hurt", []))
+    innings._retired_out = set(value.get("retired_out", []))
+    innings.striker_id = value.get("striker_id")
+    innings.non_striker_id = value.get("non_striker_id")
+    return innings
+
+
+def _match_to_dict(match: Match) -> dict[str, Any]:
+    def team_data(team: Team) -> dict[str, Any]:
+        return {
+            "team_id": team.team_id, "name": team.name,
+            "players": [{"player_id": p.player_id, "name": p.name} for p in team.players],
+        }
+    return {
+        "match_id": match.match_id,
+        "team_a": team_data(match.team_a), "team_b": team_data(match.team_b),
+        "format": match.format.value, "venue": match.venue,
+        "scheduled_date": match.scheduled_date,
+        "toss": None if match.toss is None else {
+            "winner_team_id": match.toss.winner_team_id, "decision": match.toss.decision.value,
+        },
+        "venue_details": None if match.venue_details is None else {
+            "name": match.venue_details.name, "city": match.venue_details.city,
+            "country": match.venue_details.country, "venue_id": match.venue_details.venue_id,
+        },
+        "lineups": [
+            {"team_id": lineup.team_id, "player_ids": list(lineup.player_ids),
+             "captain_id": lineup.captain_id, "wicketkeeper_id": lineup.wicketkeeper_id}
+            for lineup in match.lineups
+        ],
+    }
+
+
+def _match_from_dict(value: dict[str, Any]) -> Match:
+    def team_from(data: dict[str, Any]) -> Team:
+        return Team(
+            data["team_id"], data["name"],
+            tuple(Player(p["player_id"], p["name"]) for p in data["players"]),
+        )
+    a, b = team_from(value["team_a"]), team_from(value["team_b"])
+    toss_data = value.get("toss")
+    venue_data = value.get("venue_details")
+    return Match(
+        match_id=value["match_id"], team_a=a, team_b=b,
+        format=MatchFormat(value["format"]), venue=value.get("venue", ""),
+        scheduled_date=value.get("scheduled_date"),
+        toss=None if toss_data is None else Toss(
+            toss_data["winner_team_id"], TossDecision(toss_data["decision"])
+        ),
+        status=MatchStatus.IN_PROGRESS,
+        venue_details=None if venue_data is None else Venue(**venue_data),
+        lineups=tuple(PlayingXI(
+            item["team_id"], tuple(item["player_ids"]),
+            item["captain_id"], item["wicketkeeper_id"],
+        ) for item in value.get("lineups", [])),
+    )
 
 
 class Bridge:
+    """One local Python process, with sessions durably checkpointed in SQLite."""
+
     def __init__(self, database_path: str | Path) -> None:
         self.database_path = Path(database_path).expanduser()
+        self.store = SQLiteStore(self.database_path)
+        self.store.initialize()
         self.scorers: dict[str, CricketScorer] = {}
+
+    def _save(self, scorer: CricketScorer) -> None:
+        session = scorer.session
+        payload = {
+            "match": _match_to_dict(session.match),
+            "innings": [
+                {"batting_team_id": team_id, "closed": index < len(session.innings) - 1 or session._innings_closed,
+                 "state": _innings_to_dict(innings)}
+                for index, (team_id, innings) in enumerate(zip(session.batting_team_ids, session.innings))
+            ],
+            "undo": [_innings_to_dict(item) for item in scorer._undo_stack],
+        }
+        connection = self.store.connect()
+        try:
+            with connection:
+                connection.execute(
+                    """INSERT INTO match_session_snapshots(match_id, snapshot_json, updated_at)
+                       VALUES (?, ?, CURRENT_TIMESTAMP)
+                       ON CONFLICT(match_id) DO UPDATE SET
+                       snapshot_json=excluded.snapshot_json, updated_at=CURRENT_TIMESTAMP""",
+                    (session.match.match_id, json.dumps(payload, separators=(",", ":"))),
+                )
+        finally:
+            connection.close()
+
+    def _restore(self, match_id: str) -> CricketScorer:
+        connection = self.store.connect()
+        try:
+            row = connection.execute(
+                "SELECT snapshot_json FROM match_session_snapshots WHERE match_id=?",
+                (match_id,),
+            ).fetchone()
+        finally:
+            connection.close()
+        if row is None:
+            raise ValueError("No resumable CricketKit session exists for that match.")
+        payload = json.loads(row["snapshot_json"])
+        match = _match_from_dict(payload["match"])
+        session = MatchSession(match)
+        session.innings = []
+        session.batting_team_ids = []
+        for item in payload.get("innings", []):
+            session.innings.append(_innings_from_dict(item["state"]))
+            session.batting_team_ids.append(item["batting_team_id"])
+        session._innings_closed = bool(
+            payload.get("innings") and payload["innings"][-1].get("closed", False)
+        )
+        scorer = CricketScorer.__new__(CricketScorer)
+        scorer.match = match
+        scorer.store = self.store
+        scorer.session = session
+        scorer._undo_stack = [_innings_from_dict(item) for item in payload.get("undo", [])]
+        self.scorers[match_id] = scorer
+        return scorer
 
     def dispatch(self, request: dict[str, Any]) -> dict[str, Any]:
         command = request.get("command")
         if command == "ping":
-            return {"protocol": 1, "engine": "python", "database": str(self.database_path)}
+            return {"protocol": 2, "engine": "python", "database": str(self.database_path)}
         if command == "create_match":
             setup = MatchSetup(
                 team_a_name=str(request["team_a_name"]),
@@ -41,71 +240,101 @@ class Bridge:
             match = create_match(setup)
             scorer = CricketScorer(match, self.database_path)
             self.scorers[match.match_id] = scorer
-            return {"match_id": match.match_id, "status": "created", "teams": [
-                {"id": match.team_a.team_id, "name": match.team_a.name,
-                 "players": [{"id": p.player_id, "name": p.name} for p in match.team_a.players]},
-                {"id": match.team_b.team_id, "name": match.team_b.name,
-                 "players": [{"id": p.player_id, "name": p.name} for p in match.team_b.players]},
-            ]}
-        supported = {"start_innings", "delivery", "undo", "close_innings", "snapshot", "list_matches"}
-        if command not in supported:
-            raise ValueError(f"Unsupported command: {command!r}")
+            self._save(scorer)
+            return self.snapshot(scorer)
+        if command == "list_matches":
+            return {"matches": self.store.list_recent_matches()}
         match_id = str(request.get("match_id", ""))
         scorer = self.scorers.get(match_id)
-        if command != "list_matches" and scorer is None:
-            raise ValueError("Match is not active in this bridge process.")
+        if scorer is None and command in {"open_match", "snapshot", "start_innings", "delivery", "undo", "close_innings", "replace_batter", "pre_delivery_run_out"}:
+            scorer = self._restore(match_id)
+        if scorer is None:
+            raise ValueError("Unknown or inactive match. Open a saved match first.")
+        if command == "open_match" or command == "snapshot":
+            return self.snapshot(scorer)
         if command == "start_innings":
             scorer.start_innings(
                 str(request["batting_team_id"]), str(request["striker_id"]),
                 str(request["non_striker_id"]), max_overs=request.get("max_overs"),
                 follow_on=bool(request.get("follow_on", False)),
             )
+            self._save(scorer)
             return self.snapshot(scorer)
         if command == "delivery":
+            run_data = request.get("run_out")
             scorer.record_delivery(
                 batter_runs=int(request.get("batter_runs", 0)),
                 wides=int(request.get("wides", 0)), no_balls=int(request.get("no_balls", 0)),
                 byes=int(request.get("byes", 0)), leg_byes=int(request.get("leg_byes", 0)),
                 penalty_runs=int(request.get("penalty_runs", 0)),
                 bowler_id=str(request["bowler_id"]),
-                dismissal_type=(DismissalType(request["dismissal_type"])
-                                if request.get("dismissal_type") else None),
+                dismissal_type=DismissalType(request["dismissal_type"]) if request.get("dismissal_type") else None,
                 dismissed_player_id=request.get("dismissed_player_id"),
                 fielder_id=request.get("fielder_id"),
+                run_out=RunOutDetails(**run_data) if run_data else None,
+                obstruction_prevented_catch=bool(request.get("obstruction_prevented_catch", False)),
+                obstruction_not_out_end=request.get("obstruction_not_out_end"),
+                batters_crossed=bool(request.get("batters_crossed", False)),
+                running_runs=request.get("running_runs"),
             )
+            self._save(scorer)
+            return self.snapshot(scorer)
+        if command == "pre_delivery_run_out":
+            scorer.record_pre_delivery_run_out(PreDeliveryRunOut(**request["event"]))
+            self._save(scorer)
+            return self.snapshot(scorer)
+        if command == "replace_batter":
+            scorer.replace_batter(str(request["player_id"]), end=str(request["end"]))
+            self._save(scorer)
             return self.snapshot(scorer)
         if command == "undo":
             scorer.undo_last_delivery()
+            self._save(scorer)
             return self.snapshot(scorer)
         if command == "close_innings":
             scorer.close_innings()
+            self._save(scorer)
             return self.snapshot(scorer)
-        if command == "snapshot":
-            return self.snapshot(scorer)
-        if command == "list_matches":
-            store = scorer.store if scorer else None
-            if store is None:
-                from cricketkit.storage import SQLiteStore
-                store = SQLiteStore(self.database_path)
-                store.initialize()
-            return {"matches": store.list_recent_matches()}
         raise ValueError(f"Unsupported command: {command!r}")
 
     @staticmethod
     def snapshot(scorer: CricketScorer) -> dict[str, Any]:
-        innings = scorer.current_innings
-        if innings is None and scorer.session.innings:
-            innings = scorer.session.innings[-1]
+        match = scorer.session.match
+        innings_data = []
+        for number, innings in enumerate(scorer.session.innings, start=1):
+            batting = [
+                {"player_id": row.player_id, "runs": row.runs, "balls": row.balls_faced,
+                 "fours": row.fours, "sixes": row.sixes, "dismissal": row.dismissal}
+                for row in innings.batting_scorecard
+            ]
+            bowling = [
+                {"player_id": row.player_id, "legal_balls": row.legal_balls,
+                 "runs": row.runs_conceded, "wickets": row.wickets,
+                 "maidens": row.maidens, "wides": row.wides, "no_balls": row.no_balls}
+                for row in innings.bowling_scorecard
+            ]
+            innings_data.append({
+                "number": number,
+                "batting_team_id": scorer.session.batting_team_ids[number - 1],
+                "runs": innings.total_runs, "wickets": innings.wickets,
+                "legal_balls": innings.legal_balls, "overs": innings.overs,
+                "striker_id": innings.striker_id, "non_striker_id": innings.non_striker_id,
+                "closed": number < len(scorer.session.innings) or scorer.session._innings_closed,
+                "deliveries": [_delivery_to_dict(ball) for ball in innings.deliveries],
+                "pre_delivery_wickets": list(innings.pre_delivery_wickets),
+                "batting": batting, "bowling": bowling,
+            })
         return {
-            "match_id": scorer.match.match_id,
-            "innings": None if innings is None else {
-                "runs": innings.total_runs,
-                "wickets": innings.wickets,
-                "legal_balls": innings.legal_balls,
-                "overs": f"{innings.legal_balls // 6}.{innings.legal_balls % 6}",
-                "striker_id": innings.striker_id,
-                "non_striker_id": innings.non_striker_id,
-            },
+            "match_id": match.match_id,
+            "format": match.format.value,
+            "venue": match.venue,
+            "status": match.status.value,
+            "teams": [
+                {"team_id": team.team_id, "name": team.name,
+                 "players": [{"player_id": p.player_id, "name": p.name} for p in team.players]}
+                for team in (match.team_a, match.team_b)
+            ],
+            "innings": innings_data,
             "can_undo": scorer.can_undo,
         }
 
@@ -122,7 +351,7 @@ def main() -> int:
             if not isinstance(request, dict):
                 raise ValueError("Each request must be a JSON object.")
             response = {"ok": True, "result": bridge.dispatch(request)}
-        except Exception as exc:  # protocol boundary: return a structured error
+        except Exception as exc:
             response = {"ok": False, "error": str(exc), "type": type(exc).__name__}
         sys.stdout.write(json.dumps(response, separators=(",", ":")) + "\n")
         sys.stdout.flush()
