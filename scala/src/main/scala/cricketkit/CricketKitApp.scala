@@ -475,6 +475,28 @@ private final class CricketKitApp {
           val out = inn.balls.exists(b => b.dismissedPlayer.contains(name))
           scorecardModel.addElement(f"  BAT  $name%-22s  $scored%3d  balls ${faced.size}%3d  SR ${(if (faced.isEmpty) 0.0 else scored * 100.0 / faced.size)}%.1f  ${if (out) "out" else "not out"}")
         }
+        var standRuns = 0
+        var standNumber = 1
+        inn.balls.foreach { ball =>
+          standRuns += ball.totalRuns
+          if (ball.dismissedPlayer.nonEmpty) {
+            scorecardModel.addElement(s"  PARTNERSHIP $standNumber: $standRuns runs")
+            standNumber += 1
+            standRuns = 0
+          }
+        }
+        if (standRuns > 0 || standNumber == 1) scorecardModel.addElement(s"  PARTNERSHIP $standNumber: $standRuns runs (current)")
+        val spellGroups = scala.collection.mutable.ArrayBuffer.empty[(String, Vector[Ball])]
+        inn.balls.foreach { ball =>
+          if (spellGroups.isEmpty || spellGroups.last._1 != ball.bowler) spellGroups += ((ball.bowler, Vector(ball)))
+          else spellGroups(spellGroups.size - 1) = (ball.bowler, spellGroups.last._2 :+ ball)
+        }
+        spellGroups.foreach { case (bowler, balls) =>
+          val legal = balls.count(_.legal)
+          val conceded = balls.map(b => b.batterRuns + b.extras.wides + b.extras.noBalls).sum
+          val wickets = balls.count(b => b.dismissal.exists(k => Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket).contains(k)))
+          scorecardModel.addElement(s"  SPELL $bowler: ${legal / 6}.${legal % 6} ov, $conceded runs, $wickets wickets")
+        }
         val bowlers = inn.balls.map(_.bowler).distinct
         bowlers.foreach { name =>
           val faced = inn.balls.filter(_.bowler == name)
