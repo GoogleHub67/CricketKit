@@ -153,6 +153,12 @@ class Innings:
             raise ValueError("Both batting positions must be filled before recording a delivery.")
         if delivery.dismissal is not None and delivery.dismissal.player_id not in (striker, non_striker):
             raise ValueError("Dismissed player must be one of the active batters.")
+        striker_only = {
+            "bowled", "caught", "lbw", "stumped", "hit_wicket", "hit_ball_twice"
+        }
+        if delivery.dismissal is not None and delivery.dismissal.kind.value in striker_only:
+            if delivery.dismissal.player_id != striker:
+                raise ValueError("This dismissal type can only dismiss the striker.")
 
         over = self.current_over
         if delivery.bowler_id is not None:
@@ -184,17 +190,11 @@ class Innings:
                 if delivery.run_out is not None
                 else delivery.batters_crossed
             )
-            if delivery.dismissal is not None and delivery.dismissal.kind.value == "run_out" and not crossed:
-                # Law 18.12.1.2: return the not-out batter to the wicket they left.
+            if crossed and delivery.dismissal is not None and delivery.dismissal.kind.value == "run_out":
                 striker, non_striker = non_striker, striker
             if delivery.is_legal and over.is_complete:
                 striker, non_striker = non_striker, striker
             if delivery.dismissal is not None:
-                striker_only = {
-                    "bowled", "caught", "lbw", "stumped", "hit_wicket", "hit_ball_twice"
-                }
-                if delivery.dismissal.kind.value in striker_only and delivery.dismissal.player_id != striker:
-                    raise ValueError("This dismissal type can only dismiss the striker.")
                 if delivery.dismissal.player_id == striker:
                     striker = None
                 elif delivery.dismissal.player_id == non_striker:
