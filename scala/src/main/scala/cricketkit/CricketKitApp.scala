@@ -366,7 +366,7 @@ private final class CricketKitApp {
         throw new IllegalArgumentException("A bowler cannot bowl consecutive overs. Select a different bowler.")
       val legalByBowler = current.balls.count(b => b.bowler == current.bowler && b.legal)
       current.maxBowlerOvers.foreach { limit =>
-        require(!((extras.wides == 0 && extras.noBalls == 0) && legalByBowler >= limit * 6),
+        require(legalByBowler < limit * 6,
           s"Bowler has reached the maximum allocation of $limit overs.")
       }
       val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker)
