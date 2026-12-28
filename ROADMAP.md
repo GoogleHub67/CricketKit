@@ -26,12 +26,12 @@
 - [x] Keep TypeScript as a small strict compile-time contract layer, without a JavaScript runtime requirement for either desktop app.
 - [x] Add a Windows CMD launcher for the Scala desktop app.
 - [x] Add a cross-platform GitHub Actions packaging workflow for the Scala and Python desktop apps.
-- [ ] Bundle the Python scoring service/runtime as a sidecar in Scala desktop release artifacts.
+- [x] Bundle the Python 3.11 scoring service/runtime and dependencies as a platform-native PyInstaller sidecar in Scala MSI, DEB, RPM, DMG and portable archive artifacts; resolve and launch the sidecar automatically from the packaged application.
 - [ ] Validate Windows, Linux and macOS release artifacts through successful CI runs.
 - [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
 - [x] Add restart-safe in-progress match reopening through Python session snapshots and SQLite reconstruction.
 - [x] Restore match-result entry and Test follow-on workflow through Python service commands.
-- [x] Wire all active Scala Swing scoring screens to the offline Python JSON-lines service; persist/reconstruct sessions in shared SQLite; hydrate scorecards and analytics from Python snapshots; remove Scala-owned scoring and history persistence. Python/Tkinter can also resume Scala-created sessions. Self-contained Python sidecar packaging for Scala release artifacts remains outstanding.
+- [x] Wire all active Scala Swing scoring screens to the offline Python JSON-lines service; persist/reconstruct sessions in shared SQLite; hydrate scorecards and analytics from Python snapshots; remove Scala-owned scoring and history persistence. Python/Tkinter can also resume Scala-created sessions.
 - [x] Add automated Swing UI interaction smoke tests and run them under Xvfb in CI.
 
 ## Remaining backend hardening
