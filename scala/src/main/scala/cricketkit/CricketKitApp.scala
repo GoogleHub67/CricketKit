@@ -526,7 +526,7 @@ private final class CricketKitApp {
         case "Hit wicket" => DismissalType.HitWicket
         case _ => DismissalType.ObstructingField
       }
-      val f = if (Set(DismissalType.Caught, DismissalType.Stumped).contains(dismissal)) Some(fielder.getSelectedItem.toString) else None
+      val f = if (Set(DismissalType.Caught, DismissalType.Stumped, DismissalType.RunOut).contains(dismissal)) Some(fielder.getSelectedItem.toString) else None
       val extras = deliveryType.getSelectedItem.toString match {
         case "Wide" => Extras(wides = 1)
         case "No-ball" => Extras(noBalls = 1)
