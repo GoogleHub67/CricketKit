@@ -704,14 +704,14 @@ private[cricketkit] final class CricketKitApp {
         spellRows += f"${playerName(snapshot, string(row, "bowler_id"))}%-22s ${int(row, "spell_number")}%5d ${legal / 6}.${legal % 6}  ${int(row, "runs")}%4d ${int(row, "wickets")}%4d $economy%5.2f"
       }
     }
-    spellText.setText(spellRows.mkString("\\n"))
+    spellText.setText(spellRows.mkString("\n"))
     val matchAnalytics = value(snapshot, "match_analytics")
     val comparison = value(matchAnalytics, "innings_comparison")
     comparisonText.setText(
       if comparison == ujson.Null then "Innings comparison becomes available after the second innings."
-      else s"First innings: ${int(comparison, "first_runs")}/${int(comparison, "first_wickets")}\\n" +
-        s"Second innings: ${int(comparison, "second_runs")}/${int(comparison, "second_wickets")}\\n" +
-        s"Run difference: ${int(comparison, "run_difference")}\\n" +
+      else s"First innings: ${int(comparison, "first_runs")}/${int(comparison, "first_wickets")}\n" +
+        s"Second innings: ${int(comparison, "second_runs")}/${int(comparison, "second_wickets")}\n" +
+        s"Run difference: ${int(comparison, "run_difference")}\n" +
         s"Run-rate difference: ${value(comparison, "run_rate_difference").numOpt.getOrElse(0.0)}\\n" +
         s"Leader: ${string(comparison, "leader")}"
     )
