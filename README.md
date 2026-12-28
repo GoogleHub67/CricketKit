@@ -4,7 +4,7 @@ An offline-first, multi-language cricket scoring toolkit and desktop match score
 
 ## v1.10.0: Native desktop scorer
 
-CricketKit now has a native desktop interface written in Scala. The UI uses Java Swing from the JDK, so it does not need JavaFX, a browser, Node.js, or a JavaScript runtime.
+CricketKit now has a native desktop interface written in Scala. The UI uses Java Swing from the JDK and delegates all match operations to the Python application service over a local JSON-lines process. It does not need JavaFX, a browser, Node.js, or a JavaScript runtime.
 
 ### Scala desktop features
 - Create matches with two teams, 11-player squads, format, toss and optional venue.
@@ -19,11 +19,11 @@ CricketKit now has a native desktop interface written in Scala. The UI uses Java
 - Enforce the limited-overs maximum allocation per bowler (one-fifth of the innings, rounded up) and prevent consecutive overs by the same bowler. Test matches have no per-bowler over cap.
 - View complete bowling figures: overs, maidens, runs conceded, wickets, wides, no-balls and economy, alongside batting figures and over-by-over summaries.
 - Open dedicated **Fielding**, **Fall of wickets** and **Player of the match** tabs. Fielding figures aggregate attributed catches, stumpings and run-outs across the match; the fall-of-wicket view shows wicket number, team score, dismissed batter and over; the player-of-the-match tab provides a transparent shortlist scored from batting runs, bowler-credited wickets and attributed fielding dismissals. The shortlist is an aid, not an official award decision.
-- Save match summaries locally and browse recent match history.
+- Browse and resume matches from the same SQLite database used by the Python/Tkinter frontend. Match sessions, undo state and analytics are hydrated from the Python service.
 
 ### Run the Scala desktop app
 
-Install **JDK 17 or newer** and **Scala CLI** first. On Windows, the recommended way to start CricketKit is the included launcher. Open Command Prompt in the repository directory and run:
+Install **JDK 17 or newer**, **Scala CLI**, and **Python 3.11** first. The Scala UI uses the Python engine, so the Python package must be importable from the repository checkout. On Windows, the recommended way to start CricketKit is the included launcher. Open Command Prompt in the repository directory and run:
 
 ```cmd
 run-cricketkit.cmd
@@ -37,7 +37,7 @@ You can also launch the app directly from the repository root with:
 scala-cli run scala --main-class cricketkit.CricketKitApp
 ```
 
-The Scala desktop app stores its match-history summaries in `%USERPROFILE%\\.cricketkit\\scala-match-history.tsv`. It works offline.
+The Scala and Python desktop apps both use `%USERPROFILE%\\.cricketkit\\cricketkit.db` on Windows (or `~/.cricketkit/cricketkit.db` on Linux/macOS). Session snapshots, match metadata, innings and deliveries are persisted in the same versioned SQLite database. Either frontend can reopen a saved match. The service is local and does not open a network port.
 
 ### Run the Python desktop scorer
 
@@ -47,7 +47,7 @@ The earlier Python/Tkinter scorer remains available:
 py -3.11 -m cricketkit.app
 ```
 
-The Python scorer uses SQLite at `%USERPROFILE%\\.cricketkit\\cricketkit.db` and retains its application-service persistence and history functionality. The repository uses versioned SQLite migrations (`PRAGMA user_version` plus a `schema_migrations` history table), adopts existing unversioned databases as the initial schema version, and rejects databases created by a newer incompatible CricketKit build. SQLite writes use WAL mode, a bounded busy timeout and `BEGIN IMMEDIATE` transactions to serialize competing repository updates.
+The Python scorer uses the same SQLite database as the Scala frontend. Match history now includes a **Resume selected match** action. Both applications persist restart-safe session snapshots, including active batter positions, innings configuration and undo state. The repository uses versioned SQLite migrations (`PRAGMA user_version` plus a `schema_migrations` history table), adopts existing unversioned databases, and rejects databases created by a newer incompatible CricketKit build. SQLite writes use WAL mode, a bounded busy timeout and `BEGIN IMMEDIATE` transactions.
 
 ## Downloadable desktop builds
 
@@ -58,7 +58,7 @@ The **Build all bins** GitHub Actions workflow builds both desktop applications 
 | Scala desktop scorer | MSI installer + portable ZIP | DEB + RPM installers + TAR.GZ | DMG + ZIP |
 | Python/Tkinter scorer | ZIP containing the executable | TAR.GZ containing the executable | ZIP containing the app bundle |
 
-The Scala packages include a Java runtime. The Python packages bundle the Python runtime and application dependencies. End users do not need to install Scala CLI or Python separately.
+The Scala packages include a Java runtime. The Python packages bundle the Python runtime and application dependencies. **The Scala distributables do not yet bundle the Python scoring sidecar**, so those packages still require a compatible Python 3.11 installation and the CricketKit Python package. A fully self-contained Scala release package remains release-hardening work.
 
 To publish a GitHub Release, push a version tag such as `v1.10.0`. The workflow builds on each target operating system and attaches the resulting packages to that release. You can also run **Build all bins** manually from the Actions tab; manual runs upload downloadable workflow artifacts without publishing a GitHub Release.
 
@@ -112,8 +112,8 @@ npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
 - `typescript/`: strict compile-time contracts for match and scoring data.
 - `tests/`: Python backend and application-service tests.
 
-The Scala desktop frontend currently runs its own in-process scoring workflow and writes a separate lightweight match-history file. It does not yet call the Python application service or read/write the Python SQLite database. The Python and Scala scorers are therefore separate applications at this stage, not a shared live client/server stack.
+The Python application service and versioned SQLite repository are the single authoritative scoring engine. The Scala Swing frontend sends match setup, innings, delivery, dismissal, replacement, undo and close commands through the offline JSON-lines bridge. It renders scorecards and analytics from service snapshots and has no independent scoring model or match-history file. Python and Scala share `~/.cricketkit/cricketkit.db` (Windows: `%USERPROFILE%\\.cricketkit\\cricketkit.db`), and both frontends can resume persisted sessions.
 
-The Python application service is the selected authoritative workflow engine. An offline JSON-lines service process (`python -m cricketkit.bridge`) and a Scala process client now exist, with Python protocol tests for match creation, scoring, undo and SQLite persistence. The Swing screens have not yet been routed through that client, so the Scala app remains a transitional standalone scorer for now. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for exact status and remaining acceptance criteria.
+The SQLite schema includes durable session snapshots plus innings configuration and active batter positions. Older Python-created matches without a session snapshot can be reconstructed from their relational delivery records. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for protocol details and remaining release-packaging work.
 
 See [ROADMAP.md](ROADMAP.md) for implementation status and remaining work.
