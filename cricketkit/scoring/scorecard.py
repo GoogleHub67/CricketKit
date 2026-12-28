@@ -66,7 +66,7 @@ def build_scorecard(deliveries: tuple[Delivery, ...]) -> tuple[tuple[BattingCard
             row_b = bowlers.setdefault(bowler, {
                 "balls": 0, "runs": 0, "wickets": 0, "wides": 0, "no_balls": 0, "maidens": 0
             })
-            conceded = ball.credited_batter_runs + ball.extras.wides + ball.extras.no_balls
+            conceded = ball.credited_batter_runs + ball.extras.wides + ball.extras.no_balls + (ball.running_runs or 0 if ball.extras.wides else 0)
             row_b["balls"] += int(ball.is_legal)
             row_b["runs"] += conceded
             row_b["wides"] += ball.extras.wides
