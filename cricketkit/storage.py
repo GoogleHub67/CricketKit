@@ -23,6 +23,8 @@ class SQLiteStore:
         return connection
 
     def initialize(self) -> None:
+        database = Path(self.database_path).expanduser()
+        database.parent.mkdir(parents=True, exist_ok=True)
         schema_path = Path(__file__).resolve().parent / "schema.sql"
         connection = self.connect()
         try:
