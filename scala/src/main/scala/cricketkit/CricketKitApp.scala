@@ -413,6 +413,20 @@ private final class CricketKitApp {
           obstructionNotOutEnd = Some(if (strikerEnd) "striker" else "non_striker")
         }
       }
+      val modelDismissal = dismissal.map { case (kind, player, fielderId) => Dismissal(kind, player, fielderId) }
+      val _validated = Delivery(
+        batterRuns = runs,
+        extras = extras,
+        dismissal = modelDismissal,
+        strikerId = Some(current.striker),
+        nonStrikerId = Some(current.nonStriker),
+        bowlerId = Some(current.bowler),
+        battersCrossed = runOutDetails.exists(_.crossedAtDismissal) || obstructionCrossed,
+        runOut = runOutDetails,
+        obstructionPreventedCatch = obstructionPreventedCatch,
+        obstructionNotOutEnd = obstructionNotOutEnd,
+        runningRuns = Some(0)
+      )
       val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker,
         runOutDetails, obstructionPreventedCatch, obstructionNotOutEnd, obstructionCrossed)
       var next = current.copy(balls = current.balls :+ ball)
@@ -439,9 +453,13 @@ private final class CricketKitApp {
         val team = m.team(current.battingTeam)
         val replacement = team.players.map(_.name).filterNot(n => next.dismissed.contains(n) || n == next.striker || n == next.nonStriker)
         if (replacement.nonEmpty) {
+          val replacementEnd =
+            if (dismissalType.contains(DismissalType.ObstructingField) && obstructionPreventedCatch)
+              obstructionNotOutEnd.get
+            else if (dismissedAtStriker) "striker" else "non_striker"
           val selected = JOptionPane.showInputDialog(frame, "Select replacement batter", "Wicket", JOptionPane.PLAIN_MESSAGE, null, replacement.toArray, replacement.head)
           if (selected != null) {
-            if (dismissedAtStriker) next = next.copy(striker = selected.toString)
+            if (replacementEnd == "striker") next = next.copy(striker = selected.toString)
             else next = next.copy(nonStriker = selected.toString)
           }
         }
