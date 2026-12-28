@@ -279,12 +279,22 @@ class Bridge:
             batting_team_id = row_data["batting_team_id"]
             batting_team = next(team for team in teams if team.team_id == batting_team_id)
             default_ids = [player.player_id for player in batting_team.players[:2]]
-            striker_id = (deliveries[0].get("striker_id") if deliveries else None) or default_ids[0]
-            non_striker_id = (deliveries[0].get("non_striker_id") if deliveries else None) or default_ids[1]
+            striker_id = (deliveries[0].get("striker_id") if deliveries else None) or (
+                innings_record.get("striker_id") if innings_record else None
+            ) or default_ids[0]
+            non_striker_id = (deliveries[0].get("non_striker_id") if deliveries else None) or (
+                innings_record.get("non_striker_id") if innings_record else None
+            ) or default_ids[1]
+            stored_limit = innings_record.get("max_overs") if innings_record else None
             session.start_innings(
                 batting_team_id, striker_id=striker_id, non_striker_id=non_striker_id,
-                max_overs=match.format.scheduled_overs,
+                max_overs=stored_limit if stored_limit is not None else match.format.scheduled_overs,
             )
+            if innings_record:
+                session.current_innings.max_wickets = int(innings_record.get("max_wickets") or 10)
+                session.current_innings.enforce_bowler_limit = bool(
+                    innings_record.get("enforce_bowler_limit", match.format.value != "test")
+                )
             for row in deliveries:
                 current = session.current_innings
                 if current is not None:
