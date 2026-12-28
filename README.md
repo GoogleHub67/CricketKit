@@ -13,8 +13,9 @@ CricketKit now has a native desktop interface written in Scala. The UI uses Java
 - Record 0, 1, 2, 3, 4 and 6 with quick-scoring buttons.
 - Record wides, no-balls, byes and leg-byes.
 - Record supported dismissals, attribute fielders for catches/stumpings, and select replacement batters.
-- Change the bowler, rotate strike, track overs and undo the last delivery.
-- View batting and bowling figures and over-by-over summaries.
+- Change the bowler only between overs, rotate strike, track overs and undo the last delivery.
+- Enforce the limited-overs maximum allocation per bowler (one-fifth of the innings, rounded up) and prevent consecutive overs by the same bowler. Test matches have no per-bowler over cap.
+- View complete bowling figures: overs, maidens, runs conceded, wickets, wides, no-balls and economy, alongside batting figures and over-by-over summaries.
 - Save match summaries locally and browse recent match history.
 
 ### Run the Scala desktop app
