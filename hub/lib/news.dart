@@ -14,12 +14,17 @@ class CricketNewsApi {
   static Future<List<CricketArticle>> fetch() async {
     final response = await http.get(Uri.parse(feedUrl), headers: {'Accept': 'application/rss+xml, application/xml, text/xml'}).timeout(const Duration(seconds: 18));
     if (response.statusCode != 200) throw Exception('ESPNcricinfo news returned HTTP ${response.statusCode}.');
-    final document = XmlDocument.parse(response.body);
+    return parseFeed(response.body);
+  }
+
+  static List<CricketArticle> parseFeed(String source) {
+    final document = XmlDocument.parse(source);
     final items = document.findAllElements('item');
     return items.map((item) {
       String value(String name) => item.getElement(name)?.innerText.trim() ?? '';
       final enclosure = item.getElement('enclosure')?.getAttribute('url');
-      final media = item.findElements('media:content').firstOrNull?.getAttribute('url');
+      final mediaItems = item.findElements('media:content');
+      final media = mediaItems.isEmpty ? null : mediaItems.first.getAttribute('url');
       final link = value('link');
       return CricketArticle(
         title: value('title'),
