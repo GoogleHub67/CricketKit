@@ -34,7 +34,7 @@ The API key is entered in Settings and stored using platform secure storage (App
     flutter build apk
     flutter build ipa
 
-Windows/Linux/macOS builds require the relevant Flutter desktop toolchains. Android requires Android SDK tooling. iOS requires macOS with Xcode and signing configuration.
+Windows/Linux/macOS builds require the relevant Flutter desktop toolchains. Android requires Android SDK tooling. iOS app compilation can be checked on macOS with --no-codesign. A distributable IPA requires Xcode signing certificates, a provisioning profile and an Apple developer team.
 
 ## API behaviour
 
