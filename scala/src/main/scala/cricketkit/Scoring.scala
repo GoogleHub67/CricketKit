@@ -84,6 +84,7 @@ final case class Delivery(
     battersCrossed: Boolean = false,
     runOut: Option[RunOutDetails] = None,
     obstructionPreventedCatch: Boolean = false,
+    obstructionNotOutEnd: Option[String] = None,
     runningRuns: Option[Int] = None
 ):
   require(batterRuns >= 0, "Batter runs cannot be negative")
@@ -95,6 +96,10 @@ final case class Delivery(
   require(extras.byes == 0 && extras.legByes == 0 || batterRuns == 0,
     "Byes and leg-byes cannot be combined with batter runs")
   require(runningRuns.forall(_ >= 0), "Running runs cannot be negative")
+  require(obstructionNotOutEnd.forall(end => end == "striker" || end == "non_striker"),
+    "Obstruction end must be striker or non-striker")
+  require(!obstructionPreventedCatch || !dismissal.exists(_.kind == DismissalType.ObstructingField) || obstructionNotOutEnd.nonEmpty,
+    "The fielding captain's end choice is required when obstruction prevents a catch")
   require(runOut.isEmpty || dismissal.exists(_.kind == DismissalType.RunOut),
     "Run-out details require a Run out dismissal")
   require(runOut.forall(details =>
@@ -102,7 +107,7 @@ final case class Delivery(
   ), "The striker is not out Run out on this No-ball wicketkeeper-only exception")
   require(runOut.forall(_.completedRuns == batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)),
     "Completed runs must equal batter runs plus completed byes/leg-byes")
-  require(!battersCrossed || dismissal.exists(_.kind == DismissalType.RunOut),
+  require(!battersCrossed || dismissal.exists(d => Set(DismissalType.RunOut, DismissalType.ObstructingField).contains(d.kind)),
     "Batters can only be marked as crossed on a run-out")
   require(dismissal.forall(_.isValidOn(extras)), "Dismissal is not valid for this delivery")
 
