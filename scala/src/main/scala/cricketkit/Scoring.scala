@@ -95,6 +95,7 @@ final case class Delivery(
     "Striker and non-striker must be different players")
   require(extras.byes == 0 && extras.legByes == 0 || batterRuns == 0,
     "Byes and leg-byes cannot be combined with batter runs")
+  require(extras.wides == 0 || batterRuns == 0, "Wides cannot be combined with batter runs")
   require(runningRuns.forall(_ >= 0), "Running runs cannot be negative")
   require(obstructionNotOutEnd.forall(end => end == "striker" || end == "non_striker"),
     "Obstruction end must be striker or non-striker")
