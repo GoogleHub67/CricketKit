@@ -302,6 +302,8 @@ class CricketKitApp(tk.Tk):
                         parent=self,
                     )
                 completed = batter_runs
+                if self.extra_var.get() == "Wide":
+                    completed += running_runs or 0
                 if self.extra_var.get() == "Bye":
                     completed += 1
                 elif self.extra_var.get() == "Leg-bye":
@@ -319,7 +321,7 @@ class CricketKitApp(tk.Tk):
                     "Did the obstruction or distraction prevent the striker being caught?",
                     parent=self,
                 )
-            if self.extra_var.get() in ("Wide", "No-ball"):
+            if self.extra_var.get() == "Wide":
                 running_runs = simpledialog.askinteger(
                     "Running extras", "Completed runs by running, excluding the Wide/No-ball penalty:",
                     minvalue=0, initialvalue=0, parent=self,
