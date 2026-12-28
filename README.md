@@ -114,6 +114,6 @@ npx --yes --package typescript tsc --noEmit -p typescript/tsconfig.json
 
 The Scala desktop frontend currently runs its own in-process scoring workflow and writes a separate lightweight match-history file. It does not yet call the Python application service or read/write the Python SQLite database. The Python and Scala scorers are therefore separate applications at this stage, not a shared live client/server stack.
 
-The Python application service is the selected authoritative workflow engine. The Scala Swing frontend is still transitioning from its standalone scorer to the shared local service and SQLite repository; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the decision and remaining acceptance criteria.
+The Python application service is the selected authoritative workflow engine. An offline JSON-lines service process (`python -m cricketkit.bridge`) and a Scala process client now exist, with Python protocol tests for match creation, scoring, undo and SQLite persistence. The Swing screens have not yet been routed through that client, so the Scala app remains a transitional standalone scorer for now. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for exact status and remaining acceptance criteria.
 
 See [ROADMAP.md](ROADMAP.md) for implementation status and remaining work.
