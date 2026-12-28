@@ -108,20 +108,25 @@ final case class Delivery(
   require(runOut.forall(_.completedRuns == batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)),
     "Completed runs must equal batter runs plus completed byes/leg-byes")
   require(!battersCrossed || dismissal.exists(d => Set(DismissalType.RunOut, DismissalType.ObstructingField).contains(d.kind)),
-    "Batters can only be marked as crossed on a run-out")
+    "Crossing can only be recorded for Run out or Obstructing the field")
   require(dismissal.forall(_.isValidOn(extras)), "Dismissal is not valid for this delivery")
 
   private def penaltyRuns: Int = extras.wides + extras.noBalls + extras.penaltyRuns
   def totalRuns: Int = dismissal.map(_.kind) match
     case Some(DismissalType.RunOut) =>
-      runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes) + penaltyRuns
+      runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)) + penaltyRuns
     case Some(DismissalType.ObstructingField) =>
       if obstructionPreventedCatch then penaltyRuns
       else batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0) + penaltyRuns
     case Some(_) => penaltyRuns
     case None => batterRuns + extras.total + runningRuns.getOrElse(0)
-  def completedRunningRuns: Int =
-    runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0))
+  def completedRunningRuns: Int = dismissal.map(_.kind) match
+    case Some(DismissalType.RunOut) =>
+      runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0))
+    case Some(DismissalType.ObstructingField) =>
+      if obstructionPreventedCatch then 0 else batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)
+    case Some(_) => 0
+    case None => batterRuns + extras.byes + extras.legByes + runningRuns.getOrElse(0)
   def isWicket: Boolean = wicket || dismissal.nonEmpty
   def isLegal: Boolean = extras.wides == 0 && extras.noBalls == 0
 
