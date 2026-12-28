@@ -218,3 +218,4 @@ def test_bridge_supports_test_follow_on_command(tmp_path):
         "follow_on": True,
     })
     assert followed_on["innings"][-1]["batting_team_id"] == "team-b"
+    assert followed_on["match_analytics"]["innings_comparison"]["leader"] == "level"
