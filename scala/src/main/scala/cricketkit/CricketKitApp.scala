@@ -490,9 +490,15 @@ private[cricketkit] final class CricketKitApp {
           .map(d => value(d, "bowler_id").strOpt.getOrElse(""))
           .filter(_.nonEmpty)
       }
-      if latestInnings(snapshot).isEmpty || latestInnings(snapshot).exists(i => value(i, "closed").boolOpt.contains(true)) then
-        showError("This match has no active innings. Start its next innings from the match centre.")
-      else showScoring()
+      if latestInnings(snapshot).isEmpty then {
+        val firstTeam = array(snapshot, "teams").headOption.map(t => string(t, "team_id")).getOrElse("team-a")
+        startInningsDialog(snapshot, firstTeam)
+      } else if latestInnings(snapshot).exists(i => value(i, "closed").boolOpt.contains(true)) then {
+        val lastBatting = string(latestInnings(snapshot).get, "batting_team_id")
+        val nextTeam = array(snapshot, "teams").find(t => string(t, "team_id") != lastBatting)
+          .map(t => string(t, "team_id")).getOrElse(lastBatting)
+        startInningsDialog(snapshot, nextTeam)
+      } else showScoring()
     }
   }
 
@@ -522,7 +528,7 @@ private[cricketkit] final class CricketKitApp {
       strikerLabel.setText("Striker: " + value(innings, "striker_id").strOpt.map(playerName(snapshot, _)).getOrElse("Awaiting batter"))
       nonStrikerLabel.setText("Non-striker: " + value(innings, "non_striker_id").strOpt.map(playerName(snapshot, _)).getOrElse("Awaiting batter"))
       bowlerLabel.setText("Bowler: " + selectedBowlerId.map(playerName(snapshot, _)).getOrElse("Select bowler"))
-      overText.setText(array(innings, "analytics").flatMap(a => array(a, "overs")).map { over =>
+      overText.setText(array(value(innings, "analytics"), "overs").map { over =>
         s"Over ${int(over, "over")}: ${int(over, "runs")} runs, ${int(over, "wickets")} wickets"
       }.mkString("\n"))
       renderScorecard(snapshot)
