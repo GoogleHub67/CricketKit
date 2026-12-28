@@ -119,13 +119,14 @@ def test_store_records_schema_version_and_migration_history(tmp_path):
     store.initialize()
     connection = store.connect()
     try:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
         row = connection.execute(
             "SELECT version, description FROM schema_migrations"
         ).fetchone()
         assert row["version"] == 1
         assert "normalized cricket" in row["description"]
         assert connection.execute("SELECT COUNT(*) FROM schema_migrations WHERE version=2").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM schema_migrations WHERE version=3").fetchone()[0] == 1
     finally:
         connection.close()
 
@@ -149,6 +150,9 @@ def test_store_adopts_existing_unversioned_database(tmp_path):
         ).fetchone()[0] == 1
         assert connection.execute(
             "SELECT COUNT(*) FROM schema_migrations WHERE version=2"
+        ).fetchone()[0] == 1
+        assert connection.execute(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=3"
         ).fetchone()[0] == 1
     finally:
         connection.close()
