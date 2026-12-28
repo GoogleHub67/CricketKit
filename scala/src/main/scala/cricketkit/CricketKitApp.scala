@@ -206,7 +206,7 @@ private[cricketkit] final class CricketKitApp {
     }
   }
 
-  private def startInningsDialog(snapshot: ujson.Value, defaultBatting: String): Unit = {
+  private def startInningsDialog(snapshot: ujson.Value, defaultBatting: String, followOn: Boolean = false): Unit = {
     val teams = array(snapshot, "teams")
     val batting = new JComboBox[String](teams.map(t => s"${string(t, "name")} [${string(t, "team_id")}]").toArray)
     val defaultIndex = teams.indexWhere(t => string(t, "team_id") == defaultBatting).max(0)
@@ -246,7 +246,8 @@ private[cricketkit] final class CricketKitApp {
         call(ujson.Obj(
           "command" -> "start_innings", "match_id" -> string(snapshot, "match_id"),
           "batting_team_id" -> battingTeamId, "striker_id" -> s,
-          "non_striker_id" -> ns, "max_overs" -> (if max == 0 then ujson.Null else ujson.Num(max))
+          "non_striker_id" -> ns, "max_overs" -> (if max == 0 then ujson.Null else ujson.Num(max)),
+          "follow_on" -> followOn
         )).foreach { updated =>
           activeSnapshot = Some(updated)
           selectedBowlerId = Some(bowlerId)
@@ -510,23 +511,83 @@ private[cricketkit] final class CricketKitApp {
   private def closeInnings(): Unit = activeSnapshot.foreach { snapshot =>
     call(ujson.Obj("command" -> "close_innings", "match_id" -> string(snapshot, "match_id"))).foreach { updated =>
       activeSnapshot = Some(updated)
-      val innings = latestInnings(updated).get
-      val options = Array("Start next innings", "Return to match centre")
-      val choice = JOptionPane.showOptionDialog(frame,
-        s"Innings closed at ${int(innings, "runs")}/${int(innings, "wickets")}.",
-        "Innings complete", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-        null, options.asInstanceOf[Array[Object]], options.head)
-      if choice == 0 then {
-        val teams = array(updated, "teams")
-        val lastBatting = string(innings, "batting_team_id")
-        val next = teams.find(t => string(t, "team_id") != lastBatting).map(t => string(t, "team_id")).getOrElse(lastBatting)
-        startInningsDialog(updated, next)
-      } else {
-        activeSnapshot = None
-        frame.setContentPane(buildHome())
-        frame.revalidate(); frame.repaint()
-      }
+      continueAfterClosedInnings(updated)
     }
+  }
+
+  private def continueAfterClosedInnings(snapshot: ujson.Value): Unit = {
+    val innings = array(snapshot, "innings")
+    val count = innings.size
+    val format = string(snapshot, "format")
+    val limit = if format == "test" then 4 else 2
+    val last = innings.last
+    val lastBatting = string(last, "batting_team_id")
+    val firstBatting = innings.headOption.map(i => string(i, "batting_team_id")).getOrElse(lastBatting)
+    val other = array(snapshot, "teams").find(t => string(t, "team_id") != lastBatting)
+      .map(t => string(t, "team_id")).getOrElse(lastBatting)
+    val canFollowOn = format == "test" && count == 2 && firstBatting != lastBatting
+    val options =
+      if count >= limit then Array("Finish match", "Return to match centre")
+      else if canFollowOn then Array("Normal innings", "Enforce follow-on", "Finish match", "Return to match centre")
+      else Array("Start next innings", "Finish match", "Return to match centre")
+    val choice = JOptionPane.showOptionDialog(frame,
+      s"Innings closed at ${int(last, "runs")}/${int(last, "wickets")}.",
+      "Innings complete", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+      null, options.asInstanceOf[Array[Object]], options.head)
+    if count >= limit then {
+      if choice == 0 then finishMatchDialog(snapshot) else returnToHome()
+    } else if canFollowOn then {
+      if choice == 0 then startInningsDialog(snapshot, other)
+      else if choice == 1 then startInningsDialog(snapshot, firstBatting, followOn = true)
+      else if choice == 2 then finishMatchDialog(snapshot)
+      else returnToHome()
+    } else {
+      if choice == 0 then startInningsDialog(snapshot, other)
+      else if choice == 1 then finishMatchDialog(snapshot)
+      else returnToHome()
+    }
+  }
+
+  private def finishMatchDialog(snapshot: ujson.Value): Unit = {
+    val resultType = new JComboBox[String](Array("Win", "Tie", "Draw", "No result"))
+    val winner = new JComboBox[String](array(snapshot, "teams").map(t =>
+      s"${string(t, "name")}|${string(t, "team_id")}"
+    ).toArray)
+    val marginType = new JComboBox[String](Array("Runs", "Wickets"))
+    val margin = textField("1")
+    val panel = new JPanel(new GridLayout(4, 2, 8, 8))
+    panel.add(new JLabel("Result")); panel.add(resultType)
+    panel.add(new JLabel("Winner (for a win)")); panel.add(winner)
+    panel.add(new JLabel("Winning margin type")); panel.add(marginType)
+    panel.add(new JLabel("Winning margin")); panel.add(margin)
+    if JOptionPane.showConfirmDialog(frame, panel, "Match result", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION then {
+      try {
+        val kind = resultType.getSelectedItem.toString.toLowerCase.replace(" ", "_")
+        val winnerId = winner.getSelectedItem.toString.split("\\|", 2)(1)
+        val value = if kind == "win" then margin.getText.trim.toInt else 0
+        require(kind != "win" || value > 0, "Winning margin must be positive.")
+        val request = ujson.Obj(
+          "command" -> "complete_match", "match_id" -> string(snapshot, "match_id"),
+          "result_type" -> kind
+        )
+        if kind == "win" then {
+          request("winner_team_id") = ujson.Str(winnerId)
+          if marginType.getSelectedIndex == 0 then request("margin_runs") = ujson.Num(value)
+          else request("margin_wickets") = ujson.Num(value)
+        }
+        call(request).foreach { completed =>
+          activeSnapshot = Some(completed)
+          status.setText(s"Match completed: ${string(value(completed, "result"), "description", kind)}")
+          returnToHome()
+        }
+      } catch { case error: Exception => showError(Option(error.getMessage).getOrElse("Invalid match result.")) }
+    }
+  }
+
+  private def returnToHome(): Unit = {
+    activeSnapshot = None
+    frame.setContentPane(buildHome())
+    frame.revalidate(); frame.repaint()
   }
 
   private def resumeSavedMatch(): Unit = {
@@ -550,10 +611,7 @@ private[cricketkit] final class CricketKitApp {
           .map(t => string(t, "team_id")).getOrElse("team-b")
         startInningsDialog(snapshot, if decision == "bat" then winner else other)
       } else if latestInnings(snapshot).exists(i => value(i, "closed").boolOpt.contains(true)) then {
-        val lastBatting = string(latestInnings(snapshot).get, "batting_team_id")
-        val nextTeam = array(snapshot, "teams").find(t => string(t, "team_id") != lastBatting)
-          .map(t => string(t, "team_id")).getOrElse(lastBatting)
-        startInningsDialog(snapshot, nextTeam)
+        continueAfterClosedInnings(snapshot)
       } else showScoring()
     }
   }
