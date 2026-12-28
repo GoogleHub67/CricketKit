@@ -30,6 +30,48 @@ class Extras:
 
 
 @dataclass(frozen=True, slots=True)
+class RunOutDetails:
+    """Adjudication facts needed for Laws 18 and 38."""
+
+    completed_runs: int
+    crossed_at_dismissal: bool
+    ball_touched_fielder: bool = True
+    striker_attempting_run: bool = True
+    wicketkeeper_only: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.completed_runs, int) or isinstance(self.completed_runs, bool) or self.completed_runs < 0:
+            raise ValueError("Completed runs must be a non-negative integer.")
+        if not all(isinstance(v, bool) for v in (
+            self.crossed_at_dismissal, self.ball_touched_fielder,
+            self.striker_attempting_run, self.wicketkeeper_only
+        )):
+            raise ValueError("Run-out adjudication flags must be booleans.")
+
+
+@dataclass(frozen=True, slots=True)
+class PreDeliveryRunOut:
+    """Law 38.3 non-striker dismissal in the pre-delivery window."""
+
+    non_striker_id: str
+    left_before_arm_high_point: bool
+    wicket_broken_by_bowler: bool
+    ball_delivered: bool
+    appealed: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.non_striker_id.strip():
+            raise ValueError("Non-striker ID cannot be empty.")
+        if not all(isinstance(v, bool) for v in (
+            self.left_before_arm_high_point, self.wicket_broken_by_bowler,
+            self.ball_delivered, self.appealed
+        )):
+            raise ValueError("Pre-delivery run-out flags must be booleans.")
+        if not self.left_before_arm_high_point or not self.wicket_broken_by_bowler or not self.appealed:
+            raise ValueError("The facts do not establish a Law 38.3 dismissal.")
+
+
+@dataclass(frozen=True, slots=True)
 class Delivery:
     """A recorded delivery with validated extras and dismissal attribution."""
 
@@ -41,6 +83,9 @@ class Delivery:
     bowler_id: str | None = None
     dismissal: Dismissal | None = None
     batters_crossed: bool = False
+    run_out: RunOutDetails | None = None
+    obstruction_prevented_catch: bool = False
+    running_runs: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.batter_runs, int) or isinstance(self.batter_runs, bool) or self.batter_runs < 0:
@@ -52,6 +97,19 @@ class Delivery:
             raise ValueError("Striker and non-striker must be different players.")
         if (self.extras.byes or self.extras.leg_byes) and self.batter_runs:
             raise ValueError("Byes and leg-byes cannot be combined with batter runs.")
+        if self.running_runs is not None and (not isinstance(self.running_runs, int) or isinstance(self.running_runs, bool) or self.running_runs < 0):
+            raise ValueError("Running runs must be a non-negative integer.")
+        if not isinstance(self.obstruction_prevented_catch, bool):
+            raise ValueError("obstruction_prevented_catch must be a boolean.")
+        if self.run_out is not None and (self.dismissal is None or self.dismissal.kind.value != "run_out"):
+            raise ValueError("Run-out details require a Run out dismissal.")
+        if self.dismissal is not None and self.dismissal.kind.value == "run_out" and self.run_out is not None:
+            if not self.run_out.ball_touched_fielder:
+                raise ValueError("A run-out is not valid if the delivered ball had not contacted a fielder.")
+            if self.extras.no_balls and self.run_out.wicketkeeper_only and not self.run_out.striker_attempting_run:
+                raise ValueError("The striker is not out Run out on this No-ball wicketkeeper-only exception.")
+            if self.run_out.completed_runs != self.batter_runs + self.extras.byes + self.extras.leg_byes:
+                raise ValueError("Completed runs must equal batter runs plus completed byes/leg-byes.")
         if not isinstance(self.batters_crossed, bool):
             raise ValueError("batters_crossed must be a boolean.")
         if self.batters_crossed and (self.dismissal is None or self.dismissal.kind.value != "run_out"):
@@ -67,7 +125,27 @@ class Delivery:
 
     @property
     def total_runs(self) -> int:
+        penalties = self.extras.wides + self.extras.no_balls + self.extras.penalty_runs
+        if self.dismissal is not None and self.dismissal.kind.value == "run_out":
+            completed = self.run_out.completed_runs if self.run_out is not None else (
+                self.batter_runs + self.extras.byes + self.extras.leg_byes
+            )
+            return completed + penalties
+        if self.dismissal is not None and self.dismissal.kind.value == "obstructing_field":
+            if self.obstruction_prevented_catch:
+                return penalties
+            return self.batter_runs + self.extras.byes + self.extras.leg_byes + penalties
+        if self.dismissal is not None:
+            return penalties
         return self.batter_runs + self.extras.total
+
+    @property
+    def completed_running_runs(self) -> int:
+        if self.running_runs is not None:
+            return self.running_runs
+        if self.dismissal is not None and self.dismissal.kind.value == "run_out" and self.run_out is not None:
+            return self.run_out.completed_runs
+        return self.batter_runs + self.extras.byes + self.extras.leg_byes
 
     @property
     def is_legal(self) -> bool:
