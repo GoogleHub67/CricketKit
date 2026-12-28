@@ -42,6 +42,8 @@ final class PythonBridgeSuite extends FunSuite:
         "batter_runs" -> 4, "bowler_id" -> "b-1"
       ))
       assertEquals(scored("innings")(0)("runs").num, 4.0)
+      assert(scored("innings")(0)("analytics")("overs").arr.nonEmpty)
+      assert(scored("player_of_match").arr.exists(_("player_id").str == "a-1"))
     finally reopened.close()
 
     val resumed = new PythonBridge(database)
