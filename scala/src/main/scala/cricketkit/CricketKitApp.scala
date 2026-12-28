@@ -27,6 +27,8 @@ private final case class Ball(
     nonStriker: String,
     runOut: Option[RunOutDetails] = None,
     obstructionPreventedCatch: Boolean = false,
+    obstructionNotOutEnd: Option[String] = None,
+    battersCrossed: Boolean = false,
     runningRuns: Int = 0
 ) {
   private def penaltyRuns: Int = extras.wides + extras.noBalls + extras.penaltyRuns
@@ -391,6 +393,10 @@ private final class CricketKitApp {
       }
       var runOutDetails: Option[RunOutDetails] = None
       var obstructionPreventedCatch = false
+      var obstructionCrossed = false
+      var obstructionNotOutEnd: Option[String] = None
+      if (dismissalType.exists(Set(DismissalType.Bowled, DismissalType.Caught, DismissalType.Lbw, DismissalType.Stumped, DismissalType.HitWicket, DismissalType.HitBallTwice).contains) && !dismissal.exists(_._2 == current.striker))
+        throw new IllegalArgumentException("This dismissal type can only dismiss the striker.")
       if (dismissalType.contains(DismissalType.RunOut)) {
         val crossed = JOptionPane.showConfirmDialog(frame, "Had the batters crossed when the wicket was broken?", "Run out", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
         val touched = JOptionPane.showConfirmDialog(frame, "Had the delivered ball contacted a fielder before the wicket was broken?", "Run out", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
@@ -400,21 +406,33 @@ private final class CricketKitApp {
         runOutDetails = Some(RunOutDetails(runs + extras.byes + extras.legByes, crossed, touched, attempting, keeperOnly))
       }
       if (dismissalType.contains(DismissalType.ObstructingField)) {
+        obstructionCrossed = JOptionPane.showConfirmDialog(frame, "Had the batters crossed at the instant of the obstruction?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
         obstructionPreventedCatch = JOptionPane.showConfirmDialog(frame, "Did the obstruction prevent the striker being caught?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+        if (obstructionPreventedCatch) {
+          val strikerEnd = JOptionPane.showConfirmDialog(frame, "Did the fielding captain choose the striker's end for the not-out batter?", "Obstructing the field", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+          obstructionNotOutEnd = Some(if (strikerEnd) "striker" else "non_striker")
+        }
       }
       val ball = Ball(runs, extras, dismissalType, wicket, dismissal.flatMap(_._3), current.bowler, current.striker, current.nonStriker,
-        runOutDetails, obstructionPreventedCatch)
+        runOutDetails, obstructionPreventedCatch, obstructionNotOutEnd, obstructionCrossed)
       var next = current.copy(balls = current.balls :+ ball)
       if (wicket.nonEmpty) next = next.copy(dismissed = next.dismissed + wicket.get)
       val rotate = ball.completedRunningRuns % 2 == 1
       if (rotate) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
-      if (dismissalType.contains(DismissalType.RunOut) && runOutDetails.exists(_.crossedAtDismissal))
+      if ((dismissalType.contains(DismissalType.RunOut) && runOutDetails.exists(_.crossedAtDismissal)) ||
+          (dismissalType.contains(DismissalType.ObstructingField) && obstructionCrossed && !obstructionPreventedCatch))
         next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
       if (ball.legal && next.overComplete) next = next.copy(striker = next.nonStriker, nonStriker = next.striker)
       if (wicket.nonEmpty) {
         val dismissedAtStriker = next.striker == wicket.get
         val dismissedAtNonStriker = next.nonStriker == wicket.get
-        next = next.copy(
+        val survivor = if (dismissedAtStriker) next.nonStriker else next.striker
+        next = if (dismissalType.contains(DismissalType.ObstructingField) && obstructionPreventedCatch) {
+          next.copy(
+            striker = if (obstructionNotOutEnd.contains("striker")) survivor else "",
+            nonStriker = if (obstructionNotOutEnd.contains("non_striker")) survivor else ""
+          )
+        } else next.copy(
           striker = if (dismissedAtStriker) "" else next.striker,
           nonStriker = if (dismissedAtNonStriker) "" else next.nonStriker
         )
