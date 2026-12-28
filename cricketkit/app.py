@@ -325,13 +325,13 @@ class CricketKitApp(tk.Tk):
         for card in innings.batting_scorecard:
             batting.insert("", "end", values=(self.scorer.player_name(card.player_id), card.runs, card.balls_faced, card.fours, card.sixes, card.dismissal or "not out"))
         ttk.Label(window, text="Bowling", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
-        bowling = ttk.Treeview(window, columns=("overs", "runs", "wickets", "economy"), show="headings", height=7)
-        for key, label in (("overs", "Overs"), ("runs", "Runs"), ("wickets", "Wickets"), ("economy", "Economy")):
+        bowling = ttk.Treeview(window, columns=("overs", "maidens", "runs", "wickets", "wides", "no_balls", "economy"), show="headings", height=7)
+        for key, label in (("overs", "Overs"), ("maidens", "M"), ("runs", "Runs"), ("wickets", "W"), ("wides", "Wd"), ("no_balls", "Nb"), ("economy", "Economy")):
             bowling.heading(key, text=label)
             bowling.column(key, width=100, anchor="center")
         bowling.pack(fill="x", padx=18)
         for card in innings.bowling_scorecard:
-            bowling.insert("", "end", values=(card.overs, card.runs_conceded, card.wickets, f"{card.economy:.2f}"))
+            bowling.insert("", "end", values=(card.overs, card.maidens, card.runs_conceded, card.wickets, card.wides, card.no_balls, f"{card.economy:.2f}"))
         ttk.Label(window, text="Overs", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
         over_log = tk.Listbox(window, height=5, bg="#1b2a36", fg="#edf3f7", borderwidth=0)
         over_log.pack(fill="both", expand=True, padx=18, pady=(0, 14))
