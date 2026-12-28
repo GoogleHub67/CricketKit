@@ -64,6 +64,28 @@ py -3.11 -m cricketkit.app
 
 The Python scorer uses the same SQLite database as the Scala frontend. Match history includes a **Resume selected match** action. Both applications persist restart-safe session snapshots, including active batter positions, innings configuration and undo state. The repository uses versioned SQLite migrations (`PRAGMA user_version` plus a `schema_migrations` history table), adopts existing unversioned databases, and rejects databases created by a newer incompatible CricketKit build. SQLite writes use WAL mode, a bounded busy timeout and `BEGIN IMMEDIATE` transactions.
 
+## CricketKit Hub (separate application)
+
+The experimental companion app lives in the separate `hub/` directory and is developed on the `feature/cricketkit-hub` branch. It is a Flutter application, independent of the Python/Scala scorer, with three destinations:
+
+- **LATEST HIGHLIGHTS** — CricketData country list, locally persisted follow/unfollow selections, and current-match score/status cards.
+- **SCORING TOOLS** — links to the existing desktop scorer releases. A native mobile scoring workflow is planned separately.
+- **CRICKET GAMES** — a playable two-over batting arcade with timing-based shot selection, runs, wickets and a graphical pitch.
+
+The CricketData API key is entered by the user and stored with platform secure storage. The documented API currently supports countries and match data; editorial news articles require a separate news provider. The Hub currently fetches the first page of current matches on demand and does not run continuous polling.
+
+Run the Hub from its directory with Flutter installed:
+
+```sh
+cd hub
+flutter pub get
+flutter run
+flutter analyze
+flutter test
+```
+
+The dedicated **Build CricketKit Hub** workflow packages Windows, Linux, macOS and Android builds as downloadable workflow artifacts. iOS packaging is not enabled yet because a distributable IPA requires Apple signing credentials and provisioning. The Hub is experimental and is not merged into the main branch.
+
 ## Tests
 
 Python:
