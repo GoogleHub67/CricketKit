@@ -1,0 +1,53 @@
+//> using dep com.lihaoyi::ujson:3.3.1
+
+package cricketkit
+
+import java.io.{BufferedReader, BufferedWriter, InputStreamReader, OutputStreamWriter}
+import java.nio.charset.StandardCharsets
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/** Local, offline JSON-lines client for the authoritative Python scoring service. */
+private[cricketkit] final class PythonBridge(
+    database: Path,
+    pythonCommand: String = "python"
+) extends AutoCloseable {
+  private val builder = new ProcessBuilder(
+    pythonCommand, "-m", "cricketkit.bridge"
+  )
+  builder.environment().put("CRICKETKIT_DATABASE", database.toAbsolutePath.toString)
+  builder.redirectError(ProcessBuilder.Redirect.INHERIT)
+  private val process = builder.start()
+  private val input = new BufferedReader(
+    new InputStreamReader(process.getInputStream, StandardCharsets.UTF_8)
+  )
+  private val output = new BufferedWriter(
+    new OutputStreamWriter(process.getOutputStream, StandardCharsets.UTF_8)
+  )
+
+  def request(command: ujson.Obj): ujson.Value = synchronized {
+    require(process.isAlive, "Python scoring service is not running.")
+    output.write(ujson.write(command))
+    output.newLine()
+    output.flush()
+    val line = input.readLine()
+    if (line == null) throw new IllegalStateException("Python scoring service closed its output.")
+    val response = ujson.read(line)
+    if (!response.obj.get("ok").exists(_.bool)) {
+      val message = response.obj.get("error").map(_.str).getOrElse("Unknown Python service error.")
+      throw new IllegalArgumentException(message)
+    }
+    response("result")
+  }
+
+  def ping(): ujson.Value = request(ujson.Obj("command" -> "ping"))
+
+  override def close(): Unit = synchronized {
+    try output.close() catch { case _: Exception => () }
+    try input.close() catch { case _: Exception => () }
+    if (!process.waitFor(2, TimeUnit.SECONDS)) {
+      process.destroy()
+      if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly()
+    }
+  }
+}
