@@ -37,7 +37,12 @@ private final case class Ball(
     case Some(_) => penaltyRuns
     case None => batterRuns + extras.total + runningRuns
   }
-  def completedRunningRuns: Int = runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns)
+  def completedRunningRuns: Int = dismissal match {
+    case Some(DismissalType.RunOut) => runOut.map(_.completedRuns).getOrElse(batterRuns + extras.byes + extras.legByes + runningRuns)
+    case Some(DismissalType.ObstructingField) => if (obstructionPreventedCatch) 0 else batterRuns + extras.byes + extras.legByes + runningRuns
+    case Some(_) => 0
+    case None => batterRuns + extras.byes + extras.legByes + runningRuns
+  }
   def legal: Boolean = extras.wides == 0 && extras.noBalls == 0
   def wicket: Boolean = dismissal.nonEmpty
   def label: String = {
@@ -330,16 +335,18 @@ private final class CricketKitApp {
       extras.add(b)
     }
     scoring.add(Box.createVerticalStrut(12)); scoring.add(new JLabel("EXTRAS")); scoring.add(extras)
-    val actions = new JPanel(new GridLayout(1, 4, 6, 6))
+    val actions = new JPanel(new GridLayout(1, 5, 6, 6))
     val wicket = new JButton("Wicket…")
     wicket.addActionListener(_ => wicketDialog())
     val changeBowler = new JButton("Change bowler…")
     changeBowler.addActionListener(_ => bowlerDialog())
     val undoButton = new JButton("Undo last ball")
     undoButton.addActionListener(_ => undo())
+    val preDelivery = new JButton("Non-striker leaving early…")
+    preDelivery.addActionListener(_ => preDeliveryRunOutDialog())
     val close = new JButton("Close innings")
     close.addActionListener(_ => closeInnings())
-    actions.add(wicket); actions.add(changeBowler); actions.add(undoButton); actions.add(close)
+    actions.add(wicket); actions.add(preDelivery); actions.add(changeBowler); actions.add(undoButton); actions.add(close)
     scoring.add(Box.createVerticalStrut(12)); scoring.add(actions)
     overText.setEditable(false); overText.setFont(new Font("Monospaced", Font.PLAIN, 13))
     scoring.add(Box.createVerticalStrut(12)); scoring.add(new JLabel("OVER-BY-OVER"))
@@ -437,10 +444,12 @@ private final class CricketKitApp {
     val kind = new JComboBox[String](Array("Bowled", "Caught", "LBW", "Run out", "Stumped", "Hit wicket", "Obstructing the field"))
     val batter = new JComboBox[String](Array(current.striker, current.nonStriker))
     val fielder = new JComboBox[String](activeMatch.get.opponent(current.battingTeam).players.map(_.name).toArray)
-    val panel = new JPanel(new GridLayout(3, 2, 8, 8))
+    val deliveryType = new JComboBox[String](Array("Normal", "Wide", "No-ball"))
+    val panel = new JPanel(new GridLayout(4, 2, 8, 8))
     panel.add(new JLabel("Dismissal")); panel.add(kind)
     panel.add(new JLabel("Dismissed batter")); panel.add(batter)
     panel.add(new JLabel("Fielder (if applicable)")); panel.add(fielder)
+    panel.add(new JLabel("Delivery type")); panel.add(deliveryType)
     if (JOptionPane.showConfirmDialog(frame, panel, "Record wicket", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
       val dismissal = kind.getSelectedItem.toString match {
         case "Bowled" => DismissalType.Bowled
@@ -452,8 +461,54 @@ private final class CricketKitApp {
         case _ => DismissalType.ObstructingField
       }
       val f = if (Set(DismissalType.Caught, DismissalType.Stumped).contains(dismissal)) Some(fielder.getSelectedItem.toString) else None
-      recordBall(0, Extras(), Some((dismissal, batter.getSelectedItem.toString, f)))
+      val extras = deliveryType.getSelectedItem.toString match {
+        case "Wide" => Extras(wides = 1)
+        case "No-ball" => Extras(noBalls = 1)
+        case _ => Extras()
+      }
+      recordBall(0, extras, Some((dismissal, batter.getSelectedItem.toString, f)))
     }
+  }
+
+  private def preDeliveryRunOutDialog(): Unit = {
+    val current = activeMatch.get.innings.last
+    if (current.nonStriker.isEmpty) { showError("There is no active non-striker."); return }
+    val leftEarly = JOptionPane.showConfirmDialog(frame,
+      "Was the non-striker out of their ground before the bowler's arm reached its highest point?",
+      "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    if (!leftEarly) return
+    val wicketBroken = JOptionPane.showConfirmDialog(frame,
+      "Did the bowler break the non-striker's wicket while holding or throwing the ball?",
+      "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    if (!wicketBroken) return
+    val appealed = JOptionPane.showConfirmDialog(frame, "Was an appeal made?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    if (!appealed) { JOptionPane.showMessageDialog(frame, "No dismissal recorded. Apply the Dead ball procedure where required."); return }
+    val delivered = JOptionPane.showConfirmDialog(frame, "Was the ball subsequently delivered?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    try {
+      val event = PreDeliveryRunOut(
+        current.nonStriker,
+        leftBeforeArmHighPoint = true,
+        wicketBrokenByBowler = true,
+        ballDelivered = delivered,
+        appealed = true
+      )
+      undoStack = activeMatch.get.innings :: undoStack
+      var next = current.copy(
+        nonStriker = "",
+        dismissed = current.dismissed + current.nonStriker,
+        preDeliveryWickets = current.preDeliveryWickets + 1
+      )
+      val replacement = activeMatch.get.team(current.battingTeam).players.map(_.name)
+        .filterNot(n => next.dismissed.contains(n) || n == next.striker || n == next.nonStriker)
+      if (replacement.nonEmpty) {
+        val selected = JOptionPane.showInputDialog(frame, "Select replacement non-striker", "Law 38.3", JOptionPane.PLAIN_MESSAGE, null, replacement.toArray, replacement.head)
+        if (selected != null) next = next.copy(nonStriker = selected.toString)
+      }
+      activeMatch.get.innings = activeMatch.get.innings.updated(activeMatch.get.innings.size - 1, next)
+      persistHistory()
+      refreshScore()
+      status.setText("Recorded Law 38.3 non-striker run out. No ball counted in the over.")
+    } catch { case e: Exception => showError(Option(e.getMessage).getOrElse("Pre-delivery run out rejected.")) }
   }
 
   private def bowlerDialog(): Unit = {
