@@ -113,7 +113,7 @@ class Delivery:
         if self.dismissal is not None and self.dismissal.kind.value == "run_out" and self.run_out is not None:
             if not self.run_out.ball_touched_fielder:
                 raise ValueError("A run-out is not valid if the delivered ball had not contacted a fielder.")
-            if self.extras.no_balls and self.run_out.wicketkeeper_only and not self.run_out.striker_attempting_run:
+            if self.extras.no_balls and self.run_out.wicketkeeper_only and not self.run_out.striker_attempting_run and self.dismissal.player_id == self.striker_id:
                 raise ValueError("The striker is not out Run out on this No-ball wicketkeeper-only exception.")
             if self.run_out.completed_runs != self.batter_runs + self.extras.byes + self.extras.leg_byes + (self.running_runs or 0):
                 raise ValueError("Completed runs must equal batter runs plus completed byes/leg-byes.")
