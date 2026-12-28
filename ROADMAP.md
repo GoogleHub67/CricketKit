@@ -29,7 +29,7 @@
 - [ ] Validate Windows, Linux and macOS release artifacts through successful CI runs.
 - [ ] Add Windows code signing and macOS signing/notarization for distributable releases.
 - [x] Add restart-safe in-progress match reopening through Python session snapshots and SQLite reconstruction.
-- [ ] Restore match-result entry and Test follow-on workflow through Python service commands.
+- [x] Restore match-result entry and Test follow-on workflow through Python service commands.
 - [x] Wire all active Scala Swing scoring screens to the offline Python JSON-lines service; persist/reconstruct sessions in shared SQLite; hydrate scorecards and analytics from Python snapshots; remove Scala-owned scoring and history persistence. Python/Tkinter can also resume Scala-created sessions. Self-contained Python sidecar packaging for Scala release artifacts remains outstanding.
 - [x] Add automated Swing UI interaction smoke tests and run them under Xvfb in CI.
 
