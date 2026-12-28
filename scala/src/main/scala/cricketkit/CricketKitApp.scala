@@ -529,15 +529,20 @@ private final class CricketKitApp {
       "Did the bowler break the non-striker's wicket while holding or throwing the ball?",
       "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
     if (!wicketBroken) return
-    val appealed = JOptionPane.showConfirmDialog(frame, "Was an appeal made?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
-    if (!appealed) { JOptionPane.showMessageDialog(frame, "No dismissal recorded. Apply the Dead ball procedure where required."); return }
+    val brokenInWindow = JOptionPane.showConfirmDialog(frame,
+      "Was the wicket broken before the bowler's arm reached its highest point?",
+      "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    if (!brokenInWindow) return
     val delivered = JOptionPane.showConfirmDialog(frame, "Was the ball subsequently delivered?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    val appealed = JOptionPane.showConfirmDialog(frame, "Was an appeal made?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+    if (!appealed) { JOptionPane.showMessageDialog(frame, "No dismissal recorded. If the ball was delivered, record it normally; if not, apply the Dead ball procedure."); return }
     try {
       val event = PreDeliveryRunOut(
         current.nonStriker,
         leftBeforeArmHighPoint = true,
         wicketBrokenByBowler = true,
         ballDelivered = delivered,
+        wicketBrokenBeforeArmHighPoint = true,
         appealed = true
       )
       undoStack = activeMatch.get.innings :: undoStack
