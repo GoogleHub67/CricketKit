@@ -272,14 +272,15 @@ class SQLiteStore:
         try:
             rows = connection.execute(
                 """SELECT m.match_id, m.format, m.venue_name, m.scheduled_date, m.status,
-                          GROUP_CONCAT(t.name, ' vs ') AS teams,
-                          COUNT(i.innings_id) AS innings_count,
-                          COALESCE(SUM(i.total_runs), 0) AS runs
+                          (SELECT GROUP_CONCAT(team_name, ' vs ') FROM (
+                              SELECT t.name AS team_name
+                              FROM match_teams mt JOIN teams t ON t.team_id=mt.team_id
+                              WHERE mt.match_id=m.match_id ORDER BY mt.team_order
+                          )) AS teams,
+                          (SELECT COUNT(*) FROM innings i WHERE i.match_id=m.match_id) AS innings_count,
+                          COALESCE((SELECT SUM(i.total_runs) FROM innings i
+                                    WHERE i.match_id=m.match_id), 0) AS runs
                    FROM matches m
-                   LEFT JOIN match_teams mt ON mt.match_id=m.match_id
-                   LEFT JOIN teams t ON t.team_id=mt.team_id
-                   LEFT JOIN innings i ON i.match_id=m.match_id
-                   GROUP BY m.match_id
                    ORDER BY m.scheduled_date DESC, m.rowid DESC
                    LIMIT ?""",
                 (limit,),
