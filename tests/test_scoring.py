@@ -179,13 +179,40 @@ def test_over_rejects_bowler_change() -> None:
         over.add_delivery(Delivery(bowler_id="bowler-b"))
 
 
-def test_innings_starts_new_over_after_six_legal_balls() -> None:
+def test_innings_starts_new_over_after_six_legal_balls_with_new_bowler() -> None:
     innings = Innings()
-    for _ in range(7):
-        innings.add_delivery(Delivery(bowler_id="bowler"))
+    for _ in range(6):
+        innings.add_delivery(Delivery(bowler_id="bowler-a"))
+    innings.add_delivery(Delivery(bowler_id="bowler-b"))
     assert len(innings.over_history) == 2
     assert innings.over_history[0].is_complete
     assert innings.over_history[1].legal_balls == 1
+
+
+def test_bowler_cannot_bowl_consecutive_overs() -> None:
+    innings = Innings()
+    for _ in range(6):
+        innings.add_delivery(Delivery(bowler_id="bowler-a"))
+    with pytest.raises(ValueError, match="consecutive overs"):
+        innings.add_delivery(Delivery(bowler_id="bowler-a"))
+
+
+def test_limited_overs_bowler_allocation_is_one_fifth_of_innings() -> None:
+    innings = Innings(max_overs=10)
+    for bowler in ("a", "b", "a", "b"):
+        for _ in range(6):
+            innings.add_delivery(Delivery(bowler_id=f"bowler-{bowler}"))
+    with pytest.raises(ValueError, match="maximum allocation of 2 overs"):
+        innings.add_delivery(Delivery(bowler_id="bowler-a"))
+
+
+def test_test_innings_has_no_limited_overs_bowler_cap() -> None:
+    innings = Innings(max_overs=None)
+    for over in range(3):
+        bowler = f"bowler-{over % 2}"
+        for _ in range(6):
+            innings.add_delivery(Delivery(bowler_id=bowler))
+    assert innings.legal_balls == 18
 
 
 def test_replacement_batter_fills_vacant_position() -> None:
