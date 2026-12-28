@@ -19,7 +19,8 @@ def setup_request():
 def test_bridge_creates_match_and_persists_to_sqlite(tmp_path):
     bridge = Bridge(tmp_path / "bridge.sqlite3")
     created = bridge.dispatch(setup_request())
-    assert created["status"] == "created"
+    assert created["status"] == "in_progress"
+    assert created["innings"] == []
     assert len(created["teams"][0]["players"]) == 11
     listed = bridge.dispatch({"command": "list_matches"})
     assert len(listed["matches"]) == 1
@@ -39,10 +40,10 @@ def test_bridge_scores_and_undoes_delivery(tmp_path):
         "command": "delivery", "match_id": match_id,
         "batter_runs": 4, "bowler_id": "b-1",
     })
-    assert scored["innings"]["runs"] == 4
+    assert scored["innings"][0]["runs"] == 4
     undone = bridge.dispatch({"command": "undo", "match_id": match_id})
-    assert undone["innings"]["runs"] == 0
-    assert undone["innings"]["legal_balls"] == 0
+    assert undone["innings"][0]["runs"] == 0
+    assert undone["innings"][0]["legal_balls"] == 0
 
 
 def test_bridge_returns_protocol_errors_as_json(tmp_path):
