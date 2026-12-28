@@ -314,7 +314,7 @@ class CricketKitApp(tk.Tk):
         innings = self.scorer.current_innings
         window = tk.Toplevel(self)
         window.title("CricketKit scorecards")
-        window.geometry("760x520")
+        window.geometry("980x760")
         window.configure(bg="#101820")
         ttk.Label(window, text="Batting", style="Title.TLabel").pack(anchor="w", padx=18, pady=(16, 8))
         batting = ttk.Treeview(window, columns=("batter", "runs", "balls", "4s", "6s", "dismissal"), show="headings", height=8)
