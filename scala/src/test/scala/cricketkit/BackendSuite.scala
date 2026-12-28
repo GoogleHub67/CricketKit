@@ -154,3 +154,20 @@ class BackendSuite extends FunSuite:
     ))
     assertEquals(session.currentInnings.map(_.wickets), Some(1))
     assertEquals(session.currentInnings.map(_.legalBalls), Some(0))
+
+
+  test("dismissals score only the runs permitted by the Laws"):
+    val bowled = Delivery(
+      batterRuns = 4,
+      dismissal = Some(Dismissal(DismissalType.Bowled, "striker")),
+      strikerId = Some("striker")
+    )
+    assertEquals(bowled.totalRuns, 0)
+    val runOut = Delivery(
+      batterRuns = 1,
+      extras = Extras(noBalls = 1),
+      dismissal = Some(Dismissal(DismissalType.RunOut, "striker")),
+      strikerId = Some("striker"),
+      runOut = Some(RunOutDetails(1, crossedAtDismissal = true))
+    )
+    assertEquals(runOut.totalRuns, 2)
