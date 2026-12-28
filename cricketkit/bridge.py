@@ -216,8 +216,9 @@ class Bridge:
         for item in payload.get("innings", []):
             session.innings.append(_innings_from_dict(item["state"]))
             session.batting_team_ids.append(item["batting_team_id"])
-        session._innings_closed = bool(
-            payload.get("innings") and payload["innings"][-1].get("closed", False)
+        session._innings_closed = (
+            not payload.get("innings")
+            or bool(payload["innings"][-1].get("closed", False))
         )
         scorer = CricketScorer.__new__(CricketScorer)
         scorer.match = match
