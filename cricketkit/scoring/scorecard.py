@@ -25,6 +25,9 @@ class BowlingCard:
     legal_balls: int
     runs_conceded: int
     wickets: int
+    maidens: int = 0
+    wides: int = 0
+    no_balls: int = 0
 
     @property
     def overs(self) -> str:
@@ -39,6 +42,10 @@ def build_scorecard(deliveries: tuple[Delivery, ...]) -> tuple[tuple[BattingCard
     """Derive scorecard rows from recorded deliveries with player attribution."""
     batters: dict[str, dict[str, int | str | None]] = {}
     bowlers: dict[str, dict[str, int]] = {}
+    over_bowlers: set[str] = set()
+    over_runs = 0
+    over_legal = 0
+    maiden_bowlers: dict[str, int] = {}
 
     for ball in deliveries:
         striker = ball.striker_id
@@ -56,16 +63,34 @@ def build_scorecard(deliveries: tuple[Delivery, ...]) -> tuple[tuple[BattingCard
 
         bowler = ball.bowler_id
         if bowler is not None:
-            row_b = bowlers.setdefault(bowler, {"balls": 0, "runs": 0, "wickets": 0})
+            row_b = bowlers.setdefault(bowler, {
+                "balls": 0, "runs": 0, "wickets": 0, "wides": 0, "no_balls": 0, "maidens": 0
+            })
+            conceded = ball.batter_runs + ball.extras.wides + ball.extras.no_balls
             row_b["balls"] += int(ball.is_legal)
-            row_b["runs"] += ball.batter_runs + ball.extras.wides + ball.extras.no_balls
+            row_b["runs"] += conceded
+            row_b["wides"] += ball.extras.wides
+            row_b["no_balls"] += ball.extras.no_balls
             if ball.dismissal is not None and ball.dismissal.counts_as_bowler_wicket:
                 row_b["wickets"] += 1
+            over_bowlers.add(bowler)
+            over_runs += conceded
+        over_legal += int(ball.is_legal)
+        if over_legal == 6:
+            if over_runs == 0 and len(over_bowlers) == 1:
+                maiden_bowler = next(iter(over_bowlers))
+                bowlers[maiden_bowler]["maidens"] += 1
+            over_bowlers.clear()
+            over_runs = over_legal = 0
 
     batting = tuple(
         BattingCard(pid, int(r["runs"]), int(r["balls"]), int(r["fours"]), int(r["sixes"]),
                     r["dismissal"] if isinstance(r["dismissal"], str) else None)
         for pid, r in batters.items()
     )
-    bowling = tuple(BowlingCard(pid, r["balls"], r["runs"], r["wickets"]) for pid, r in bowlers.items())
+    bowling = tuple(
+        BowlingCard(pid, r["balls"], r["runs"], r["wickets"],
+                    r["maidens"], r["wides"], r["no_balls"])
+        for pid, r in bowlers.items()
+    )
     return batting, bowling
