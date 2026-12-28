@@ -47,7 +47,7 @@ The earlier Python/Tkinter scorer remains available:
 py -3.11 -m cricketkit.app
 ```
 
-The Python scorer uses SQLite at `%USERPROFILE%\\.cricketkit\\cricketkit.db` and retains its application-service persistence and history functionality.
+The Python scorer uses SQLite at `%USERPROFILE%\\.cricketkit\\cricketkit.db` and retains its application-service persistence and history functionality. The repository uses versioned SQLite migrations (`PRAGMA user_version` plus a `schema_migrations` history table), adopts existing unversioned databases as the initial schema version, and rejects databases created by a newer incompatible CricketKit build. SQLite writes use WAL mode, a bounded busy timeout and `BEGIN IMMEDIATE` transactions to serialize competing repository updates.
 
 ## Downloadable desktop builds
 
