@@ -368,3 +368,76 @@ def test_bowling_scorecard_includes_maidens_wides_and_no_balls() -> None:
     card = {row.player_id: row for row in innings.bowling_scorecard}
     assert (card["bowler-a"].maidens, card["bowler-a"].runs_conceded) == (1, 0)
     assert (card["bowler-b"].wides, card["bowler-b"].no_balls) == (1, 1)
+
+
+
+def test_run_out_uses_completed_runs_and_crossing_for_end_restoration() -> None:
+    from cricketkit.scoring.delivery import RunOutDetails
+    innings = Innings(striker_id="a", non_striker_id="b")
+    innings.add_delivery(Delivery(
+        batter_runs=1, striker_id="a", non_striker_id="b",
+        dismissal=Dismissal(DismissalType.RUN_OUT, "a", "fielder"),
+        run_out=RunOutDetails(completed_runs=1, crossed_at_dismissal=True),
+    ))
+    assert innings.total_runs == 1
+    assert innings.striker_id is None
+    assert innings.non_striker_id == "b"
+
+
+def test_run_out_rejects_missing_fielder_contact() -> None:
+    from cricketkit.scoring.delivery import RunOutDetails
+    with pytest.raises(ValueError, match="contacted a fielder"):
+        Delivery(
+            dismissal=Dismissal(DismissalType.RUN_OUT, "a"), striker_id="a",
+            run_out=RunOutDetails(0, False, ball_touched_fielder=False),
+        )
+
+
+def test_no_ball_wicketkeeper_only_exception_is_not_out() -> None:
+    from cricketkit.scoring.delivery import RunOutDetails
+    with pytest.raises(ValueError, match="wicketkeeper-only exception"):
+        Delivery(
+            extras=Extras(no_balls=1),
+            dismissal=Dismissal(DismissalType.RUN_OUT, "a"), striker_id="a",
+            run_out=RunOutDetails(0, False, striker_attempting_run=False, wicketkeeper_only=True),
+        )
+
+
+def test_obstructing_field_catch_prevented_disallows_runs() -> None:
+    innings = Innings(striker_id="a", non_striker_id="b")
+    innings.add_delivery(Delivery(
+        batter_runs=3, striker_id="a", non_striker_id="b",
+        dismissal=Dismissal(DismissalType.OBSTRUCTING_FIELD, "a"),
+        obstruction_prevented_catch=True,
+    ))
+    assert innings.total_runs == 0
+
+
+def test_striker_only_dismissal_rejects_non_striker() -> None:
+    innings = Innings(striker_id="a", non_striker_id="b")
+    with pytest.raises(ValueError, match="only dismiss the striker"):
+        innings.add_delivery(Delivery(
+            striker_id="a", non_striker_id="b",
+            dismissal=Dismissal(DismissalType.BOWLED, "b"),
+        ))
+
+
+def test_pre_delivery_non_striker_run_out_does_not_count_as_ball() -> None:
+    from cricketkit.scoring.delivery import PreDeliveryRunOut
+    innings = Innings(striker_id="a", non_striker_id="b")
+    innings.record_pre_delivery_run_out(PreDeliveryRunOut(
+        non_striker_id="b", left_before_arm_high_point=True,
+        wicket_broken_by_bowler=True, ball_delivered=False,
+    ))
+    assert innings.wickets == 1
+    assert innings.legal_balls == 0
+    assert innings.non_striker_id is None
+
+
+def test_obstructing_field_completed_runs_stand_unless_catch_prevented() -> None:
+    innings = Innings(striker_id="a", non_striker_id="b")
+    innings.add_delivery(Delivery(
+        batter_runs=2, striker_id="a", non_striker_id="b",
+        dismissal=Dismissal(DismissalType.OBSTRUCTING_FIELD, "a"),
+    ))
+    assert innings.total_runs == 2
