@@ -473,3 +473,21 @@ def test_run_out_no_ball_keeps_penalty_and_completed_runs_only() -> None:
         run_out=RunOutDetails(2, crossed_at_dismissal=True),
     )
     assert delivery.total_runs == 3
+
+
+
+def test_no_ball_keeper_exception_does_not_protect_non_striker_run_out() -> None:
+    from cricketkit.scoring.delivery import RunOutDetails
+    delivery = Delivery(
+        extras=Extras(no_balls=1),
+        striker_id="striker",
+        non_striker_id="runner",
+        dismissal=Dismissal(DismissalType.RUN_OUT, "runner"),
+        run_out=RunOutDetails(
+            completed_runs=0,
+            crossed_at_dismissal=False,
+            striker_attempting_run=False,
+            wicketkeeper_only=True,
+        ),
+    )
+    assert delivery.total_runs == 1
