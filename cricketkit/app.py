@@ -8,6 +8,7 @@ from tkinter import messagebox, simpledialog, ttk
 from pathlib import Path
 
 from cricketkit.application import CricketScorer, MatchSetup, create_match
+from cricketkit.bridge import Bridge
 from cricketkit.matches import MatchFormat, TossDecision
 from cricketkit.scoring import DismissalType, PreDeliveryRunOut, RunOutDetails
 from cricketkit.storage import SQLiteStore
@@ -21,6 +22,7 @@ class CricketKitApp(tk.Tk):
         self.minsize(900, 650)
         self.configure(bg="#101820")
         self.scorer: CricketScorer | None = None
+        self.bridge: Bridge | None = None
         self._build_shell()
         self.show_setup()
 
@@ -113,7 +115,39 @@ class CricketKitApp(tk.Tk):
             ))
         if not rows:
             ttk.Label(self.content, text="No saved matches yet.", style="Muted.TLabel").pack(anchor="w", pady=12)
-        ttk.Button(self.content, text="Back to setup", command=self.show_setup).pack(anchor="e", pady=12)
+        actions = ttk.Frame(self.content)
+        actions.pack(fill="x", pady=12)
+        ttk.Button(actions, text="Back to setup", command=self.show_setup).pack(side="left")
+        ttk.Button(
+            actions, text="Resume selected match", style="Accent.TButton",
+            command=lambda: self._resume_saved_match(table.selection()[0] if table.selection() else ""),
+        ).pack(side="right")
+
+    def _resume_saved_match(self, match_id: str) -> None:
+        if not match_id:
+            messagebox.showinfo("Select a match", "Choose a saved match first.", parent=self)
+            return
+        try:
+            database = Path.home() / ".cricketkit" / "cricketkit.db"
+            self.bridge = Bridge(database)
+            self.bridge.dispatch({"command": "open_match", "match_id": match_id})
+            self.scorer = self.bridge.scorers[match_id]
+            innings = self.scorer.current_innings
+            if innings is None:
+                self.show_innings_setup()
+                return
+            if innings.deliveries:
+                self.active_bowler = innings.deliveries[-1].bowler_id
+            else:
+                fielding_id = (
+                    self.scorer.match.team_b.team_id
+                    if self.scorer.session.batting_team_ids[-1] == self.scorer.match.team_a.team_id
+                    else self.scorer.match.team_a.team_id
+                )
+                self.active_bowler = self.scorer.team_by_id(fielding_id).players[0].player_id
+            self.show_scoring()
+        except Exception as exc:
+            messagebox.showerror("Could not resume match", str(exc), parent=self)
 
     def _create_match(self) -> None:
         try:
