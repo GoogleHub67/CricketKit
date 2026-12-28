@@ -171,3 +171,16 @@ class BackendSuite extends FunSuite:
       runOut = Some(RunOutDetails(1, crossedAtDismissal = true))
     )
     assertEquals(runOut.totalRuns, 2)
+
+
+  test("No-ball wicketkeeper exception does not protect a non-striker run-out"):
+    val delivery = Delivery(
+      extras = Extras(noBalls = 1),
+      strikerId = Some("striker"),
+      nonStrikerId = Some("runner"),
+      dismissal = Some(Dismissal(DismissalType.RunOut, "runner")),
+      runOut = Some(RunOutDetails(
+        0, crossedAtDismissal = false, strikerAttemptingRun = false, wicketkeeperOnly = true
+      ))
+    )
+    assertEquals(delivery.totalRuns, 1)
