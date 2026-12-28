@@ -11,7 +11,7 @@ from cricketkit.matches import (
     Match, MatchFormat, PlayingXI, Team, Toss, TossDecision, Venue,
 )
 from cricketkit.players import Player
-from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras, PreDeliveryRunOut, RunOutDetails
+from cricketkit.scoring import Delivery, Dismissal, DismissalType, Extras, PreDeliveryRunOut, RunOutDetails, PreDeliveryRunOut, RunOutDetails
 from cricketkit.storage import SQLiteStore
 
 
@@ -131,6 +131,8 @@ class CricketScorer:
         byes: int = 0, leg_byes: int = 0, penalty_runs: int = 0,
         bowler_id: str, dismissal_type: DismissalType | None = None,
         dismissed_player_id: str | None = None, fielder_id: str | None = None,
+        run_out: RunOutDetails | None = None, obstruction_prevented_catch: bool = False,
+        running_runs: int | None = None,
     ) -> None:
         dismissal = None
         if dismissal_type is not None:
@@ -145,6 +147,9 @@ class CricketScorer:
             extras=Extras(wides, no_balls, byes, leg_byes, penalty_runs),
             bowler_id=bowler_id,
             dismissal=dismissal,
+            run_out=run_out,
+            obstruction_prevented_catch=obstruction_prevented_catch,
+            running_runs=running_runs,
         ))
         self._undo_stack.append(previous_state)
         self._persist()
