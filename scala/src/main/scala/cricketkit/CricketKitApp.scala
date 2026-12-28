@@ -462,19 +462,40 @@ private[cricketkit] final class CricketKitApp {
     val nonStriker = value(innings, "non_striker_id").strOpt.getOrElse("")
     if nonStriker.isEmpty then showError("There is no active non-striker.")
     else {
-      val event = ujson.Obj(
-        "non_striker_id" -> nonStriker,
-        "left_before_arm_high_point" -> true,
-        "wicket_broken_by_bowler" -> true,
-        "ball_delivered" -> false,
-        "wicket_broken_before_arm_high_point" -> true,
-        "appealed" -> true
-      )
-      call(ujson.Obj("command" -> "pre_delivery_run_out",
-        "match_id" -> string(activeSnapshot.get, "match_id"), "event" -> event)).foreach { updated =>
-        activeSnapshot = Some(updated)
-        promptReplacementIfNeeded()
-        refreshFromService()
+      val leftEarly = JOptionPane.showConfirmDialog(frame,
+        "Was the non-striker out of their ground before the bowler's arm reached its highest point?",
+        "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+      if leftEarly then {
+        val broken = JOptionPane.showConfirmDialog(frame,
+          "Did the bowler break the non-striker's wicket while holding or throwing the ball?",
+          "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+        if broken then {
+          val beforeHighPoint = JOptionPane.showConfirmDialog(frame,
+            "Was the wicket broken before the bowler's arm reached its highest point?",
+            "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+          if beforeHighPoint then {
+            val delivered = JOptionPane.showConfirmDialog(frame,
+              "Was the ball subsequently delivered?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            val appealed = JOptionPane.showConfirmDialog(frame,
+              "Was an appeal made?", "Law 38.3", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION
+            if appealed then {
+              val event = ujson.Obj(
+                "non_striker_id" -> nonStriker,
+                "left_before_arm_high_point" -> true,
+                "wicket_broken_by_bowler" -> true,
+                "ball_delivered" -> delivered,
+                "wicket_broken_before_arm_high_point" -> true,
+                "appealed" -> true
+              )
+              call(ujson.Obj("command" -> "pre_delivery_run_out",
+                "match_id" -> string(activeSnapshot.get, "match_id"), "event" -> event)).foreach { updated =>
+                activeSnapshot = Some(updated)
+                promptReplacementIfNeeded()
+                refreshFromService()
+              }
+            } else JOptionPane.showMessageDialog(frame, "No dismissal recorded because no appeal was made.")
+          }
+        }
       }
     }
   }
