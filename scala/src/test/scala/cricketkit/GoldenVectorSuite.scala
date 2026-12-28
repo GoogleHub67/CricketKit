@@ -10,10 +10,10 @@ class GoldenVectorSuite extends FunSuite:
       Path.of("../tests/fixtures/golden/delivery_vectors.csv"),
       Path.of("tests/fixtures/golden/delivery_vectors.csv")
     )
-    val fixture = candidates.find(Files.exists(_)).getOrElse(
+    val fixture = candidates.find(path => Files.exists(path)).getOrElse(
       fail("Could not locate shared delivery golden-vector CSV")
     )
-    val rows = Files.readAllLines(fixture).toArray(new Array[String](0)).drop(1)
+    val rows = Files.readString(fixture).linesIterator.drop(1).filter(_.nonEmpty).toList
     assert(rows.nonEmpty)
     rows.foreach: row =>
       val fields = row.split(",", -1)
