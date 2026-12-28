@@ -147,6 +147,16 @@ class Delivery:
         return self.batter_runs + self.extras.total + (self.running_runs or 0)
 
     @property
+    def credited_batter_runs(self) -> int:
+        if self.dismissal is not None:
+            kind = self.dismissal.kind.value
+            if kind not in {"run_out", "obstructing_field"}:
+                return 0
+            if kind == "obstructing_field" and self.obstruction_prevented_catch:
+                return 0
+        return self.batter_runs
+
+    @property
     def completed_running_runs(self) -> int:
         if self.dismissal is not None:
             kind = self.dismissal.kind.value
