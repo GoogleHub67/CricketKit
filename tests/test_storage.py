@@ -228,3 +228,10 @@ def test_recent_match_totals_are_not_duplicated_by_team_join(tmp_path):
     assert row["teams"] == "Alpha vs Beta"
     assert row["innings_count"] == 2
     assert row["runs"] == 6
+
+
+def test_store_creates_database_parent_directory(tmp_path):
+    database = tmp_path / "new" / "nested" / "cricketkit.db"
+    store = SQLiteStore(database)
+    store.initialize()
+    assert database.exists()
