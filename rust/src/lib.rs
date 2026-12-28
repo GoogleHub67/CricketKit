@@ -244,4 +244,33 @@ mod tests {
         };
         assert!(totals.record(out).is_err());
     }
+
+    #[test]
+    fn matches_shared_delivery_golden_vectors() {
+        let vectors = include_str!("../../tests/fixtures/golden/delivery_vectors.csv");
+        for line in vectors.lines().skip(1) {
+            let fields: Vec<&str> = line.split(',').collect();
+            assert_eq!(fields.len(), 11, "malformed vector: {line}");
+            let delivery = Delivery {
+                batter_runs: fields[1].parse().unwrap(),
+                extras: Extras {
+                    wides: fields[2].parse().unwrap(),
+                    no_balls: fields[3].parse().unwrap(),
+                    byes: fields[4].parse().unwrap(),
+                    leg_byes: fields[5].parse().unwrap(),
+                    penalty_runs: fields[6].parse().unwrap(),
+                },
+                wicket: fields[7].parse().unwrap(),
+                dismissal: None,
+                fielder_present: false,
+                striker_present: true,
+                non_striker_present: true,
+                batters_crossed: false,
+            };
+            delivery.validate().unwrap();
+            assert_eq!(delivery.total_runs(), fields[8].parse::<u32>().unwrap(), "{}", fields[0]);
+            assert_eq!(u32::from(delivery.is_legal()), fields[9].parse::<u32>().unwrap(), "{}", fields[0]);
+            assert_eq!(u8::from(delivery.wicket || delivery.dismissal.is_some()), fields[10].parse::<u8>().unwrap(), "{}", fields[0]);
+        }
+    }
 }
