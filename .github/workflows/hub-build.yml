@@ -86,6 +86,8 @@ jobs:
       - name: Build Linux release
         if: matrix.target == 'linux'
         working-directory: hub
+        env:
+          CXXFLAGS: -Wno-error=deprecated-literal-operator
         run: flutter build linux --release
 
       - name: Archive Linux application
