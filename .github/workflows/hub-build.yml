@@ -67,11 +67,17 @@ jobs:
             <Package Name="CricketKit Hub" Manufacturer="GoogleHub67" Version="1.0.0" UpgradeCode="C9FBE7B4-48D0-4E6D-9A5C-54D67A6A1A01">
               <MediaTemplate />
               <StandardDirectory Id="ProgramFiles64Folder">
-                <Directory Id="INSTALLFOLDER" Name="CricketKit Hub">
-                  <Files Include="$(var.AppDir)\\**" />
-                </Directory>
+                <Directory Id="INSTALLFOLDER" Name="CricketKit Hub" />
               </StandardDirectory>
+              <Feature Id="Main">
+                <ComponentGroupRef Id="AppFiles" />
+              </Feature>
             </Package>
+            <Fragment>
+              <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+                <Files Include="$(var.AppDir)\\**" />
+              </ComponentGroup>
+            </Fragment>
           </Wix>
           '@ | Set-Content -Encoding utf8 hub/windows-product.wxs
           wix build -arch x64 -d "AppDir=$release" hub/windows-product.wxs -o hub/CricketKit-Hub-Windows-x64.msi
