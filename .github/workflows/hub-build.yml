@@ -7,6 +7,7 @@ on:
     paths:
       - "hub/**"
       - ".github/workflows/hub-build.yml"
+      - "DESIGN.md"
   pull_request:
     paths:
       - "hub/**"
@@ -78,10 +79,15 @@ jobs:
         working-directory: hub
         run: flutter build windows --release
 
-      - name: Archive Windows application
+      - name: Archive Windows portable application
         if: matrix.target == 'windows'
         shell: pwsh
-        run: Compress-Archive -Path hub/build/windows/x64/runner/Release/* -DestinationPath hub/CricketKit-Hub-Windows-x64.zip
+        run: Compress-Archive -Path hub/build/windows/x64/runner/Release/* -DestinationPath hub/CricketKit-Hub-Windows-x64-portable.zip
+
+      - name: Export Windows executable
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: Copy-Item hub/build/windows/x64/runner/Release/cricketkit_hub.exe hub/CricketKit-Hub-Windows-x64.exe
 
       - name: Build Linux release
         if: matrix.target == 'linux'
@@ -90,27 +96,48 @@ jobs:
           CXXFLAGS: -Wno-error=deprecated-literal-operator
         run: flutter build linux --release
 
-      - name: Archive Linux application
+      - name: Archive Linux portable application
         if: matrix.target == 'linux'
-        run: tar -czf hub/CricketKit-Hub-Linux-x64.tar.gz -C hub/build/linux/x64/release/bundle .
+        run: tar -czf hub/CricketKit-Hub-Linux-x64-portable.tar.gz -C hub/build/linux/x64/release/bundle .
+
+      - name: Export Linux shared library
+        if: matrix.target == 'linux'
+        run: cp hub/build/linux/x64/release/bundle/lib/libapp.so hub/CricketKit-Hub-Linux-x64.so
 
       - name: Build macOS release
         if: matrix.target == 'apple'
         working-directory: hub
         run: flutter build macos --release
 
-      - name: Archive macOS application
+      - name: Archive macOS portable application
         if: matrix.target == 'apple'
-        run: ditto -c -k --sequesterRsrc --keepParent hub/build/macos/Build/Products/Release/cricketkit_hub.app hub/CricketKit-Hub-macOS.zip
+        run: ditto -c -k --sequesterRsrc --keepParent hub/build/macos/Build/Products/Release/cricketkit_hub.app hub/CricketKit-Hub-macOS-portable.zip
+
+      - name: Export macOS dynamic libraries when present
+        if: matrix.target == 'apple'
+        shell: bash
+        run: |
+          APP="hub/build/macos/Build/Products/Release/cricketkit_hub.app"
+          mkdir -p hub/macos-dylibs
+          find "$APP" -type f -name '*.dylib' -exec cp -p {} hub/macos-dylibs/ \\
+          if find hub/macos-dylibs -type f -name '*.dylib' -print -quit | grep -q .; then
+            ditto -c -k --sequesterRsrc hub/macos-dylibs hub/CricketKit-Hub-macOS-dylibs.zip
+          else
+            echo "No standalone .dylib files were produced; the macOS .app bundle contains its required frameworks."
+          fi
 
       - name: Build unsigned iOS app
         if: matrix.target == 'apple'
         working-directory: hub
         run: flutter build ios --release --no-codesign
 
-      - name: Archive unsigned iOS app
+      - name: Package unsigned iOS IPA
         if: matrix.target == 'apple'
-        run: ditto -c -k --sequesterRsrc --keepParent hub/build/ios/iphoneos/Runner.app hub/CricketKit-Hub-iOS-unsigned.zip
+        shell: bash
+        run: |
+          mkdir -p hub/ios-ipa/Payload
+          cp -R hub/build/ios/iphoneos/Runner.app hub/ios-ipa/Payload/Runner.app
+          (cd hub/ios-ipa && zip -qry ../CricketKit-Hub-iOS-unsigned.ipa Payload)
 
       - name: Build Android APK
         if: matrix.target == 'android'
@@ -128,6 +155,9 @@ jobs:
           path: |
             hub/CricketKit-Hub-*.zip
             hub/CricketKit-Hub-*.tar.gz
+            hub/CricketKit-Hub-*.exe
+            hub/CricketKit-Hub-*.so
+            hub/CricketKit-Hub-*.ipa
             hub/CricketKit-Hub-*.apk
           if-no-files-found: error
           retention-days: 14
