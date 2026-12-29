@@ -18,6 +18,11 @@ void main() {
     await tester.tap(find.text('Mobile scorer'));
     await tester.pumpAndSettle();
     expect(find.text('MOBILE SCORER'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('RECORD WICKET'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('RECORD WICKET'), findsOneWidget);
   });
 
