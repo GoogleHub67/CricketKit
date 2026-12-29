@@ -87,9 +87,14 @@ jobs:
           $package = "hub/msix-package"
           New-Item -ItemType Directory -Force "$package/Assets" | Out-Null
           Copy-Item "hub/build/windows/x64/runner/Release/*" $package -Recurse -Force
-          $png = [Convert]::FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l5sAAAAASUVORK5CYII=")
-          foreach ($name in @("StoreLogo.png", "Square44x44Logo.png", "Square150x150Logo.png")) {
-            [IO.File]::WriteAllBytes("$package/Assets/$name", $png)
+          Add-Type -AssemblyName System.Drawing
+          foreach ($entry in @(@{Name="StoreLogo.png"; Size=50}, @{Name="Square44x44Logo.png"; Size=44}, @{Name="Square150x150Logo.png"; Size=150})) {
+            $bitmap = New-Object System.Drawing.Bitmap($entry.Size, $entry.Size)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.Clear([System.Drawing.Color]::FromArgb(23, 107, 135))
+            $bitmap.Save("$package/Assets/$($entry.Name)", [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose()
+            $bitmap.Dispose()
           }
           @'
           <?xml version="1.0" encoding="utf-8"?>
@@ -193,7 +198,7 @@ jobs:
       - name: Export SO and portable ZIP
         run: |
           cp hub/build/linux/x64/release/bundle/lib/libapp.so hub/CricketKit-Hub-Linux-x64.so
-          (cd hub/build/linux/x64/release/bundle && zip -qry ../../../CricketKit-Hub-Linux-x64-portable.zip .)
+          (cd hub/build/linux/x64/release/bundle && zip -qry ../../../../../CricketKit-Hub-Linux-x64-portable.zip .)
 
       - name: Build DEB and RPM packages
         run: |
@@ -246,7 +251,7 @@ jobs:
           cp hub/AppDir/cricketkit-hub.png hub/AppDir/.DirIcon
           curl -fsSL -o /tmp/appimagetool.AppImage https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool.AppImage
-          ARCH=x86_64 /tmp/appimagetool.AppImage hub/AppDir hub/CricketKit-Hub-Linux-x86_64.AppImage
+          ARCH=x86_64 /tmp/appimagetool.AppImage --appimage-extract-and-run hub/AppDir hub/CricketKit-Hub-Linux-x86_64.AppImage
 
       - name: Build Flatpak
         run: |
@@ -313,7 +318,8 @@ jobs:
                 '*': usr/lib/cricketkit-hub/
           EOF
           cd hub
-          snapcraft pack --destructive-mode --output CricketKit-Hub-Linux-amd64.snap
+          snapcraft pack --destructive-mode
+          mv cricketkit-hub_1.0.0_amd64.snap CricketKit-Hub-Linux-amd64.snap
 
       - name: Upload Linux SO
         uses: actions/upload-artifact@v4
