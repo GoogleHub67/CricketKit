@@ -203,6 +203,7 @@ jobs:
       - name: Build DEB and RPM packages
         run: |
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          export PATH="$HOME/go/bin:$PATH"
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
           mkdir -p hub/linux-package
           cat > hub/nfpm.yaml <<'EOF'
