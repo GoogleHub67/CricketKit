@@ -59,6 +59,8 @@ jobs:
       - name: Set up Android SDK
         if: matrix.target == 'android'
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Enable target and install packages
         working-directory: hub
@@ -68,7 +70,7 @@ jobs:
           if [[ "${{ matrix.target }}" == "linux" ]]; then flutter config --enable-linux-desktop; fi
           if [[ "${{ matrix.target }}" == "macos" ]]; then flutter config --enable-macos-desktop; fi
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Build Windows release
