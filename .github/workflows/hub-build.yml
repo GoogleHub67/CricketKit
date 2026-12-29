@@ -23,8 +23,10 @@ concurrency:
 jobs:
   build:
     name: Hub ${{ matrix.target }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
         include:
           - runner: windows-latest
@@ -32,11 +34,9 @@ jobs:
           - runner: ubuntu-latest
             target: linux
           - runner: macos-latest
-            target: macos
+            target: apple
           - runner: ubuntu-latest
             target: android
-          - runner: macos-latest
-            target: ios
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +68,7 @@ jobs:
         run: |
           if [[ "${{ matrix.target }}" == "windows" ]]; then flutter config --enable-windows-desktop; fi
           if [[ "${{ matrix.target }}" == "linux" ]]; then flutter config --enable-linux-desktop; fi
-          if [[ "${{ matrix.target }}" == "macos" ]]; then flutter config --enable-macos-desktop; fi
+          if [[ "${{ matrix.target }}" == "apple" ]]; then flutter config --enable-macos-desktop; fi
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
@@ -95,21 +95,21 @@ jobs:
         run: tar -czf hub/CricketKit-Hub-Linux-x64.tar.gz -C hub/build/linux/x64/release/bundle .
 
       - name: Build macOS release
-        if: matrix.target == 'macos'
+        if: matrix.target == 'apple'
         working-directory: hub
         run: flutter build macos --release
 
       - name: Archive macOS application
-        if: matrix.target == 'macos'
+        if: matrix.target == 'apple'
         run: ditto -c -k --sequesterRsrc --keepParent hub/build/macos/Build/Products/Release/cricketkit_hub.app hub/CricketKit-Hub-macOS.zip
 
       - name: Build unsigned iOS app
-        if: matrix.target == 'ios'
+        if: matrix.target == 'apple'
         working-directory: hub
         run: flutter build ios --release --no-codesign
 
       - name: Archive unsigned iOS app
-        if: matrix.target == 'ios'
+        if: matrix.target == 'apple'
         run: ditto -c -k --sequesterRsrc --keepParent hub/build/ios/iphoneos/Runner.app hub/CricketKit-Hub-iOS-unsigned.zip
 
       - name: Build Android APK
