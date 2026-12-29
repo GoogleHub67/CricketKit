@@ -62,21 +62,19 @@ jobs:
           dotnet tool install --global wix --version 4.*
           $env:PATH += ";$env:USERPROFILE/.dotnet/tools"
           $release = (Resolve-Path "hub/build/windows/x64/runner/Release").Path
-          wix heat dir "$release" -cg AppFiles -dr INSTALLFOLDER -var var.AppDir -out hub/windows-appfiles.wxs
           @'
           <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
             <Package Name="CricketKit Hub" Manufacturer="GoogleHub67" Version="1.0.0" UpgradeCode="C9FBE7B4-48D0-4E6D-9A5C-54D67A6A1A01">
               <MediaTemplate />
               <StandardDirectory Id="ProgramFiles64Folder">
-                <Directory Id="INSTALLFOLDER" Name="CricketKit Hub" />
+                <Directory Id="INSTALLFOLDER" Name="CricketKit Hub">
+                  <Files Include="$(var.AppDir)\\**" />
+                </Directory>
               </StandardDirectory>
-              <Feature Id="MainFeature" Title="CricketKit Hub" Level="1">
-                <ComponentGroupRef Id="AppFiles" />
-              </Feature>
             </Package>
           </Wix>
           '@ | Set-Content -Encoding utf8 hub/windows-product.wxs
-          wix build -arch x64 -d "AppDir=$release" hub/windows-product.wxs hub/windows-appfiles.wxs -o hub/CricketKit-Hub-Windows-x64.msi
+          wix build -arch x64 -d "AppDir=$release" hub/windows-product.wxs -o hub/CricketKit-Hub-Windows-x64.msi
 
       - name: Build unsigned MSIX and bundle packages
         shell: pwsh
@@ -215,7 +213,7 @@ jobs:
           description: CricketKit Hub
           license: MIT
           contents:
-            - src: build/linux/x64/release/bundle/*
+            - src: build/linux/x64/release/bundle
               dst: /opt/cricketkit-hub/
               type: tree
             - src: packaging/cricketkit-hub.desktop
