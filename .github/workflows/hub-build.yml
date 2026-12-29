@@ -169,7 +169,7 @@ jobs:
 
   linux:
     name: Hub Linux packages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -264,7 +264,7 @@ jobs:
           cat > hub/com.googlehub67.CricketKitHub.yml <<'EOF'
           app-id: com.googlehub67.CricketKitHub
           runtime: org.freedesktop.Platform
-          runtime-version: '24.08'
+          runtime-version: '25.08'
           sdk: org.freedesktop.Sdk
           command: cricketkit_hub
           finish-args:
