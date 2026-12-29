@@ -77,7 +77,7 @@ class _HubTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       onTap: onTap,
       child: Padding(padding: const EdgeInsets.all(19), child: Row(children: [
-        Container(width: 54, height: 54, decoration: BoxDecoration(color: accent.withOpacity(.14), borderRadius: BorderRadius.circular(17)), child: Icon(icon, color: accent, size: 28)),
+        Container(width: 54, height: 54, decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(17)), child: Icon(icon, color: accent, size: 28)),
         const SizedBox(width: 16),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(number, style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
@@ -510,7 +510,7 @@ class _BattingGamePageState extends State<BattingGamePage> {
       const SizedBox(height: 16),
       Container(height: 190, decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: const Color(0xFF1E6048), border: Border.all(color: const Color(0xFF34785D))), child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _PitchPainter())),
-        Align(alignment: Alignment.center, child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: _deliveryLive ? 34 : 25, height: _deliveryLive ? 34 : 25, decoration: BoxDecoration(color: const Color(0xFFFFD166), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withOpacity(.3), blurRadius: 12)]), child: const Icon(Icons.sports_cricket, color: Color(0xFF27313C), size: 18))),
+        Align(alignment: Alignment.center, child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: _deliveryLive ? 34 : 25, height: _deliveryLive ? 34 : 25, decoration: BoxDecoration(color: const Color(0xFFFFD166), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .3), blurRadius: 12)]), child: const Icon(Icons.sports_cricket, color: Color(0xFF27313C), size: 18))),
         const Positioned(left: 14, top: 12, child: Text('THE CREASE', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold))),
         Positioned(right: 14, bottom: 12, child: Text(_deliveryLive ? 'PLAY YOUR SHOT!' : 'READY', style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold))),
       ])),
@@ -534,7 +534,7 @@ class _BattingGamePageState extends State<BattingGamePage> {
   Widget _shotButton(String label, ShotType shot) => FilledButton.tonal(onPressed: () => _playShot(shot), child: Text(label));
   Widget _statPill(String label, String value) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: BoxDecoration(color: Colors.black.withOpacity(.18), borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
     child: Column(children: [Text(label, style: const TextStyle(fontSize: 8, color: Colors.white60, letterSpacing: 1)), Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))]),
   );
 }
@@ -543,11 +543,11 @@ class _PitchPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.width / 2;
-    final line = Paint()..color = Colors.white.withOpacity(.55)..strokeWidth = 1;
+    final line = Paint()..color = Colors.white.withValues(alpha: .55)..strokeWidth = 1;
     canvas.drawLine(Offset(center, 0), Offset(center, size.height), line);
     final pitch = Paint()..color = const Color(0xFFB4A06A);
     canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(center, size.height / 2), width: 82, height: size.height * .64), const Radius.circular(8)), pitch);
-    final crease = Paint()..color = Colors.white.withOpacity(.8)..strokeWidth = 3;
+    final crease = Paint()..color = Colors.white.withValues(alpha: .8)..strokeWidth = 3;
     canvas.drawLine(Offset(center - 35, size.height * .23), Offset(center + 35, size.height * .23), crease);
     canvas.drawLine(Offset(center - 35, size.height * .77), Offset(center + 35, size.height * .77), crease);
     final stumps = Paint()..color = const Color(0xFFF3E8C8)..strokeWidth = 3;
