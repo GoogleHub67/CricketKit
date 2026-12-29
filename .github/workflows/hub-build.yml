@@ -12,6 +12,7 @@ on:
     paths:
       - "hub/**"
       - ".github/workflows/hub-build.yml"
+      - "DESIGN.md"
   workflow_dispatch:
 
 permissions:
@@ -119,7 +120,7 @@ jobs:
         run: |
           APP="hub/build/macos/Build/Products/Release/cricketkit_hub.app"
           mkdir -p hub/macos-dylibs
-          find "$APP" -type f -name '*.dylib' -exec cp -p {} hub/macos-dylibs/ \\
+          find "$APP" -type f -name '*.dylib' -exec cp -p {} hub/macos-dylibs/ \;
           if find hub/macos-dylibs -type f -name '*.dylib' -print -quit | grep -q .; then
             ditto -c -k --sequesterRsrc hub/macos-dylibs hub/CricketKit-Hub-macOS-dylibs.zip
           else
