@@ -30,7 +30,7 @@ class _MobileScoringPageState extends State<MobileScoringPage> {
       if (extra) _extras += runs;
       if (legal) _legalBalls++;
       if (wicket) _wickets++;
-      _events.insert(0, '${_overs}.${_balls}  $label');
+      _events.insert(0, '$_overs.$_balls  $label');
     });
   }
 
@@ -64,7 +64,7 @@ class _MobileScoringPageState extends State<MobileScoringPage> {
         TextField(controller: _teamA, decoration: const InputDecoration(labelText: 'Team 1'), onChanged: (_) => setState(() {})),
         TextField(controller: _teamB, decoration: const InputDecoration(labelText: 'Team 2'), onChanged: (_) => setState(() {})),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(value: _battingTeam, decoration: const InputDecoration(labelText: 'Batting team'), items: ['Home', 'Away'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _battingTeam = v ?? 'Home')),
+        DropdownButtonFormField<String>(initialValue: _battingTeam, decoration: const InputDecoration(labelText: 'Batting team'), items: ['Home', 'Away'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _battingTeam = v ?? 'Home')),
       ]))),
       Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
         Text(_battingTeam == 'Home' ? _teamA.text : _teamB.text, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold)),
