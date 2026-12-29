@@ -19,27 +19,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: cricketkit-hub-${{ github.ref }}
+  group: cricketkit-hub-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Hub ${{ matrix.target }}
+  windows:
+    name: Hub Windows packages
+    runs-on: windows-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        include:
-          - runner: windows-latest
-            target: windows
-          - runner: ubuntu-latest
-            target: linux
-          - runner: macos-latest
-            target: apple
-          - runner: ubuntu-latest
-            target: android
-    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,113 +39,493 @@ jobs:
         working-directory: hub
         run: flutter create --project-name cricketkit_hub --platforms=windows,linux,macos,android,ios .
 
-      - name: Install Linux desktop dependencies
-        if: matrix.target == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
-
-      - name: Set up Android SDK
-        if: matrix.target == 'android'
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Enable target and install packages
+      - name: Build and test
         working-directory: hub
-        shell: bash
+        shell: pwsh
         run: |
-          if [[ "${{ matrix.target }}" == "windows" ]]; then flutter config --enable-windows-desktop; fi
-          if [[ "${{ matrix.target }}" == "linux" ]]; then flutter config --enable-linux-desktop; fi
-          if [[ "${{ matrix.target }}" == "apple" ]]; then flutter config --enable-macos-desktop; fi
+          flutter config --enable-windows-desktop
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
+          flutter build windows --release
 
-      - name: Build Windows release
-        if: matrix.target == 'windows'
+      - name: Export executable and portable ZIP
+        shell: pwsh
+        run: |
+          $release = "hub/build/windows/x64/runner/Release"
+          Copy-Item "$release/cricketkit_hub.exe" "hub/CricketKit-Hub-Windows-x64.exe"
+          Compress-Archive -Path "$release/*" -DestinationPath "hub/CricketKit-Hub-Windows-x64-portable.zip"
+
+      - name: Build MSI installer
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 4.*
+          $env:PATH += ";$env:USERPROFILE/.dotnet/tools"
+          $release = (Resolve-Path "hub/build/windows/x64/runner/Release").Path
+          wix heat dir "$release" -cg AppFiles -dr INSTALLFOLDER -var var.AppDir -out hub/windows-appfiles.wxs
+          @'
+          <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+            <Package Name="CricketKit Hub" Manufacturer="GoogleHub67" Version="1.0.0" UpgradeCode="C9FBE7B4-48D0-4E6D-9A5C-54D67A6A1A01">
+              <MediaTemplate />
+              <StandardDirectory Id="ProgramFiles64Folder">
+                <Directory Id="INSTALLFOLDER" Name="CricketKit Hub" />
+              </StandardDirectory>
+              <Feature Id="MainFeature" Title="CricketKit Hub" Level="1">
+                <ComponentGroupRef Id="AppFiles" />
+              </Feature>
+            </Package>
+          </Wix>
+          '@ | Set-Content -Encoding utf8 hub/windows-product.wxs
+          wix build -arch x64 -d "AppDir=$release" hub/windows-product.wxs hub/windows-appfiles.wxs -o hub/CricketKit-Hub-Windows-x64.msi
+
+      - name: Build unsigned MSIX and bundle packages
+        shell: pwsh
+        run: |
+          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Filter MakeAppx.exe -Recurse | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $sdk) { throw "MakeAppx.exe was not found in the installed Windows SDK." }
+          $makeappx = $sdk.FullName
+          $package = "hub/msix-package"
+          New-Item -ItemType Directory -Force "$package/Assets" | Out-Null
+          Copy-Item "hub/build/windows/x64/runner/Release/*" $package -Recurse -Force
+          $png = [Convert]::FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l5sAAAAASUVORK5CYII=")
+          foreach ($name in @("StoreLogo.png", "Square44x44Logo.png", "Square150x150Logo.png")) {
+            [IO.File]::WriteAllBytes("$package/Assets/$name", $png)
+          }
+          @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap">
+            <Identity Name="GoogleHub67.CricketKitHub" Publisher="CN=GoogleHub67" Version="1.0.0.0" ProcessorArchitecture="x64" />
+            <Properties><DisplayName>CricketKit Hub</DisplayName><PublisherDisplayName>GoogleHub67</PublisherDisplayName><Logo>Assets/StoreLogo.png</Logo></Properties>
+            <Resources><Resource Language="en-us" /></Resources>
+            <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
+            <Applications><Application Id="App" Executable="cricketkit_hub.exe" EntryPoint="Windows.FullTrustApplication"><uap:VisualElements DisplayName="CricketKit Hub" Description="CricketKit Hub" Square150x150Logo="Assets/Square150x150Logo.png" Square44x44Logo="Assets/Square44x44Logo.png" BackgroundColor="transparent" /></Application></Applications>
+          </Package>
+          '@ | Set-Content -Encoding utf8 "$package/AppxManifest.xml"
+          & $makeappx pack /d $package /p hub/CricketKit-Hub-Windows-x64.msix /o
+          if ($LASTEXITCODE -ne 0) { throw "MSIX packaging failed." }
+          New-Item -ItemType Directory -Force hub/msix-bundle-input | Out-Null
+          Copy-Item hub/CricketKit-Hub-Windows-x64.msix hub/msix-bundle-input/
+          & $makeappx bundle /d hub/msix-bundle-input /p hub/CricketKit-Hub-Windows-x64.msixbundle /o
+          if ($LASTEXITCODE -ne 0) { throw "MSIX bundle packaging failed." }
+          & $makeappx bundle /d hub/msix-bundle-input /p hub/CricketKit-Hub-Windows-x64.appxbundle /o
+          if ($LASTEXITCODE -ne 0) { throw "AppX bundle packaging failed." }
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-exe
+          path: hub/CricketKit-Hub-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows MSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-msi
+          path: hub/CricketKit-Hub-Windows-x64.msi
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-msix
+          path: hub/CricketKit-Hub-Windows-x64.msix
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows MSIXBundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-msixbundle
+          path: hub/CricketKit-Hub-Windows-x64.msixbundle
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows AppxBundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-appxbundle
+          path: hub/CricketKit-Hub-Windows-x64.appxbundle
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-portable
+          path: hub/CricketKit-Hub-Windows-x64-portable.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Hub Linux packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Flutter platform projects
         working-directory: hub
-        run: flutter build windows --release
+        run: flutter create --project-name cricketkit_hub --platforms=windows,linux,macos,android,ios .
 
-      - name: Archive Windows portable application
-        if: matrix.target == 'windows'
-        shell: pwsh
-        run: Compress-Archive -Path hub/build/windows/x64/runner/Release/* -DestinationPath hub/CricketKit-Hub-Windows-x64-portable.zip
+      - name: Install Linux build and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev rpm flatpak flatpak-builder imagemagick
 
-      - name: Export Windows executable
-        if: matrix.target == 'windows'
-        shell: pwsh
-        run: Copy-Item hub/build/windows/x64/runner/Release/cricketkit_hub.exe hub/CricketKit-Hub-Windows-x64.exe
-
-      - name: Build Linux release
-        if: matrix.target == 'linux'
+      - name: Build and test
         working-directory: hub
         env:
           CXXFLAGS: -Wno-error=deprecated-literal-operator
-        run: flutter build linux --release
+        run: |
+          flutter config --enable-linux-desktop
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+          flutter build linux --release
 
-      - name: Archive Linux portable application
-        if: matrix.target == 'linux'
-        run: tar -czf hub/CricketKit-Hub-Linux-x64-portable.tar.gz -C hub/build/linux/x64/release/bundle .
+      - name: Export SO and portable ZIP
+        run: |
+          cp hub/build/linux/x64/release/bundle/lib/libapp.so hub/CricketKit-Hub-Linux-x64.so
+          (cd hub/build/linux/x64/release/bundle && zip -qry ../../../CricketKit-Hub-Linux-x64-portable.zip .)
 
-      - name: Export Linux shared library
-        if: matrix.target == 'linux'
-        run: cp hub/build/linux/x64/release/bundle/lib/libapp.so hub/CricketKit-Hub-Linux-x64.so
+      - name: Build DEB and RPM packages
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+          mkdir -p hub/linux-package
+          cat > hub/nfpm.yaml <<'EOF'
+          name: cricketkit-hub
+          arch: amd64
+          platform: linux
+          version: 1.0.0
+          maintainer: GoogleHub67
+          description: CricketKit Hub
+          license: MIT
+          contents:
+            - src: build/linux/x64/release/bundle/*
+              dst: /opt/cricketkit-hub/
+              type: tree
+            - src: packaging/cricketkit-hub.desktop
+              dst: /usr/share/applications/cricketkit-hub.desktop
+          EOF
+          mkdir -p hub/packaging
+          cat > hub/packaging/cricketkit-hub.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=CricketKit Hub
+          Exec=/opt/cricketkit-hub/cricketkit_hub
+          Terminal=false
+          Categories=Utility;Sports;
+          EOF
+          cd hub
+          nfpm package --config nfpm.yaml --packager deb --target CricketKit-Hub-Linux-amd64.deb
+          nfpm package --config nfpm.yaml --packager rpm --target CricketKit-Hub-Linux-x86_64.rpm
 
-      - name: Build macOS release
-        if: matrix.target == 'apple'
+      - name: Build AppImage
+        run: |
+          mkdir -p hub/AppDir/usr/bin hub/AppDir/usr/lib hub/AppDir/usr/share/applications
+          cp -a hub/build/linux/x64/release/bundle/. hub/AppDir/usr/lib/
+          ln -s ../lib/cricketkit_hub hub/AppDir/usr/bin/cricketkit_hub
+          cat > hub/AppDir/cricketkit-hub.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=CricketKit Hub
+          Exec=cricketkit_hub
+          Icon=cricketkit-hub
+          Categories=Utility;Sports;
+          EOF
+          cp hub/AppDir/cricketkit-hub.desktop hub/AppDir/usr/share/applications/
+          convert -size 256x256 xc:transparent -fill '#176B87' -draw 'roundrectangle 24,24 232,232 40,40' hub/AppDir/cricketkit-hub.png
+          cp hub/AppDir/cricketkit-hub.png hub/AppDir/.DirIcon
+          curl -fsSL -o /tmp/appimagetool.AppImage https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool.AppImage
+          ARCH=x86_64 /tmp/appimagetool.AppImage hub/AppDir hub/CricketKit-Hub-Linux-x86_64.AppImage
+
+      - name: Build Flatpak
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          cat > hub/com.googlehub67.CricketKitHub.yml <<'EOF'
+          app-id: com.googlehub67.CricketKitHub
+          runtime: org.freedesktop.Platform
+          runtime-version: '24.08'
+          sdk: org.freedesktop.Sdk
+          command: cricketkit_hub
+          finish-args:
+            - --share=ipc
+            - --socket=x11
+            - --socket=wayland
+            - --device=dri
+            - --share=network
+          modules:
+            - name: cricketkit-hub
+              buildsystem: simple
+              build-commands:
+                - install -d /app/lib/cricketkit-hub /app/bin /app/share/applications
+                - cp -a bundle/. /app/lib/cricketkit-hub/
+                - ln -s /app/lib/cricketkit-hub/cricketkit_hub /app/bin/cricketkit_hub
+                - install -Dm644 cricketkit-hub.desktop /app/share/applications/com.googlehub67.CricketKitHub.desktop
+              sources:
+                - type: dir
+                  path: flatpak-source
+          EOF
+          mkdir -p hub/flatpak-source
+          cp -a hub/build/linux/x64/release/bundle hub/flatpak-source/
+          cat > hub/flatpak-source/cricketkit-hub.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=CricketKit Hub
+          Exec=cricketkit_hub
+          Icon=com.googlehub67.CricketKitHub
+          Categories=Utility;Sports;
+          EOF
+          flatpak-builder --user --install-deps-from=flathub --force-clean --repo=hub/flatpak-repo hub/flatpak-build hub/com.googlehub67.CricketKitHub.yml
+          flatpak build-bundle hub/flatpak-repo hub/CricketKit-Hub-Linux-x86_64.flatpak com.googlehub67.CricketKitHub
+
+      - name: Build Snap
+        run: |
+          sudo snap install snapcraft --classic
+          mkdir -p hub/snap-stage
+          cp -a hub/build/linux/x64/release/bundle/. hub/snap-stage/
+          cat > hub/snapcraft.yaml <<'EOF'
+          name: cricketkit-hub
+          base: core24
+          version: '1.0.0'
+          summary: CricketKit Hub
+          description: Cross-platform CricketKit companion.
+          grade: devel
+          confinement: strict
+          apps:
+            cricketkit-hub:
+              command: usr/lib/cricketkit-hub/cricketkit_hub
+              plugs: [desktop, desktop-legacy, wayland, x11, opengl, network, home]
+          parts:
+            cricketkit-hub:
+              plugin: dump
+              source: snap-stage
+              organize:
+                '*': usr/lib/cricketkit-hub/
+          EOF
+          cd hub
+          snapcraft pack --destructive-mode --output CricketKit-Hub-Linux-amd64.snap
+
+      - name: Upload Linux SO
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-so
+          path: hub/CricketKit-Hub-Linux-x64.so
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux DEB
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-deb
+          path: hub/CricketKit-Hub-Linux-amd64.deb
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-rpm
+          path: hub/CricketKit-Hub-Linux-x86_64.rpm
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-appimage
+          path: hub/CricketKit-Hub-Linux-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux Flatpak
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-flatpak
+          path: hub/CricketKit-Hub-Linux-x86_64.flatpak
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux Snap
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-snap
+          path: hub/CricketKit-Hub-Linux-amd64.snap
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-linux-portable
+          path: hub/CricketKit-Hub-Linux-x64-portable.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  apple:
+    name: Hub Apple packages
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Flutter platform projects
         working-directory: hub
-        run: flutter build macos --release
+        run: flutter create --project-name cricketkit_hub --platforms=windows,linux,macos,android,ios .
 
-      - name: Archive macOS portable application
-        if: matrix.target == 'apple'
-        run: ditto -c -k --sequesterRsrc --keepParent hub/build/macos/Build/Products/Release/cricketkit_hub.app hub/CricketKit-Hub-macOS-portable.zip
+      - name: Build and test Apple targets
+        working-directory: hub
+        run: |
+          flutter config --enable-macos-desktop
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+          flutter build macos --release
+          flutter build ios --release --no-codesign
 
-      - name: Export macOS dynamic libraries when present
-        if: matrix.target == 'apple'
-        shell: bash
+      - name: Package macOS APP, DMG and PKG
         run: |
           APP="hub/build/macos/Build/Products/Release/cricketkit_hub.app"
-          mkdir -p hub/macos-dylibs
-          find "$APP" -type f -name '*.dylib' -exec cp -p {} hub/macos-dylibs/ \;
-          if find hub/macos-dylibs -type f -name '*.dylib' -print -quit | grep -q .; then
-            ditto -c -k --sequesterRsrc hub/macos-dylibs hub/CricketKit-Hub-macOS-dylibs.zip
-          else
-            echo "No standalone .dylib files were produced; the macOS .app bundle contains its required frameworks."
-          fi
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" hub/CricketKit-Hub-macOS-portable.zip
+          hdiutil create -volname "CricketKit Hub" -srcfolder "$APP" -ov -format UDZO hub/CricketKit-Hub-macOS.dmg
+          pkgbuild --component "$APP" --install-location /Applications hub/CricketKit-Hub-macOS.pkg
 
-      - name: Build unsigned iOS app
-        if: matrix.target == 'apple'
-        working-directory: hub
-        run: flutter build ios --release --no-codesign
+      - name: Export macOS app dynamic library
+        run: |
+          APP="hub/build/macos/Build/Products/Release/cricketkit_hub.app"
+          LIB="$(find "$APP/Contents/Frameworks/App.framework" -type f -name App -print -quit)"
+          test -n "$LIB"
+          cp "$LIB" hub/CricketKit-Hub-macOS.dylib
 
       - name: Package unsigned iOS IPA
-        if: matrix.target == 'apple'
-        shell: bash
         run: |
           mkdir -p hub/ios-ipa/Payload
           cp -R hub/build/ios/iphoneos/Runner.app hub/ios-ipa/Payload/Runner.app
           (cd hub/ios-ipa && zip -qry ../CricketKit-Hub-iOS-unsigned.ipa Payload)
 
-      - name: Build Android APK
-        if: matrix.target == 'android'
-        working-directory: hub
-        run: flutter build apk --release
-
-      - name: Copy Android APK
-        if: matrix.target == 'android'
-        run: cp hub/build/app/outputs/flutter-apk/app-release.apk hub/CricketKit-Hub-Android.apk
-
-      - name: Upload Hub build
+      - name: Upload iOS IPA
         uses: actions/upload-artifact@v4
         with:
-          name: cricketkit-hub-${{ matrix.target }}
-          path: |
-            hub/CricketKit-Hub-*.zip
-            hub/CricketKit-Hub-*.tar.gz
-            hub/CricketKit-Hub-*.exe
-            hub/CricketKit-Hub-*.so
-            hub/CricketKit-Hub-*.ipa
-            hub/CricketKit-Hub-*.apk
+          name: cricketkit-hub-apple-ipa
+          path: hub/CricketKit-Hub-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload macOS DYLIB
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-macos-dylib
+          path: hub/CricketKit-Hub-macOS.dylib
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload macOS APP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-macos-app
+          path: hub/build/macos/Build/Products/Release/cricketkit_hub.app
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-macos-dmg
+          path: hub/CricketKit-Hub-macOS.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload macOS PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-macos-pkg
+          path: hub/CricketKit-Hub-macOS.pkg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload macOS portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-macos-portable
+          path: hub/CricketKit-Hub-macOS-portable.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Hub Android packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Flutter platform projects
+        working-directory: hub
+        run: flutter create --project-name cricketkit_hub --platforms=windows,linux,macos,android,ios .
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Build and test
+        working-directory: hub
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - name: Prepare Android portable ZIP
+        run: |
+          mkdir -p hub/android-portable
+          cp hub/build/app/outputs/flutter-apk/app-release.apk hub/android-portable/CricketKit-Hub.apk
+          cat > hub/android-portable/README.txt <<'EOF'
+          CricketKit Hub Android package.
+          Install the APK on a compatible Android device. This archive is a convenience container, not a separate executable format.
+          EOF
+          (cd hub/android-portable && zip -qry ../CricketKit-Hub-Android-portable.zip .)
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-android-apk
+          path: hub/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-android-aab
+          path: hub/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-android-portable
+          path: hub/CricketKit-Hub-Android-portable.zip
           if-no-files-found: error
           retention-days: 14
