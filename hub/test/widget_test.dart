@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart' show Scrollable;
+import 'package:flutter/widgets.dart' show ListView;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
 
@@ -19,11 +19,8 @@ void main() {
     await tester.tap(find.text('Mobile scorer'));
     await tester.pumpAndSettle();
     expect(find.text('MOBILE SCORER'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('RECORD WICKET'),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.pumpAndSettle();
     expect(find.text('RECORD WICKET'), findsOneWidget);
   });
 
