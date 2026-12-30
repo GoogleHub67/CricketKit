@@ -50,11 +50,48 @@ jobs:
           flutter test
           flutter build windows --release
 
-      - name: Export executable and portable ZIP
+      - name: Build NSIS setup wizard and portable ZIP
         shell: pwsh
         run: |
-          $release = "hub/build/windows/x64/runner/Release"
-          Copy-Item "$release/cricketkit_hub.exe" "hub/CricketKit-Hub-Windows-x64.exe"
+          choco install nsis -y --no-progress
+          $release = (Resolve-Path "hub/build/windows/x64/runner/Release").Path
+          $nsis = Join-Path $env:ProgramFiles "NSIS/makensis.exe"
+          if (-not (Test-Path $nsis)) { $nsis = "makensis.exe" }
+          @'
+          !include "MUI2.nsh"
+          Name "CricketKit Hub"
+          OutFile "CricketKit-Hub-Windows-x64-Setup.exe"
+          InstallDir "$PROGRAMFILES64\CricketKit Hub"
+          RequestExecutionLevel admin
+          !define MUI_ABORTWARNING
+          !insertmacro MUI_PAGE_WELCOME
+          !insertmacro MUI_PAGE_DIRECTORY
+          !insertmacro MUI_PAGE_INSTFILES
+          !insertmacro MUI_PAGE_FINISH
+          !insertmacro MUI_UNPAGE_CONFIRM
+          !insertmacro MUI_UNPAGE_INSTFILES
+          !insertmacro MUI_LANGUAGE "English"
+          Section "CricketKit Hub" SEC_MAIN
+            SetOutPath "$INSTDIR"
+            File /r "$%APPDIR%\*"
+            CreateDirectory "$SMPROGRAMS\CricketKit Hub"
+            CreateShortcut "$SMPROGRAMS\CricketKit Hub\CricketKit Hub.lnk" "$INSTDIR\cricketkit_hub.exe"
+            CreateShortcut "$DESKTOP\CricketKit Hub.lnk" "$INSTDIR\cricketkit_hub.exe"
+            WriteUninstaller "$INSTDIR\Uninstall.exe"
+            WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketKitHub" "DisplayName" "CricketKit Hub"
+            WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketKitHub" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+          SectionEnd
+          Section "Uninstall"
+            Delete "$SMPROGRAMS\CricketKit Hub\CricketKit Hub.lnk"
+            RMDir "$SMPROGRAMS\CricketKit Hub"
+            Delete "$DESKTOP\CricketKit Hub.lnk"
+            DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\CricketKitHub"
+            RMDir /r "$INSTDIR"
+          SectionEnd
+          '@ | Set-Content -Encoding utf8 hub/installer.nsi
+          $env:APPDIR = $release
+          & $nsis "/DAPPDIR=$release" "hub/installer.nsi"
+          if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed." }
           Compress-Archive -Path "$release/*" -DestinationPath "hub/CricketKit-Hub-Windows-x64-portable.zip"
 
       - name: Build MSI installer
@@ -120,14 +157,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "MSIX bundle packaging failed." }
           & $makeappx bundle /d hub/msix-bundle-input /p hub/CricketKit-Hub-Windows-x64.appxbundle /o
           if ($LASTEXITCODE -ne 0) { throw "AppX bundle packaging failed." }
-
-      - name: Upload Windows EXE
-        uses: actions/upload-artifact@v4
-        with:
-          name: cricketkit-hub-windows-exe
-          path: hub/CricketKit-Hub-Windows-x64.exe
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Upload Windows MSI
         uses: actions/upload-artifact@v4
@@ -201,9 +230,8 @@ jobs:
           flutter test
           flutter build linux --release
 
-      - name: Export SO and portable ZIP
+      - name: Export Linux portable ZIP
         run: |
-          cp hub/build/linux/x64/release/bundle/lib/libapp.so hub/CricketKit-Hub-Linux-x64.so
           (cd hub/build/linux/x64/release/bundle && zip -qry ../../../../../CricketKit-Hub-Linux-x64-portable.zip .)
 
       - name: Build DEB and RPM packages
@@ -328,14 +356,6 @@ jobs:
           snapcraft pack --destructive-mode
           mv cricketkit-hub_1.0.0_amd64.snap CricketKit-Hub-Linux-amd64.snap
 
-      - name: Upload Linux SO
-        uses: actions/upload-artifact@v4
-        with:
-          name: cricketkit-hub-linux-so
-          path: hub/CricketKit-Hub-Linux-x64.so
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload Linux DEB
         uses: actions/upload-artifact@v4
         with:
@@ -418,13 +438,6 @@ jobs:
           hdiutil create -volname "CricketKit Hub" -srcfolder "$APP" -ov -format UDZO hub/CricketKit-Hub-macOS.dmg
           pkgbuild --component "$APP" --install-location /Applications hub/CricketKit-Hub-macOS.pkg
 
-      - name: Export macOS app dynamic library
-        run: |
-          APP="hub/build/macos/Build/Products/Release/cricketkit_hub.app"
-          LIB="$(find "$APP/Contents/Frameworks/App.framework" -type f -name App -print -quit)"
-          test -n "$LIB"
-          cp "$LIB" hub/CricketKit-Hub-macOS.dylib
-
       - name: Package unsigned iOS IPA
         run: |
           mkdir -p hub/ios-ipa/Payload
@@ -436,14 +449,6 @@ jobs:
         with:
           name: cricketkit-hub-apple-ipa
           path: hub/CricketKit-Hub-iOS-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload macOS DYLIB
-        uses: actions/upload-artifact@v4
-        with:
-          name: cricketkit-hub-macos-dylib
-          path: hub/CricketKit-Hub-macOS.dylib
           if-no-files-found: error
           retention-days: 14
 
