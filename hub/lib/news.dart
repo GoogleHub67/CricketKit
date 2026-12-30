@@ -66,7 +66,7 @@ class EditorialNewsSection extends StatelessWidget {
           if (article.summary.isNotEmpty) ...[const SizedBox(height: 7), Text(article.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12))],
           if (article.publishedAt.isNotEmpty) ...[const SizedBox(height: 8), Text(article.publishedAt, style: const TextStyle(color: Colors.white38, fontSize: 10))],
           const SizedBox(height: 5),
-          const Row(children: [Text('READ ON ESPNCRICINFO', style: TextStyle(color: Color(0xFF65D6A0), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)), Spacer(), Icon(Icons.open_in_new, size: 13, color: Color(0xFF65D6A0))]),
+          const Row(children: [Text('READ ON ESPNCRICINFO', style: TextStyle(color: Color(0xFF8FC7A5), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)), Spacer(), Icon(Icons.open_in_new, size: 13, color: Color(0xFF8FC7A5))]),
         ])),
       ),
     )),
