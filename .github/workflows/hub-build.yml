@@ -106,6 +106,7 @@ jobs:
             <Identity Name="GoogleHub67.CricketKitHub" Publisher="CN=GoogleHub67" Version="1.0.0.0" ProcessorArchitecture="x64" />
             <Properties><DisplayName>CricketKit Hub</DisplayName><PublisherDisplayName>GoogleHub67</PublisherDisplayName><Logo>Assets/StoreLogo.png</Logo></Properties>
             <Resources><Resource Language="en-us" /></Resources>
+            <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
             <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
             <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
             <Applications><Application Id="App" Executable="cricketkit_hub.exe" EntryPoint="Windows.FullTrustApplication"><uap:VisualElements DisplayName="CricketKit Hub" Description="CricketKit Hub" Square150x150Logo="Assets/Square150x150Logo.png" Square44x44Logo="Assets/Square44x44Logo.png" BackgroundColor="transparent" /></Application></Applications>
