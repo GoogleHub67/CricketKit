@@ -48,7 +48,7 @@ class EditorialNewsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [
-      const Expanded(child: Text('EDITORIAL NEWS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+      const Expanded(child: Text('EDITORIAL NEWS', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.1))),
       IconButton(onPressed: loading ? null : onRetry, icon: const Icon(Icons.refresh, size: 19)),
     ]),
     const Text('Headlines and summaries from ESPNcricinfo. Full articles open at the publisher.', style: TextStyle(color: Colors.white54, fontSize: 12)),
@@ -59,10 +59,10 @@ class EditorialNewsSection extends StatelessWidget {
     ...articles.map((article) => Card(
       margin: const EdgeInsets.only(bottom: 9),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(10),
         onTap: () => onOpen(article.url),
         child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(article.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(article.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
           if (article.summary.isNotEmpty) ...[const SizedBox(height: 7), Text(article.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12))],
           if (article.publishedAt.isNotEmpty) ...[const SizedBox(height: 8), Text(article.publishedAt, style: const TextStyle(color: Colors.white38, fontSize: 10))],
           const SizedBox(height: 5),
