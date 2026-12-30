@@ -512,7 +512,7 @@ class _ApiSettingsPageState extends State<ApiSettingsPage> {
       TextField(controller: _controller, obscureText: true, autocorrect: false, decoration: const InputDecoration(labelText: 'CricketData API key', hintText: 'Paste your API key', border: OutlineInputBorder(), prefixIcon: Icon(Icons.key))),
       const SizedBox(height: 12),
       FilledButton.icon(onPressed: _save, icon: const Icon(Icons.save), label: const Text('SAVE API KEY')),
-      if (_saved) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Saved on this device.', style: TextStyle(color: Color(0xFF65D6A0)))),
+      if (_saved) const Padding(padding: EdgeInsets.only(top: 8), child: Text('Saved on this device.', style: TextStyle(color: Color(0xFF8FC7A5)))),
       const SizedBox(height: 16),
       const Text('The key is stored using the platform secure-storage facility (Keychain on Apple platforms and encrypted storage on Android). Do not share it or commit it to source control.', style: TextStyle(color: Colors.white54, fontSize: 12)),
       TextButton(onPressed: () => launchUrl(Uri.parse('https://cricketdata.org/how-to-use-cricket-data-api.aspx'), mode: LaunchMode.externalApplication), child: const Text('Open CricketData API documentation')),
@@ -526,14 +526,14 @@ class ScoringToolsPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('SCORING TOOLS')),
     body: ListView(padding: const EdgeInsets.all(20), children: [
-      const Icon(Icons.scoreboard_rounded, size: 56, color: Color(0xFF8AB4FF)),
+      const Icon(Icons.scoreboard_rounded, size: 56, color: Color(0xFF8FC7A5)),
       const SizedBox(height: 14),
       const Text('CricketKit Scorer', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
       const Text('The existing desktop scorer remains a separate application. The Hub keeps it independent so desktop and mobile scoring can evolve without tangling the news and game modules.', style: TextStyle(color: Colors.white70)),
       const SizedBox(height: 20),
-      Card(child: ListTile(leading: const Icon(Icons.phone_android, color: Color(0xFF65D6A0)), title: const Text('Mobile scorer'), subtitle: const Text('Record runs, extras and wickets on this device.'), trailing: const Icon(Icons.arrow_forward_ios, size: 14), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileScoringPage())))),
-      Card(child: ListTile(leading: const Icon(Icons.desktop_windows, color: Color(0xFF8AB4FF)), title: const Text('Desktop releases'), subtitle: const Text('Windows, Linux and macOS builds'), trailing: const Icon(Icons.open_in_new), onTap: () => launchUrl(Uri.parse('https://github.com/GoogleHub67/CricketKit/releases'), mode: LaunchMode.externalApplication))),
+      Card(child: ListTile(leading: const Icon(Icons.phone_android, color: Color(0xFF8FC7A5)), title: const Text('Mobile scorer'), subtitle: const Text('Record runs, extras and wickets on this device.'), trailing: const Icon(Icons.arrow_forward_ios, size: 14), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileScoringPage())))),
+      Card(child: ListTile(leading: const Icon(Icons.desktop_windows, color: Color(0xFF8FC7A5)), title: const Text('Desktop releases'), subtitle: const Text('Windows, Linux and macOS builds'), trailing: const Icon(Icons.open_in_new), onTap: () => launchUrl(Uri.parse('https://github.com/GoogleHub67/CricketKit/releases'), mode: LaunchMode.externalApplication))),
     ]),
   );
 }
@@ -615,7 +615,7 @@ class _BattingGamePageState extends State<BattingGamePage> {
     body: ListView(padding: const EdgeInsets.all(18), children: [
       Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: const Color(0xFF176B4D), borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: const Color(0xFF24583E), borderRadius: BorderRadius.circular(12)),
         child: Column(children: [
           const Text('YOUR INNINGS', style: TextStyle(letterSpacing: 2, fontWeight: FontWeight.bold, color: Colors.white70)),
           const SizedBox(height: 8),
@@ -631,14 +631,14 @@ class _BattingGamePageState extends State<BattingGamePage> {
         ]),
       ),
       const SizedBox(height: 16),
-      Container(height: 190, decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: const Color(0xFF1E6048), border: Border.all(color: const Color(0xFF34785D))), child: Stack(children: [
+      Container(height: 190, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF244F3B), border: Border.all(color: const Color(0xFF52735C))), child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _PitchPainter())),
         Align(alignment: Alignment.center, child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: _deliveryLive ? 34 : 25, height: _deliveryLive ? 34 : 25, decoration: BoxDecoration(color: const Color(0xFFFFD166), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .3), blurRadius: 12)]), child: const Icon(Icons.sports_cricket, color: Color(0xFF27313C), size: 18))),
         const Positioned(left: 14, top: 12, child: Text('THE CREASE', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold))),
         Positioned(right: 14, bottom: 12, child: Text(_deliveryLive ? 'PLAY YOUR SHOT!' : 'READY', style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold))),
       ])),
       const SizedBox(height: 14),
-      Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF19283D), borderRadius: BorderRadius.circular(16)), child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+      Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: const Color(0xFF192820), borderRadius: BorderRadius.circular(10)), child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
       const SizedBox(height: 14),
       if (!_deliveryLive && !_inningsOver) FilledButton.icon(onPressed: _bowl, icon: const Icon(Icons.sports_cricket), label: const Text('BOWL NEXT BALL'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52))),
       if (_deliveryLive) ...[
