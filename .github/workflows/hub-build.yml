@@ -73,7 +73,7 @@ jobs:
           !insertmacro MUI_LANGUAGE "English"
           Section "CricketKit Hub" SEC_MAIN
             SetOutPath "$INSTDIR"
-            File /r "${APPDIR}\\*"
+            File /r "${APPDIR}\*"
             CreateDirectory "$SMPROGRAMS\CricketKit Hub"
             CreateShortcut "$SMPROGRAMS\CricketKit Hub\CricketKit Hub.lnk" "$INSTDIR\cricketkit_hub.exe"
             CreateShortcut "$DESKTOP\CricketKit Hub.lnk" "$INSTDIR\cricketkit_hub.exe"
