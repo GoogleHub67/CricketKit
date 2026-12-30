@@ -55,8 +55,10 @@ jobs:
         run: |
           choco install nsis -y --no-progress
           $release = (Resolve-Path "hub/build/windows/x64/runner/Release").Path
-          $nsis = Join-Path $env:ProgramFiles "NSIS/makensis.exe"
-          if (-not (Test-Path $nsis)) { $nsis = "makensis.exe" }
+          $nsis = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) "NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) {
+            throw "NSIS compiler not found at expected path: $nsis"
+          }
           @'
           !include "MUI2.nsh"
           Name "CricketKit Hub"
@@ -93,6 +95,14 @@ jobs:
           & $nsis "/DAPPDIR=$release" "hub/installer.nsi"
           if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed." }
           Compress-Archive -Path "$release/*" -DestinationPath "hub/CricketKit-Hub-Windows-x64-portable.zip"
+
+      - name: Upload Windows setup EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricketkit-hub-windows-setup
+          path: hub/CricketKit-Hub-Windows-x64-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Build MSI installer
         shell: pwsh
