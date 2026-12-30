@@ -62,7 +62,7 @@ jobs:
           @'
           !include "MUI2.nsh"
           Name "CricketKit Hub"
-          OutFile "hub/CricketKit-Hub-Windows-x64-Setup.exe"
+          OutFile "CricketKit-Hub-Windows-x64-Setup.exe"
           InstallDir "$PROGRAMFILES64\CricketKit Hub"
           RequestExecutionLevel admin
           !define MUI_ABORTWARNING
