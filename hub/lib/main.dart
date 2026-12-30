@@ -22,12 +22,55 @@ class CricketKitHub extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B4D), brightness: Brightness.dark),
-      scaffoldBackgroundColor: const Color(0xFF101B2D),
-      cardTheme: CardThemeData(
-        color: const Color(0xFF19283D),
+      brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
+        primary: Color(0xFF65B98B),
+        onPrimary: Color(0xFF10251A),
+        secondary: Color(0xFFD5B36A),
+        surface: Color(0xFF192820),
+        onSurface: Color(0xFFE8EEE9),
+        error: Color(0xFFFF8A80),
+      ),
+      scaffoldBackgroundColor: const Color(0xFF101A15),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF101A15),
+        foregroundColor: Color(0xFFE8EEE9),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFF2B3B51))),
+        centerTitle: false,
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFFE8EEE9)),
+      ),
+      cardTheme: CardThemeData(
+        color: const Color(0xFF192820),
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFF304338)),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: Color(0xFF304338), thickness: 1, space: 1),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF192820),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF405448))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF405448))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF65B98B), width: 1.5)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF65B98B),
+          foregroundColor: const Color(0xFF10251A),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          minimumSize: const Size(48, 48),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFE8EEE9),
+          side: const BorderSide(color: Color(0xFF52665A)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          minimumSize: const Size(48, 44),
+        ),
       ),
     ),
     home: const HubHome(),
@@ -36,59 +79,125 @@ class CricketKitHub extends StatelessWidget {
 
 class HubHome extends StatelessWidget {
   const HubHome({super.key});
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('CRICKETKIT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
-      actions: [IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())), icon: const Icon(Icons.settings_outlined))],
+      title: const Text('CricketKit Hub'),
+      actions: [
+        IconButton(
+          tooltip: 'Settings',
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApiSettingsPage())),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ],
     ),
-    body: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 32), children: [
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), gradient: const LinearGradient(colors: [Color(0xFF176B4D), Color(0xFF123C3A), Color(0xFF19283D)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('YOUR GAME. YOUR TEAMS.', style: TextStyle(color: Color(0xFFB9F3D5), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 2)),
-          SizedBox(height: 12),
-          Text('Cricket, without the noise.', style: TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w900)),
-          SizedBox(height: 12),
-          Text('Follow international cricket, keep your scoring tools close, or step onto the crease.'),
-        ]),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          children: [
+            const Text(
+              'CRICKET, IN ONE PLACE',
+              style: TextStyle(color: Color(0xFF8FC7A5), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.6),
+            ),
+            const SizedBox(height: 9),
+            const Text(
+              'Follow the game.\nKeep score. Play.',
+              style: TextStyle(fontSize: 27, height: 1.18, fontWeight: FontWeight.w700, letterSpacing: -.4),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Match updates, practical scoring tools and a little cricket arcade.',
+              style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.45),
+            ),
+            const SizedBox(height: 30),
+            const Text('EXPLORE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: Colors.white54)),
+            const SizedBox(height: 6),
+            _HubTile(
+              number: '01',
+              title: 'Latest highlights',
+              subtitle: 'Live match updates, country filters and editorial news.',
+              icon: Icons.bolt_outlined,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HighlightsPage())),
+            ),
+            _HubTile(
+              number: '02',
+              title: 'Scoring tools',
+              subtitle: 'Open the mobile scorer or find desktop releases.',
+              icon: Icons.scoreboard_outlined,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScoringToolsPage())),
+            ),
+            _HubTile(
+              number: '03',
+              title: 'Cricket arcade',
+              subtitle: 'A short batting game built around shot timing.',
+              icon: Icons.sports_cricket_outlined,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BattingGamePage())),
+            ),
+            const SizedBox(height: 30),
+            const Divider(),
+            const SizedBox(height: 12),
+            const Text(
+              'CRICKETKIT HUB  •  EARLY ACCESS',
+              style: TextStyle(color: Colors.white38, fontSize: 10, letterSpacing: 1.2),
+            ),
+          ],
+        ),
       ),
-      const SizedBox(height: 22),
-      _HubTile(number: '01', title: 'LATEST HIGHLIGHTS', subtitle: 'Current match updates, editorial headlines and countries you follow.', icon: Icons.bolt_rounded, accent: const Color(0xFF65D6A0), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HighlightsPage()))),
-      _HubTile(number: '02', title: 'SCORING TOOLS', subtitle: 'Launch the existing CricketKit match-scoring application.', icon: Icons.scoreboard_rounded, accent: const Color(0xFF8AB4FF), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScoringToolsPage()))),
-      _HubTile(number: '03', title: 'CRICKET GAMES', subtitle: 'Play a batting arcade game with timing-based shots.', icon: Icons.sports_cricket_rounded, accent: const Color(0xFFFFC66D), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BattingGamePage()))),
-      const SizedBox(height: 18),
-      const Text('CRICKETKIT HUB  •  EARLY ACCESS', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10, letterSpacing: 1.5)),
-    ]),
+    ),
   );
 }
 
 class _HubTile extends StatelessWidget {
-  const _HubTile({required this.number, required this.title, required this.subtitle, required this.icon, required this.accent, required this.onTap});
+  const _HubTile({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
+  });
+
   final String number, title, subtitle;
   final IconData icon;
-  final Color accent;
   final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(19), child: Row(children: [
-        Container(width: 54, height: 54, decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(17)), child: Icon(icon, color: accent, size: 28)),
-        const SizedBox(width: 16),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(number, style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-          const SizedBox(height: 4),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .8)),
-          const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-        ])),
-        const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Colors.white38),
-      ])),
-    ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 30,
+                child: Text(number, style: const TextStyle(color: Color(0xFF8FC7A5), fontSize: 11, fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(width: 10),
+              Icon(icon, color: const Color(0xFF8FC7A5), size: 23),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12, height: 1.35)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Icon(Icons.arrow_forward_ios, size: 13, color: Colors.white38),
+            ],
+          ),
+        ),
+      ),
+      const Divider(),
+    ],
   );
 }
 
@@ -321,20 +430,34 @@ class _MatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 10),
-    child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MatchDetailPage(match: match))), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const Icon(Icons.circle, color: Color(0xFF65D6A0), size: 8), const SizedBox(width: 7),
-        Expanded(child: Text((match.matchType ?? 'CRICKET').toUpperCase(), style: const TextStyle(fontSize: 10, color: Color(0xFF65D6A0), fontWeight: FontWeight.bold, letterSpacing: 1.2))),
-        Text(match.date ?? '', style: const TextStyle(fontSize: 10, color: Colors.white54)),
-      ]),
-      const SizedBox(height: 10),
-      Text(match.teams.isEmpty ? match.name : match.teams.join('  vs  '), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      if (match.scores.isNotEmpty) ...[const SizedBox(height: 8), ...match.scores.map((s) => Text(s, style: const TextStyle(fontWeight: FontWeight.w600)))],
-      const SizedBox(height: 8), Text(match.status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-      if (match.venue != null) Text(match.venue!, style: const TextStyle(color: Colors.white38, fontSize: 11)),
-      const SizedBox(height: 8),
-      const Row(children: [Text('MATCH DETAILS', style: TextStyle(color: Color(0xFF65D6A0), fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)), Spacer(), Icon(Icons.arrow_forward_ios, size: 12, color: Colors.white38)]),
-    ]))),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MatchDetailPage(match: match))),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text((match.matchType ?? 'CRICKET').toUpperCase(), style: const TextStyle(fontSize: 10, color: Color(0xFF8FC7A5), fontWeight: FontWeight.w700, letterSpacing: 1.1))),
+            Text(match.date ?? '', style: const TextStyle(fontSize: 10, color: Colors.white54)),
+          ]),
+          const SizedBox(height: 9),
+          Text(match.teams.isEmpty ? match.name : match.teams.join('  vs  '), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          if (match.scores.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ...match.scores.map((s) => Padding(padding: const EdgeInsets.only(bottom: 3), child: Text(s, style: const TextStyle(fontWeight: FontWeight.w600)))),
+          ],
+          const SizedBox(height: 7),
+          Text(match.status, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          if (match.venue != null) Text(match.venue!, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+          const SizedBox(height: 10),
+          const Row(children: [
+            Text('MATCH DETAILS', style: TextStyle(color: Color(0xFF8FC7A5), fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1)),
+            Spacer(),
+            Icon(Icons.arrow_forward_ios, size: 12, color: Colors.white38),
+          ]),
+        ]),
+      ),
+    ),
   );
 }
 
