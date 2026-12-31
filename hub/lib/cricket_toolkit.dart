@@ -59,13 +59,17 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
   }
 
   double get _currentRate {
-    final balls = (double.tryParse(_overs.text) ?? 0) * 6;
+    final parts = _overs.text.trim().split('.');
+    final whole = int.tryParse(parts.first) ?? 0;
+    final ballsInOver = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    final balls = whole * 6 + ballsInOver.clamp(0, 5);
     return balls <= 0 ? 0 : (double.tryParse(_runs.text) ?? 0) / balls * 6;
   }
 
   double get _requiredRate {
-    final balls = double.tryParse(_remaining.text) ?? 0;
-    return balls <= 0 ? 0 : ((double.tryParse(_target.text) ?? 0) - (double.tryParse(_runs.text) ?? 0)) / balls * 6;
+    final balls = int.tryParse(_remaining.text) ?? 0;
+    final runsNeeded = ((double.tryParse(_target.text) ?? 0) - (double.tryParse(_runs.text) ?? 0)).clamp(0, double.infinity);
+    return balls <= 0 ? 0 : runsNeeded / balls * 6;
   }
 
   void _addTeam() {
