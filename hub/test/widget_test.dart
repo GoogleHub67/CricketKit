@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart' show MaterialApp;
-import 'package:flutter/widgets.dart' show ListView, Scrollable;
+import 'package:flutter/widgets.dart' show ListView;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
 import 'package:cricketkit_hub/local_match_game.dart';
@@ -44,7 +44,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('BALL-BY-BALL'),
       280,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(ListView).first,
     );
     expect(find.text('BALL-BY-BALL'), findsOneWidget);
   });
