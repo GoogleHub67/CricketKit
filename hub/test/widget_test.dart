@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show ListView, Scrollable;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
 import 'package:cricketkit_hub/local_match_game.dart';
+import 'package:cricketkit_hub/cricket_toolkit.dart';
 
 void main() {
   testWidgets('Hub presents its three main destinations', (tester) async {
@@ -42,6 +43,19 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('BALL-BY-BALL'), findsOneWidget);
+  });
+
+
+  testWidgets('Cricket Toolkit exposes calculators quiz and followed teams', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
+    expect(find.text('CRICKET TOOLKIT'), findsOneWidget);
+    expect(find.text('RUN RATE'), findsOneWidget);
+    await tester.tap(find.text('Quiz'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('legal balls'), findsOneWidget);
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('FOLLOWED TEAMS'), findsOneWidget);
   });
 
   test('country parser keeps provider country identity', () {
