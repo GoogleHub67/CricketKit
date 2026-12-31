@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'news.dart';
 import 'mobile_scoring.dart';
 import 'local_match_game.dart';
+import 'cricket_toolkit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -143,6 +144,13 @@ class HubHome extends StatelessWidget {
               subtitle: 'Play an offline match against the computer. No API or internet needed.',
               icon: Icons.sports_cricket,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalMatchGamePage())),
+            ),
+            _HubTile(
+              number: '05',
+              title: 'Cricket toolkit',
+              subtitle: 'Run-rate calculators, partnerships, quiz challenges and followed teams.',
+              icon: Icons.sports_score_outlined,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CricketToolkitPage())),
             ),
             const SizedBox(height: 30),
             const Divider(),
