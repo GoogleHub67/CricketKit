@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart' show MaterialApp;
-import 'package:flutter/widgets.dart' show ListView, Scrollable;
+import 'package:flutter/widgets.dart' show ListView;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
 import 'package:cricketkit_hub/local_match_game.dart';
@@ -68,29 +68,9 @@ void main() {
   testWidgets('Match analytics worksheet exposes its visualisations', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ScoreAnalyticsPage()));
     expect(find.text('MATCH ANALYTICS'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('WAGON WHEEL'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.text('WAGON WHEEL'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('MANHATTAN / RUNS PER OVER'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.text('MANHATTAN / RUNS PER OVER'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('FALL OF WICKETS'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.text('FALL OF WICKETS'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('ADD DELIVERY'),
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.tap(find.text('ADD DELIVERY'));
     await tester.pumpAndSettle();
     expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
