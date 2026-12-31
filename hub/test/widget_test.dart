@@ -5,6 +5,7 @@ import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
 import 'package:cricketkit_hub/local_match_game.dart';
 import 'package:cricketkit_hub/cricket_toolkit.dart';
+import 'package:cricketkit_hub/cricket_centre.dart';
 
 void main() {
   testWidgets('Hub presents its three main destinations', (tester) async {
@@ -56,6 +57,18 @@ void main() {
     await tester.tap(find.text('Dashboard'));
     await tester.pumpAndSettle();
     expect(find.text('FOLLOWED TEAMS'), findsOneWidget);
+  });
+
+
+  testWidgets('Match analytics worksheet exposes its visualisations', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ScoreAnalyticsPage()));
+    expect(find.text('MATCH ANALYTICS'), findsOneWidget);
+    expect(find.text('WAGON WHEEL'), findsOneWidget);
+    expect(find.text('MANHATTAN / RUNS PER OVER'), findsOneWidget);
+    expect(find.text('FALL OF WICKETS'), findsOneWidget);
+    await tester.tap(find.text('ADD DELIVERY'));
+    await tester.pumpAndSettle();
+    expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
   });
 
   test('country parser keeps provider country identity', () {

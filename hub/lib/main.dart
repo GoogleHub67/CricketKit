@@ -10,6 +10,7 @@ import 'news.dart';
 import 'mobile_scoring.dart';
 import 'local_match_game.dart';
 import 'cricket_toolkit.dart';
+import 'cricket_centre.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -144,6 +145,13 @@ class HubHome extends StatelessWidget {
               subtitle: 'Play an offline match against the computer. No API or internet needed.',
               icon: Icons.sports_cricket,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalMatchGamePage())),
+            ),
+            _HubTile(
+              number: '06',
+              title: 'Cricket Centre',
+              subtitle: 'Browse matches, scorecards, series, fixtures and player profiles.',
+              icon: Icons.public,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CricketCentrePage())),
             ),
             _HubTile(
               number: '05',
@@ -567,6 +575,13 @@ class ScoringToolsPage extends StatelessWidget {
       const Text('The existing desktop scorer remains a separate application. The Hub keeps it independent so desktop and mobile scoring can evolve without tangling the news and game modules.', style: TextStyle(color: Colors.white70)),
       const SizedBox(height: 20),
       Card(child: ListTile(leading: const Icon(Icons.phone_android, color: Color(0xFF8FC7A5)), title: const Text('Mobile scorer'), subtitle: const Text('Record runs, extras and wickets on this device.'), trailing: const Icon(Icons.arrow_forward_ios, size: 14), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MobileScoringPage())))),
+      Card(child: ListTile(
+        leading: const Icon(Icons.analytics_outlined, color: Color(0xFF8FC7A5)),
+        title: const Text('Match analytics'),
+        subtitle: const Text('Build a wagon wheel, Manhattan chart and fall-of-wickets timeline.'),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScoreAnalyticsPage())),
+      )),
       Card(child: ListTile(leading: const Icon(Icons.desktop_windows, color: Color(0xFF8FC7A5)), title: const Text('Desktop releases'), subtitle: const Text('Windows, Linux and macOS builds'), trailing: const Icon(Icons.open_in_new), onTap: () => launchUrl(Uri.parse('https://github.com/GoogleHub67/CricketKit/releases'), mode: LaunchMode.externalApplication))),
     ]),
   );

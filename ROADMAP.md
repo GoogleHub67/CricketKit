@@ -67,9 +67,9 @@ The Hub is a separate Flutter application under `hub/`; it does not replace or m
 - [x] Link users to the existing desktop scorer releases from the Scoring Tools destination.
 - [x] Add an isolated Flutter build workflow for Windows, Linux, macOS and Android APK artifacts, plus unsigned iOS app-bundle validation.
 - [ ] Validate Flutter analysis, widget tests and all five target builds in CI.
-- [ ] Add full live scorecard, fixtures/results, tournament tables and player-statistics views using verified provider endpoints.
-- [ ] Add match notifications, followed teams/players, and richer personal dashboards after provider capabilities and permission requirements are verified.
-- [ ] Add wagon-wheel, Manhattan, partnership and fall-of-wicket visualisations to the Hub scorer.
+- [x] Add a searchable Cricket Centre using documented match, match-info, scorecard, series, series-info, player and player-info endpoints; include fixtures, scorecards, profiles and a derived results table clearly distinguished from official tournament standings.
+- [x] Add locally persisted saved matches, followed-player lists and recently viewed match IDs. Background push notifications and account sync remain future work requiring backend and platform permission design.
+- [x] Add a delivery-analysis worksheet with wagon-wheel, Manhattan runs-per-over and fall-of-wickets visualisations. It is intentionally separate from scorer sessions until a shared match-session model is implemented.
 - [x] Integrate ESPNcricinfo's editorial RSS feed for article headlines, summaries, publication dates and publisher links; cache the feed locally and open full articles at the source.
 - [x] Add a native Flutter mobile scoring screen with editable teams, batting-side selection, runs, wides, no-balls, byes, leg-byes, wickets, delivery history and undo/reset. Advanced Laws adjudication, player lineups, innings transitions and persistence remain future work.
 - [x] Add match detail pages, common country/team aliases, offset-based match pagination, 10-minute match/country cache and 15-minute editorial-news cache with forced pull-to-refresh.

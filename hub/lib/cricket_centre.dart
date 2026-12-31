@@ -1,0 +1,474 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+
+class CricketCentreApi {
+  static const _base = 'https://api.cricapi.com/v1';
+
+  static Future<Map<String, dynamic>> get(String endpoint, String key, {Map<String, String> params = const {}}) async {
+    if (key.trim().isEmpty) throw Exception('Add your CricketData API key in Settings.');
+    final query = <String, String>{'apikey': key.trim(), 'offset': '0', ...params};
+    final response = await http.get(Uri.parse('$_base/$endpoint').replace(queryParameters: query)).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) throw Exception('CricketData returned HTTP ${response.statusCode}.');
+    final body = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+    if (body['status'] == 'failure') throw Exception((body['reason'] ?? body['message'] ?? body['info'] ?? 'Provider rejected the request.').toString());
+    return body;
+  }
+
+  static List<Map<String, dynamic>> rows(dynamic value) {
+    if (value is List) return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    if (value is Map) return [Map<String, dynamic>.from(value)];
+    return [];
+  }
+}
+
+class CricketCentrePage extends StatefulWidget {
+  const CricketCentrePage({super.key});
+  @override
+  State<CricketCentrePage> createState() => _CricketCentrePageState();
+}
+
+class _CricketCentrePageState extends State<CricketCentrePage> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 4, vsync: this);
+  String _key = '';
+  String _search = '';
+  bool _loadingMatches = false, _loadingSeries = false, _loadingPlayers = false;
+  String? _matchError, _seriesError, _playerError;
+  List<Map<String, dynamic>> _matches = [], _series = [], _players = [];
+  Set<String> _savedMatches = {}, _followedPlayers = {};
+  List<String> _recent = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _key = await const FlutterSecureStorage().read(key: 'cricketdata_api_key') ?? '';
+    _savedMatches = (prefs.getStringList('hub_saved_matches') ?? []).toSet();
+    _followedPlayers = (prefs.getStringList('hub_followed_players') ?? []).toSet();
+    _recent = prefs.getStringList('hub_recent_matches') ?? [];
+    if (mounted) setState(() {});
+    if (_key.isNotEmpty) {
+      _loadMatches();
+      _loadSeries();
+      _loadPlayers();
+    }
+  }
+
+  Future<void> _loadMatches() async {
+    setState(() { _loadingMatches = true; _matchError = null; });
+    try {
+      final result = await CricketCentreApi.get('matches', _key);
+      final rows = CricketCentreApi.rows(result['data']);
+      if (!mounted) return;
+      setState(() { _matches = rows; _loadingMatches = false; });
+    } catch (e) {
+      if (mounted) setState(() { _matchError = e.toString().replaceFirst('Exception: ', ''); _loadingMatches = false; });
+    }
+  }
+
+  Future<void> _loadSeries() async {
+    setState(() { _loadingSeries = true; _seriesError = null; });
+    try {
+      final result = await CricketCentreApi.get('series', _key);
+      if (!mounted) return;
+      setState(() { _series = CricketCentreApi.rows(result['data']); _loadingSeries = false; });
+    } catch (e) {
+      if (mounted) setState(() { _seriesError = e.toString().replaceFirst('Exception: ', ''); _loadingSeries = false; });
+    }
+  }
+
+  Future<void> _loadPlayers() async {
+    setState(() { _loadingPlayers = true; _playerError = null; });
+    try {
+      final result = await CricketCentreApi.get('players', _key, params: _search.trim().isEmpty ? const {} : {'search': _search.trim()});
+      if (!mounted) return;
+      setState(() { _players = CricketCentreApi.rows(result['data']); _loadingPlayers = false; });
+    } catch (e) {
+      if (mounted) setState(() { _playerError = e.toString().replaceFirst('Exception: ', ''); _loadingPlayers = false; });
+    }
+  }
+
+  Future<void> _saveSet(String key, Set<String> values) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(key, values.toList());
+  }
+
+  Future<void> _toggleMatch(Map<String, dynamic> match) async {
+    final id = (match['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    setState(() => _savedMatches.contains(id) ? _savedMatches.remove(id) : _savedMatches.add(id));
+    await _saveSet('hub_saved_matches', _savedMatches);
+  }
+
+  Future<void> _togglePlayer(Map<String, dynamic> player) async {
+    final id = (player['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    setState(() => _followedPlayers.contains(id) ? _followedPlayers.remove(id) : _followedPlayers.add(id));
+    await _saveSet('hub_followed_players', _followedPlayers);
+  }
+
+  Future<void> _openMatch(Map<String, dynamic> match) async {
+    final id = (match['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    _recent.remove(id);
+    _recent.insert(0, id);
+    if (_recent.length > 20) _recent = _recent.take(20).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('hub_recent_matches', _recent);
+    if (!mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CricketMatchDetailPage(match: match, apiKey: _key)));
+  }
+
+  @override
+  void dispose() { _tabs.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('CRICKET CENTRE'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
+      Tab(text: 'Matches'), Tab(text: 'Series'), Tab(text: 'Players'), Tab(text: 'Watchlist'),
+    ])),
+    body: _key.isEmpty
+      ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Add a CricketData API key in Settings to browse matches, series and player records. Your offline scorer and games remain available without it.')))
+      : TabBarView(controller: _tabs, children: [
+        _matchList(), _seriesList(), _playerList(), _watchlist(),
+      ]),
+  );
+
+  Widget _matchList() {
+    final rows = _matches.where((m) => '${m['name']} ${m['status']} ${m['teams']}'.toLowerCase().contains(_search.toLowerCase())).toList();
+    return RefreshIndicator(onRefresh: _loadMatches, child: ListView(padding: const EdgeInsets.all(16), children: [
+      TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search matches'), onChanged: (v) => setState(() => _search = v)),
+      const SizedBox(height: 10),
+      if (_loadingMatches) const LinearProgressIndicator(),
+      if (_matchError != null) _errorLine(_matchError!, _loadMatches),
+      if (!_loadingMatches && rows.isEmpty) const Text('No matches found in this page.'),
+      ...rows.map((m) => _matchTile(m)),
+    ]));
+  }
+
+  Widget _matchTile(Map<String, dynamic> m) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(vertical: 5),
+    leading: const Icon(Icons.sports_cricket),
+    title: Text((m['name'] ?? 'Cricket match').toString()),
+    subtitle: Text('${m['status'] ?? 'Status unavailable'}\n${(m['teams'] as List? ?? const []).join('  •  ')}', maxLines: 3),
+    isThreeLine: true,
+    trailing: IconButton(tooltip: _savedMatches.contains((m['id'] ?? '').toString()) ? 'Remove saved match' : 'Save match',
+      onPressed: () => _toggleMatch(m), icon: Icon(_savedMatches.contains((m['id'] ?? '').toString()) ? Icons.bookmark : Icons.bookmark_border)),
+    onTap: () => _openMatch(m),
+  );
+
+  Widget _seriesList() => RefreshIndicator(onRefresh: _loadSeries, child: ListView(padding: const EdgeInsets.all(16), children: [
+    if (_loadingSeries) const LinearProgressIndicator(),
+    if (_seriesError != null) _errorLine(_seriesError!, _loadSeries),
+    ..._series.map((s) => ListTile(
+      leading: const Icon(Icons.emoji_events_outlined),
+      title: Text((s['name'] ?? 'Cricket series').toString()),
+      subtitle: Text('${s['startDate'] ?? ''} – ${s['endDate'] ?? ''}  •  ${s['matches'] ?? '?'} matches'),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CricketSeriesDetailPage(series: s, apiKey: _key))),
+    )),
+  ]));
+
+  Widget _playerList() => RefreshIndicator(onRefresh: _loadPlayers, child: ListView(padding: const EdgeInsets.all(16), children: [
+    TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search players'), onSubmitted: (v) { _search = v; _loadPlayers(); }),
+    const SizedBox(height: 10),
+    if (_loadingPlayers) const LinearProgressIndicator(),
+    if (_playerError != null) _errorLine(_playerError!, _loadPlayers),
+    ..._players.map((p) => ListTile(
+      leading: const Icon(Icons.person_outline),
+      title: Text((p['name'] ?? 'Unknown player').toString()),
+      subtitle: Text((p['country'] ?? '').toString()),
+      trailing: IconButton(onPressed: () => _togglePlayer(p), icon: Icon(_followedPlayers.contains((p['id'] ?? '').toString()) ? Icons.star : Icons.star_border)),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CricketPlayerDetailPage(player: p, apiKey: _key))),
+    )),
+  ]));
+
+  Widget _watchlist() {
+    final saved = _matches.where((m) => _savedMatches.contains((m['id'] ?? '').toString())).toList();
+    final followed = _players.where((p) => _followedPlayers.contains((p['id'] ?? '').toString())).toList();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('SAVED MATCHES', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      if (saved.isEmpty) const Text('Saved matches appear here when they are in the loaded match list.'),
+      ...saved.map(_matchTile),
+      const Divider(height: 28),
+      const Text('FOLLOWED PLAYERS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      if (followed.isEmpty) const Text('Follow players from the Players tab.'),
+      ...followed.map((p) => ListTile(title: Text((p['name'] ?? '').toString()), subtitle: Text((p['country'] ?? '').toString()))),
+      const Divider(height: 28),
+      const Text('RECENTLY VIEWED MATCH IDS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      ..._recent.map((id) => Text(id, style: const TextStyle(color: Colors.white60))),
+      const Text('The watchlist is stored on this device. It does not send push notifications or sync to an account.', style: TextStyle(color: Colors.white54, fontSize: 12)),
+    ]);
+  }
+
+  Widget _errorLine(String error, VoidCallback retry) => ListTile(
+    leading: const Icon(Icons.error_outline, color: Colors.orangeAccent),
+    title: Text(error),
+    trailing: IconButton(onPressed: retry, icon: const Icon(Icons.refresh)),
+  );
+}
+
+class CricketMatchDetailPage extends StatefulWidget {
+  const CricketMatchDetailPage({super.key, required this.match, required this.apiKey});
+  final Map<String, dynamic> match;
+  final String apiKey;
+  @override
+  State<CricketMatchDetailPage> createState() => _CricketMatchDetailPageState();
+}
+
+class _CricketMatchDetailPageState extends State<CricketMatchDetailPage> {
+  Map<String, dynamic>? _info, _scorecard;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    final id = (widget.match['id'] ?? '').toString();
+    final errors = <String>[];
+    try {
+      final result = await CricketCentreApi.get('match_info', widget.apiKey, params: {'id': id});
+      if (mounted) setState(() => _info = result['data'] is Map ? Map<String, dynamic>.from(result['data']) : widget.match);
+    } catch (e) {
+      errors.add('Match information: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
+    try {
+      final result = await CricketCentreApi.get('match_scorecard', widget.apiKey, params: {'id': id});
+      if (mounted) setState(() => _scorecard = result['data'] is Map ? Map<String, dynamic>.from(result['data']) : result);
+    } catch (e) {
+      errors.add('Scorecard: ${e.toString().replaceFirst('Exception: ', '')}');
+    }
+    if (mounted) setState(() { _error = errors.isEmpty ? null : errors.join(' • '); _loading = false; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _info ?? widget.match;
+    final teams = (data['teams'] as List? ?? const []).join('  vs  ');
+    final scores = CricketCentreApi.rows(data['score']);
+    return Scaffold(appBar: AppBar(title: const Text('MATCH SCORECARD')), body: ListView(padding: const EdgeInsets.all(16), children: [
+      Text(teams.isEmpty ? (data['name'] ?? 'Match').toString() : teams, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      Text((data['status'] ?? '').toString(), style: const TextStyle(color: Color(0xFF8FC7A5))),
+      const SizedBox(height: 8),
+      Text('${data['venue'] ?? 'Venue unavailable'}  •  ${data['date'] ?? ''}  •  ${data['matchType'] ?? ''}', style: const TextStyle(color: Colors.white60)),
+      const Divider(height: 28),
+      const Text('INNINGS SUMMARY', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      ...scores.map((s) => ListTile(title: Text((s['inning'] ?? s['team'] ?? 'Innings').toString()), trailing: Text('${s['r'] ?? s['runs'] ?? 0}/${s['w'] ?? s['wickets'] ?? 0}  (${s['o'] ?? s['overs'] ?? 0})'))),
+      const Divider(height: 28),
+      const Text('DETAILED SCORECARD', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      if (_loading) const LinearProgressIndicator(),
+      if (_error != null) Text('Scorecard unavailable: $_error', style: const TextStyle(color: Colors.orangeAccent)),
+      if (_scorecard != null) _JsonDataView(value: _scorecard!),
+    ]));
+  }
+}
+
+class CricketSeriesDetailPage extends StatefulWidget {
+  const CricketSeriesDetailPage({super.key, required this.series, required this.apiKey});
+  final Map<String, dynamic> series;
+  final String apiKey;
+  @override
+  State<CricketSeriesDetailPage> createState() => _CricketSeriesDetailPageState();
+}
+class _CricketSeriesDetailPageState extends State<CricketSeriesDetailPage> {
+  Map<String, dynamic>? _data;
+  String? _error;
+  bool _loading = true;
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try {
+      final result = await CricketCentreApi.get('series_info', widget.apiKey, params: {'id': (widget.series['id'] ?? '').toString()});
+      if (mounted) setState(() { _data = result['data'] is Map ? Map<String, dynamic>.from(result['data']) : {}; _loading = false; });
+    } catch (e) { if (mounted) setState(() { _error = e.toString(); _loading = false; }); }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final info = _data?['info'] is Map ? Map<String, dynamic>.from(_data!['info']) : widget.series;
+    final matches = CricketCentreApi.rows(_data?['matchList']);
+    final wins = <String, int>{};
+    final played = <String, int>{};
+    for (final match in matches) {
+      final teams = (match['teams'] as List? ?? const []).map((e) => e.toString()).toList();
+      if (teams.length < 2) continue;
+      final status = (match['status'] ?? '').toString().toLowerCase();
+      final completed = status.contains('won by') || status.contains('won the match') || status.contains('tied') || status.contains('no result') || status.contains('abandoned');
+      if (!completed) continue;
+      for (final team in teams) { played[team] = (played[team] ?? 0) + 1; }
+      if (status.contains('won by') || status.contains('won the match')) {
+        final winner = teams.firstWhere((t) => status.contains(t.toLowerCase()), orElse: () => '');
+        if (winner.isNotEmpty) wins[winner] = (wins[winner] ?? 0) + 1;
+      }
+    }
+    final tableTeams = played.keys.toList()..sort((a,b) => (wins[b] ?? 0).compareTo(wins[a] ?? 0));
+    return Scaffold(appBar: AppBar(title: const Text('SERIES CENTRE')), body: ListView(padding: const EdgeInsets.all(16), children: [
+      Text((info['name'] ?? 'Series').toString(), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+      Text('${info['startdate'] ?? info['startDate'] ?? ''} – ${info['enddate'] ?? info['endDate'] ?? ''}'),
+      if (_loading) const LinearProgressIndicator(),
+      if (_error != null) Text(_error!, style: const TextStyle(color: Colors.orangeAccent)),
+      const Divider(height: 28),
+      const Text('RESULTS TABLE (DERIVED)', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      const Text('Derived from provider match statuses. Not an official tournament points table; abandoned/no-result and tournament-specific points rules are not inferred.', style: TextStyle(color: Colors.white54, fontSize: 11)),
+      if (tableTeams.isNotEmpty) DataTable(columns: const [DataColumn(label: Text('TEAM')), DataColumn(label: Text('P')), DataColumn(label: Text('W'))], rows: tableTeams.map((team) => DataRow(cells: [DataCell(Text(team)), DataCell(Text('${played[team]}')), DataCell(Text('${wins[team] ?? 0}'))])).toList()),
+      const Divider(height: 28),
+      const Text('FIXTURES AND RESULTS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      ...matches.map((m) => ListTile(title: Text((m['name'] ?? 'Match').toString()), subtitle: Text((m['status'] ?? '').toString()), trailing: Text((m['date'] ?? '').toString()))),
+    ]));
+  }
+}
+
+class CricketPlayerDetailPage extends StatefulWidget {
+  const CricketPlayerDetailPage({super.key, required this.player, required this.apiKey});
+  final Map<String, dynamic> player;
+  final String apiKey;
+  @override
+  State<CricketPlayerDetailPage> createState() => _CricketPlayerDetailPageState();
+}
+class _CricketPlayerDetailPageState extends State<CricketPlayerDetailPage> {
+  Map<String, dynamic>? _data;
+  String? _error;
+  bool _loading = true;
+  @override
+  void initState() { super.initState(); _load(); }
+  Future<void> _load() async {
+    try {
+      final result = await CricketCentreApi.get('players_info', widget.apiKey, params: {'id': (widget.player['id'] ?? '').toString()});
+      if (mounted) setState(() { _data = result['data'] is Map ? Map<String, dynamic>.from(result['data']) : {}; _loading = false; });
+    } catch (e) { if (mounted) setState(() { _error = e.toString(); _loading = false; }); }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('PLAYER PROFILE')), body: ListView(padding: const EdgeInsets.all(16), children: [
+    Text((widget.player['name'] ?? 'Player').toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+    Text((widget.player['country'] ?? '').toString(), style: const TextStyle(color: Colors.white60)),
+    if (_loading) const LinearProgressIndicator(),
+    if (_error != null) Text(_error!, style: const TextStyle(color: Colors.orangeAccent)),
+    if (_data != null) _JsonDataView(value: _data!),
+  ]));
+}
+
+class _JsonDataView extends StatelessWidget {
+  const _JsonDataView({required this.value, this.depth = 0});
+  final dynamic value;
+  final int depth;
+  @override
+  Widget build(BuildContext context) {
+    if (depth > 5 || value == null) return const SizedBox.shrink();
+    if (value is Map) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: value.entries.map((e) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(e.key.replaceAll(RegExp(r'([A-Z])'), ' $1').toUpperCase(), style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+        _JsonDataView(value: e.value, depth: depth + 1),
+      ]),
+    )).toList());
+    if (value is List) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: value.take(40).map((e) => Padding(padding: const EdgeInsets.only(left: 8, bottom: 5), child: _JsonDataView(value: e, depth: depth + 1))).toList());
+    return Text(value.toString(), style: const TextStyle(fontSize: 13));
+  }
+}
+
+class ScoreAnalyticsPage extends StatefulWidget {
+  const ScoreAnalyticsPage({super.key});
+  @override
+  State<ScoreAnalyticsPage> createState() => _ScoreAnalyticsPageState();
+}
+
+class _ShotRecord {
+  const _ShotRecord(this.over, this.runs, this.zone, this.wicket);
+  final int over, runs;
+  final String zone;
+  final bool wicket;
+}
+
+class _ScoreAnalyticsPageState extends State<ScoreAnalyticsPage> {
+  static const zones = ['Cover', 'Straight', 'Midwicket', 'Square leg', 'Fine leg', 'Point', 'Third'];
+  final List<_ShotRecord> _shots = [];
+  int _over = 1, _runs = 1;
+  String _zone = 'Cover';
+  bool _wicket = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final perOver = <int, int>{};
+    final wickets = <int>[];
+    for (final shot in _shots) {
+      perOver[shot.over] = (perOver[shot.over] ?? 0) + shot.runs;
+      if (shot.wicket) wickets.add(_shots.indexOf(shot) + 1);
+    }
+    return Scaffold(appBar: AppBar(title: const Text('MATCH ANALYTICS')), body: ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('DELIVERY LOG', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      const Text('Enter a match delivery to build the wagon wheel, over-by-over scoring chart and fall-of-wickets timeline. This is a standalone analysis worksheet; it does not silently alter a scorer session.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<int>(initialValue: _over, decoration: const InputDecoration(labelText: 'Over'), items: List.generate(50, (i) => DropdownMenuItem(value: i + 1, child: Text('Over ${i + 1}'))), onChanged: (v) => setState(() => _over = v ?? 1)),
+      DropdownButtonFormField<int>(initialValue: _runs, decoration: const InputDecoration(labelText: 'Runs from delivery'), items: [0,1,2,3,4,6].map((v) => DropdownMenuItem(value: v, child: Text('$v'))).toList(), onChanged: (v) => setState(() => _runs = v ?? 0)),
+      DropdownButtonFormField<String>(initialValue: _zone, decoration: const InputDecoration(labelText: 'Shot direction'), items: zones.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _zone = v ?? 'Cover')),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Wicket on this delivery'), value: _wicket, onChanged: (v) => setState(() => _wicket = v)),
+      FilledButton(onPressed: () => setState(() { _shots.add(_ShotRecord(_over, _runs, _zone, _wicket)); _wicket = false; }), child: const Text('ADD DELIVERY')),
+      const Divider(height: 28),
+      const Text('WAGON WHEEL', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      SizedBox(height: 250, child: CustomPaint(painter: _WagonPainter(_shots.map((s) => zones.indexOf(s.zone)).toList(), _shots.map((s) => s.runs).toList()))),
+      const Text('MANHATTAN / RUNS PER OVER', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      SizedBox(height: 170, child: CustomPaint(painter: _ManhattanPainter(perOver))),
+      const Text('FALL OF WICKETS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      if (wickets.isEmpty) const Text('No wickets recorded in this worksheet.'),
+      ...wickets.asMap().entries.map((e) => ListTile(dense: true, title: Text('Wicket ${e.key + 1}'), subtitle: Text('Delivery record ${e.value}'))),
+      TextButton.icon(onPressed: _shots.isEmpty ? null : () => setState(_shots.clear), icon: const Icon(Icons.delete_outline), label: const Text('CLEAR ANALYSIS')),
+    ]));
+  }
+}
+
+class _WagonPainter extends CustomPainter {
+  _WagonPainter(this.zones, this.runs);
+  final List<int> zones;
+  final List<int> runs;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height * .52);
+    final radius = size.shortestSide * .39;
+    final line = Paint()..color = const Color(0xFF789184)..style = PaintingStyle.stroke..strokeWidth = 1;
+    canvas.drawCircle(c, radius, line);
+    canvas.drawCircle(c, radius * .55, line);
+    canvas.drawLine(Offset(c.dx - radius, c.dy), Offset(c.dx + radius, c.dy), line);
+    canvas.drawLine(Offset(c.dx, c.dy - radius), Offset(c.dx, c.dy + radius), line);
+    final colors = [const Color(0xFF65B98B), const Color(0xFFD5B36A), const Color(0xFF7EA6D8)];
+    for (var i = 0; i < zones.length; i++) {
+      final angle = (zones[i] * 2 * 3.14159 / 7) - 1.5708;
+      final end = Offset(c.dx + radius * (runs[i] == 6 ? 1 : runs[i] == 4 ? .82 : .45) * _cos(angle), c.dy + radius * (runs[i] == 6 ? 1 : runs[i] == 4 ? .82 : .45) * _sin(angle));
+      canvas.drawLine(c, end, Paint()..color = colors[runs[i] == 6 ? 1 : runs[i] == 4 ? 0 : 2]..strokeWidth = runs[i] >= 4 ? 3 : 1.5);
+    }
+    final tp = TextPainter(text: const TextSpan(text: 'BATTER', style: TextStyle(color: Colors.white70, fontSize: 10)), textDirection: TextDirection.ltr)..layout();
+    tp.paint(canvas, Offset(c.dx - tp.width / 2, c.dy - 8));
+  }
+  double _cos(double a) => math.cos(a);
+  double _sin(double a) => math.sin(a);
+  @override
+  bool shouldRepaint(covariant _WagonPainter old) => true;
+}
+
+class _ManhattanPainter extends CustomPainter {
+  _ManhattanPainter(this.data);
+  final Map<int, int> data;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final maxRuns = (data.values.fold<int>(0, (a,b) => a > b ? a : b)).clamp(1, 30);
+    final barWidth = data.isEmpty ? 0.0 : size.width / (data.length * 1.7);
+    final paint = Paint()..color = const Color(0xFF65B98B);
+    final text = TextPainter(textDirection: TextDirection.ltr);
+    var index = 0;
+    for (final entry in data.entries.toList()..sort((a,b) => a.key.compareTo(b.key))) {
+      final h = (entry.value / maxRuns) * (size.height - 24);
+      final x = index * barWidth * 1.7 + 8;
+      canvas.drawRect(Rect.fromLTWH(x, size.height - h - 18, barWidth, h), paint);
+      text.text = TextSpan(text: '${entry.key}', style: const TextStyle(color: Colors.white70, fontSize: 9));
+      text.layout(); text.paint(canvas, Offset(x, size.height - 14));
+      index++;
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _ManhattanPainter old) => true;
+}

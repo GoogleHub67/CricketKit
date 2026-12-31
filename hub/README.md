@@ -8,6 +8,7 @@ A separate Flutter application for CricketKit's companion experience. It is isol
 2. **SCORING TOOLS** — native mobile scoring entry plus links to the existing desktop scorer releases.
 3. **CRICKET ARCADE** — a two-over timing-based batting challenge.
 4. **LOCAL MATCH** — an offline match against the computer with configurable team names, 2/5/10-over formats, batting choices, a chase simulation and ball-by-ball commentary.\n5. **CRICKET TOOLKIT** — offline run-rate and chase calculators, partnership-rate calculator, cricket rules quiz, field-placement scenarios and a locally saved followed-team shortlist.
+6. **CRICKET CENTRE** — searchable match, series and player catalogues; detailed match information and scorecards; series fixtures and a clearly labelled derived results table; saved matches, followed players and recently viewed matches.
 
 ## Requirements
 
@@ -59,3 +60,9 @@ This is an early functional foundation, not a finished app-store release. Prefer
 
 The `Build CricketKit Hub` GitHub Actions workflow runs automatically when changes are pushed to `hub/**` or the workflow file on the `feature/cricketkit-hub` branch. It analyzes and tests the Flutter project, then builds the supported Windows, Linux, macOS and Android targets. The workflow can also be started manually from a branch where GitHub exposes the workflow dispatch control.
 \n\n## Cricket Toolkit\n\nThe Cricket Toolkit works offline. Its run-rate calculator interprets overs in cricket notation (for example, 15.2 means 15 overs and 2 legal balls), and its chase calculator uses legal balls remaining. It also includes a partnership-rate calculator, a short rules quiz, field-placement scenarios and a followed-team list stored on the device. These are utility and learning tools, not official match records or DLS calculations.\n
+
+## Cricket Centre and analytics
+
+The Cricket Centre uses CricketData's documented `matches`, `match_info`, `match_scorecard`, `series`, `series_info`, `players` and `players_info` endpoints. Match and player watchlists plus recent match IDs are stored locally. Series results are summarized from completed provider match statuses and are explicitly not represented as official points tables. Provider availability and plan permissions may limit particular scorecard/player details.
+
+The Match Analytics worksheet accepts manually entered delivery data and draws a wagon wheel, runs-per-over (Manhattan) chart and fall-of-wickets timeline. It is an independent analysis worksheet and does not modify a mobile scorer session. Push notifications, account sync and background live alerts are not included; those require a backend and platform notification/consent setup.
