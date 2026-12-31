@@ -25,6 +25,7 @@ class CricketKitHub extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
+      fontFamily: 'Roboto',
       brightness: Brightness.dark,
       colorScheme: const ColorScheme.dark(
         primary: Color(0xFF65B98B),

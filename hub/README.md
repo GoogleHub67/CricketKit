@@ -66,3 +66,14 @@ The `Build CricketKit Hub` GitHub Actions workflow runs automatically when chang
 The Cricket Centre uses CricketData's documented `matches`, `match_info`, `match_scorecard`, `series`, `series_info`, `players` and `players_info` endpoints. Match and player watchlists plus recent match IDs are stored locally. Series results are summarized from completed provider match statuses and are explicitly not represented as official points tables. Provider availability and plan permissions may limit particular scorecard/player details.
 
 The Match Analytics worksheet accepts manually entered delivery data and draws a wagon wheel, runs-per-over (Manhattan) chart and fall-of-wickets timeline. It is an independent analysis worksheet and does not modify a mobile scorer session. Push notifications, account sync and background live alerts are not included; those require a backend and platform notification/consent setup.
+
+
+## Personalisation and usability
+
+- The Cricket Toolkit includes a bundled JSON bank of 40 original cricket knowledge questions. Questions and answer choices are shuffled; questions are not repeated until the bank is exhausted. The quiz works offline and does not scrape HTML or depend on a third-party quiz service.
+- Calculator inputs accept numeric characters only (overs also allow the decimal separator). The chase calculator separates target, current score and legal balls remaining; its example baseline is 181 to win, 120 scored and 30 balls left (12.20 runs per over).
+- Cricket Centre player search starts automatically while typing, with a short debounce; pressing Enter is not required.
+- Match and player detail text is selectable and copyable. Empty provider responses now explain whether details were unavailable instead of rendering a blank page.
+- Recently opened matches retain their names and team details locally, rather than displaying only opaque match IDs.
+- Users can save a Men/Women/All preference, favourite countries and favourite players. Preferences, watchlists and recent history are stored on-device with SharedPreferences; no account or cloud sync is implied.
+- The UI uses a restrained system sans-serif font and selectable text for practical reading and copying.

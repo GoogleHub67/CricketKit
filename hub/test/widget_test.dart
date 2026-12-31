@@ -57,7 +57,8 @@ void main() {
     await tester.tap(find.text('Quiz'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.textContaining('legal balls'), findsOneWidget);
+    expect(find.text('CRICKET KNOWLEDGE'), findsOneWidget);
+    expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('Dashboard'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -74,6 +75,25 @@ void main() {
     await tester.tap(find.text('ADD DELIVERY'));
     await tester.pumpAndSettle();
     expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
+  });
+
+  testWidgets('Cricket Toolkit chase calculator uses an explicit current score and legal balls', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
+    await tester.pump();
+    expect(find.textContaining('12.20 runs per over'), findsOneWidget);
+    expect(find.textContaining('30 legal balls remaining'), findsOneWidget);
+  });
+
+  testWidgets('Cricket quiz can advance through its offline question bank', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
+    await tester.tap(find.text('Quiz'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('CRICKET KNOWLEDGE'), findsOneWidget);
+    expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
+    await tester.tap(find.text('SKIP QUESTION'));
+    await tester.pump();
+    expect(find.text('CRICKET KNOWLEDGE'), findsOneWidget);
   });
 
   test('country parser keeps provider country identity', () {

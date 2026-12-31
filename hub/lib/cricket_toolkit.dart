@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CricketToolkitPage extends StatefulWidget {
@@ -12,36 +16,35 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
   final _runs = TextEditingController(text: '120');
   final _overs = TextEditingController(text: '15');
   final _target = TextEditingController(text: '181');
+  final _chaseRuns = TextEditingController(text: '120');
   final _remaining = TextEditingController(text: '30');
   final _team = TextEditingController();
   final _player = TextEditingController();
   final _partnershipRuns = TextEditingController(text: '42');
   final _partnershipBalls = TextEditingController(text: '30');
   final List<String> _teams = [];
-  int _question = 0;
+  final Random _random = Random();
+  List<Map<String, dynamic>> _questions = [];
+  Map<String, dynamic>? _question;
   int _correct = 0;
   int? _answer;
   int _puzzle = 0;
   bool _loading = true;
-
-  static const _questions = [
-    ('How many legal balls are in a standard over?', ['4', '6', '8', '10'], 1),
-    ('Which statistic measures runs scored per 100 balls faced?', ['Economy', 'Strike rate', 'Average', 'Dot-ball rate'], 1),
-    ('How many runs are awarded for a boundary hit along the ground?', ['2', '3', '4', '6'], 2),
-    ('What does a maiden over mean for the bowler?', ['No runs conceded', 'No wickets', 'Six wickets', 'No legal balls'], 0),
-    ('Which dismissal can occur before the bowler releases the ball?', ['Stumped', 'Caught', 'Run out at the non-striker end', 'LBW'], 2),
-  ];
+  bool _quizLoading = true;
 
   static const _puzzles = [
     ('A batter is strong through cover but struggles against short balls. Where should the captain consider placing an extra fielder?', ['Deep cover', 'Fine leg', 'Third man'], 0),
     ('The batter repeatedly sweeps fine. Which area needs extra protection?', ['Long off', 'Fine leg / square leg', 'Extra cover'], 1),
     ('A new batter is defending carefully. Which plan is most sensible?', ['Attack every ball', 'Keep a catching position and build pressure', 'Remove all close fielders'], 1),
+    ('A batter repeatedly drives straight. Which area could use protection?', ['Long off', 'Third man', 'Fine leg'], 0),
+    ('A left-handed batter favours the leg side. Which adjustment could help?', ['Protect the strong leg-side scoring area', 'Move every fielder to cover', 'Remove the deep fielder'], 0),
   ];
 
   @override
   void initState() {
     super.initState();
     _loadTeams();
+    _loadQuiz();
   }
 
   Future<void> _loadTeams() async {
@@ -53,23 +56,66 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
     });
   }
 
+  Future<void> _loadQuiz() async {
+    try {
+      final raw = await rootBundle.loadString('assets/cricket_quiz.json');
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final bank = decoded.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      bank.shuffle(_random);
+      if (!mounted) return;
+      setState(() {
+        _questions = bank;
+        _quizLoading = false;
+      });
+      _nextQuestion();
+    } catch (_) {
+      if (mounted) setState(() => _quizLoading = false);
+    }
+  }
+
+  void _nextQuestion() {
+    if (_questions.isEmpty) return;
+    if (_questions.isEmpty) return;
+    final item = _questions.removeLast();
+    final options = (item['options'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
+      ..shuffle(_random);
+    setState(() {
+      _question = {...item, 'options': options};
+      _answer = null;
+    });
+    if (_questions.isEmpty) {
+      // Refill from the complete asset after the current question has been consumed.
+      _loadQuiz();
+    }
+  }
+
+  double? get _currentRate {
+    final parts = _overs.text.trim().split('.');
+    if (parts.length > 2 || parts.first.isEmpty) return null;
+    final whole = int.tryParse(parts.first);
+    final ballsInOver = parts.length == 2 ? int.tryParse(parts[1]) : 0;
+    if (whole == null || ballsInOver == null || ballsInOver < 0 || ballsInOver > 5) return null;
+    final balls = whole * 6 + ballsInOver;
+    if (balls == 0) return null;
+    final runs = int.tryParse(_runs.text);
+    if (runs == null) return null;
+    return runs * 6 / balls;
+  }
+
+  String get _requiredRateLabel {
+    final target = int.tryParse(_target.text);
+    final score = int.tryParse(_chaseRuns.text);
+    final balls = int.tryParse(_remaining.text);
+    if (target == null || score == null || balls == null || target < 0 || score < 0 || balls < 0) return 'Enter valid non-negative numbers';
+    if (score >= target) return 'Target reached';
+    if (balls == 0) return 'No balls remaining';
+    final needed = target - score;
+    return '${(needed * 6 / balls).toStringAsFixed(2)} runs per over  •  $needed needed from $balls balls';
+  }
+
   Future<void> _saveTeams() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('hub_followed_teams', _teams);
-  }
-
-  double get _currentRate {
-    final parts = _overs.text.trim().split('.');
-    final whole = int.tryParse(parts.first) ?? 0;
-    final ballsInOver = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    final balls = whole * 6 + ballsInOver.clamp(0, 5);
-    return balls <= 0 ? 0 : (double.tryParse(_runs.text) ?? 0) / balls * 6;
-  }
-
-  double get _requiredRate {
-    final balls = int.tryParse(_remaining.text) ?? 0;
-    final runsNeeded = ((double.tryParse(_target.text) ?? 0) - (double.tryParse(_runs.text) ?? 0)).clamp(0, double.infinity);
-    return balls <= 0 ? 0 : runsNeeded / balls * 6;
   }
 
   void _addTeam() {
@@ -82,14 +128,9 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
 
   @override
   void dispose() {
-    _runs.dispose();
-    _overs.dispose();
-    _target.dispose();
-    _remaining.dispose();
-    _team.dispose();
-    _player.dispose();
-    _partnershipRuns.dispose();
-    _partnershipBalls.dispose();
+    for (final controller in [_runs, _overs, _target, _chaseRuns, _remaining, _team, _player, _partnershipRuns, _partnershipBalls]) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -98,98 +139,101 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
     length: 4,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('CRICKET TOOLKIT'),
+        title: const Text('Cricket toolkit'),
         bottom: const TabBar(isScrollable: true, tabs: [
           Tab(text: 'Calculators'), Tab(text: 'Partnership'), Tab(text: 'Quiz'), Tab(text: 'Dashboard'),
         ]),
       ),
-      body: TabBarView(children: [
-        _calculators(),
-        _partnership(),
-        _quiz(),
-        _dashboard(),
-      ]),
+      body: TabBarView(children: [_calculators(), _partnership(), _quiz(), _dashboard()]),
     ),
   );
 
   Widget _calculators() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('RUN RATE', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+    const Text('RUN RATE', style: TextStyle(fontWeight: FontWeight.w600)),
     const SizedBox(height: 10),
-    _field(_runs, 'Runs scored', TextInputType.number),
-    _field(_overs, 'Overs completed (e.g. 15.2)', const TextInputType.numberWithOptions(decimal: true)),
-    Text('Current run rate: ${_currentRate.toStringAsFixed(2)}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+    _field(_runs, 'Runs scored', numeric: true),
+    _field(_overs, 'Overs completed (e.g. 15.2)', decimal: true),
+    Text('Current run rate: ${_currentRate?.toStringAsFixed(2) ?? '—'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
     const Divider(height: 30),
-    const Text('CHASE CALCULATOR', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+    const Text('CHASE CALCULATOR', style: TextStyle(fontWeight: FontWeight.w600)),
     const SizedBox(height: 10),
-    _field(_target, 'Target score', TextInputType.number),
-    _field(_remaining, 'Legal balls remaining', TextInputType.number),
-    Text('Required run rate: ${_requiredRate.isFinite ? _requiredRate.toStringAsFixed(2) : '—'}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+    _field(_target, 'Target score', numeric: true),
+    _field(_chaseRuns, 'Current score', numeric: true),
+    _field(_remaining, 'Legal balls remaining', numeric: true),
+    Text('Required run rate', style: Theme.of(context).textTheme.labelLarge),
+    const SizedBox(height: 4),
+    SelectableText(_requiredRateLabel, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
     const SizedBox(height: 8),
-    const Text('Educational estimate. This does not calculate DLS par scores or replace an official match calculation.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+    const Text('A target of 181 with 120 scored and 30 legal balls remaining requires 12.20 runs per over. This is an educational estimate, not a DLS calculation.', style: TextStyle(color: Colors.white60, fontSize: 12)),
   ]);
 
   Widget _partnership() {
     final runs = int.tryParse(_partnershipRuns.text) ?? 0;
     final balls = int.tryParse(_partnershipBalls.text) ?? 0;
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('PARTNERSHIP SUMMARY', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      const Text('PARTNERSHIP SUMMARY', style: TextStyle(fontWeight: FontWeight.w600)),
       const SizedBox(height: 12),
-      _field(_player, 'Partnership label (optional)', TextInputType.text),
-      _field(_partnershipRuns, 'Runs added', TextInputType.number),
-      _field(_partnershipBalls, 'Balls faced', TextInputType.number),
+      _field(_player, 'Partnership label (optional)'),
+      _field(_partnershipRuns, 'Runs added', numeric: true),
+      _field(_partnershipBalls, 'Balls faced', numeric: true),
       const SizedBox(height: 12),
-      Text('$runs runs from $balls balls', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-      Text('Partnership run rate: ${balls == 0 ? '—' : (runs * 6 / balls).toStringAsFixed(2)}'),
+      SelectableText('$runs runs from $balls balls', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600)),
+      SelectableText('Partnership run rate: ${balls <= 0 ? '—' : (runs * 6 / balls).toStringAsFixed(2)}'),
       const SizedBox(height: 20),
-      const Text('Fall-of-wicket tracker', style: TextStyle(fontWeight: FontWeight.bold)),
+      const Text('Fall-of-wicket tracker', style: TextStyle(fontWeight: FontWeight.w600)),
       const Text('Use the mobile scorer delivery history for the official sequence. This panel is a quick partnership-rate calculator, not a match record.'),
     ]);
   }
 
   Widget _quiz() {
-    final q = _questions[_question % _questions.length];
+    final question = _question;
+    if (_quizLoading) return const Center(child: CircularProgressIndicator());
+    if (question == null) return Center(child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Quiz questions could not be loaded.'),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: _loadQuiz, child: const Text('RETRY')),
+      ]),
+    ));
+    final options = question['options'] as List;
+    final correctIndex = options.indexWhere((e) => e['correct'] == true);
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('QUESTION ${_question + 1}', style: const TextStyle(color: Color(0xFF8FC7A5), fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      Text(q.$1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+      Row(children: [
+        Expanded(child: Text('CRICKET KNOWLEDGE  •  ${question['category']}', style: Theme.of(context).textTheme.labelMedium)),
+        Text('$_correct correct', style: Theme.of(context).textTheme.labelMedium),
+      ]),
+      const SizedBox(height: 16),
+      SelectableText(question['question'].toString(), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.35)),
       const SizedBox(height: 14),
-      for (var i = 0; i < q.$2.length; i++)
+      for (var i = 0; i < options.length; i++)
         Padding(padding: const EdgeInsets.only(bottom: 8), child: OutlinedButton(
           onPressed: _answer != null ? null : () => setState(() {
             _answer = i;
-            if (i == q.$3) _correct++;
+            if (i == correctIndex) _correct++;
           }),
-          child: Align(alignment: Alignment.centerLeft, child: Text(q.$2[i])),
+          child: Align(alignment: Alignment.centerLeft, child: Text(options[i]['label'].toString())),
         )),
       if (_answer != null) ...[
-        Text(_answer == q.$3 ? 'Correct.' : 'Not quite. Correct answer: ${q.$2[q.$3]}',
-          style: TextStyle(color: _answer == q.$3 ? const Color(0xFF8FC7A5) : Colors.orangeAccent)),
-        Text('Correct answers: $_correct'),
-        FilledButton(onPressed: () => setState(() { _question++; _answer = null; }), child: const Text('NEXT QUESTION')),
+        Text(_answer == correctIndex ? 'Correct.' : 'Not quite. Correct answer: ${options[correctIndex]['label']}', style: TextStyle(color: _answer == correctIndex ? const Color(0xFF8FC7A5) : Colors.orangeAccent)),
+        const SizedBox(height: 5),
+        SelectableText(question['explanation'].toString(), style: const TextStyle(color: Colors.white70)),
       ],
-      const SizedBox(height: 20),
-      const Text('FIELD-PLACEMENT CHALLENGE', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      const SizedBox(height: 14),
+      FilledButton(onPressed: _answer == null ? null : _nextQuestion, child: const Text('NEXT RANDOM QUESTION')),
+      TextButton(onPressed: _nextQuestion, child: const Text('SKIP QUESTION')),
       const SizedBox(height: 8),
-      Text(_puzzles[_puzzle].$1),
-      for (var i = 0; i < _puzzles[_puzzle].$2.length; i++)
-        TextButton(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(i == _puzzles[_puzzle].$3 ? 'Good tactical choice.' : 'Consider the batter’s scoring area and try again.'),
-          )),
-          child: Align(alignment: Alignment.centerLeft, child: Text(_puzzles[_puzzle].$2[i])),
-        ),
-      OutlinedButton(onPressed: () => setState(() => _puzzle = (_puzzle + 1) % _puzzles.length), child: const Text('NEXT FIELDING SCENARIO')),
+      const Text('Questions are bundled for offline use. New questions are shuffled and not repeated until the bank is exhausted.', style: TextStyle(color: Colors.white54, fontSize: 12)),
     ]);
   }
 
   Widget _dashboard() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('FOLLOWED TEAMS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+    const Text('FOLLOWED TEAMS', style: TextStyle(fontWeight: FontWeight.w600)),
     const SizedBox(height: 8),
-    if (_loading) const CircularProgressIndicator(),
+    if (_loading) const LinearProgressIndicator(),
     if (!_loading && _teams.isEmpty) const Text('No followed teams yet. Add teams to keep a local shortlist.'),
     ..._teams.map((team) => ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.sports_cricket),
       title: Text(team),
       trailing: IconButton(icon: const Icon(Icons.close), tooltip: 'Remove team', onPressed: () {
         setState(() => _teams.remove(team));
@@ -206,9 +250,18 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
     const Text('Your followed-team list is stored on this device. Live notifications and account sync are not enabled.', style: TextStyle(color: Colors.white60, fontSize: 12)),
   ]);
 
-  Widget _field(TextEditingController controller, String label, TextInputType type) => Padding(
+  Widget _field(TextEditingController controller, String label, {bool numeric = false, bool decimal = false}) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: TextField(controller: controller, keyboardType: type, onChanged: (_) => setState(() {}),
-      decoration: InputDecoration(labelText: label)),
+    child: TextField(
+      controller: controller,
+      keyboardType: numeric || decimal ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+      inputFormatters: numeric
+        ? [FilteringTextInputFormatter.digitsOnly]
+        : decimal
+          ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
+          : const [],
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(labelText: label),
+    ),
   );
 }

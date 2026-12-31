@@ -1,7 +1,7 @@
 name: cricketkit_hub
 description: A cross-platform CricketKit companion for cricket highlights, scoring tools and arcade cricket.
 publish_to: "none"
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -22,3 +22,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/cricket_quiz.json

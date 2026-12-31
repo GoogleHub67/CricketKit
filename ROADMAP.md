@@ -73,7 +73,10 @@ The Hub is a separate Flutter application under `hub/`; it does not replace or m
 - [x] Integrate ESPNcricinfo's editorial RSS feed for article headlines, summaries, publication dates and publisher links; cache the feed locally and open full articles at the source.
 - [x] Add a native Flutter mobile scoring screen with editable teams, batting-side selection, runs, wides, no-balls, byes, leg-byes, wickets, delivery history and undo/reset. Advanced Laws adjudication, player lineups, innings transitions and persistence remain future work.
 - [x] Add match detail pages, common country/team aliases, offset-based match pagination, 10-minute match/country cache and 15-minute editorial-news cache with forced pull-to-refresh.
-- [x] Add an offline Cricket Toolkit with cricket-notation run-rate and chase calculators, partnership-rate calculator, rules quiz, field-placement scenarios and a locally persisted followed-team shortlist.
+- [x] Add an offline Cricket Toolkit with cricket-notation run-rate and chase calculators, partnership-rate calculator, randomized JSON-backed cricket quiz, field-placement scenarios and a locally persisted followed-team shortlist.
+- [x] Separate chase target, current score and remaining legal balls; validate numeric input and show explicit innings-complete states.
+- [x] Add automatic debounced player search, selectable/copyable profile and scorecard details, visible provider-empty states, and locally stored recent match details.
+- [x] Add local Men/Women/All and favourite-country preferences alongside followed-player watchlists; no account or cloud sync is required.
 - [ ] Add iOS IPA packaging after Apple signing certificates, provisioning profiles and team configuration are available.
 - [ ] Add optional account sync and push notifications only after privacy, consent and backend design are established.
 

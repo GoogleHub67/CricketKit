@@ -1,0 +1,962 @@
+[
+  {
+    "id": 1,
+    "category": "Cricket",
+    "question": "How many legal deliveries make a standard over?",
+    "options": [
+      {
+        "label": "5",
+        "correct": false
+      },
+      {
+        "label": "6",
+        "correct": true
+      },
+      {
+        "label": "7",
+        "correct": false
+      },
+      {
+        "label": "8",
+        "correct": false
+      }
+    ],
+    "explanation": "Wides and no-balls do not count as legal deliveries."
+  },
+  {
+    "id": 2,
+    "category": "Cricket",
+    "question": "What does LBW stand for?",
+    "options": [
+      {
+        "label": "Leg Before Wicket",
+        "correct": true
+      },
+      {
+        "label": "Line Behind Wicket",
+        "correct": false
+      },
+      {
+        "label": "Leg By Wicket",
+        "correct": false
+      },
+      {
+        "label": "Last Ball Wide",
+        "correct": false
+      }
+    ],
+    "explanation": "LBW means Leg Before Wicket."
+  },
+  {
+    "id": 3,
+    "category": "Cricket",
+    "question": "How many players from one team are on the field in a standard match?",
+    "options": [
+      {
+        "label": "9",
+        "correct": false
+      },
+      {
+        "label": "10",
+        "correct": false
+      },
+      {
+        "label": "11",
+        "correct": true
+      },
+      {
+        "label": "12",
+        "correct": false
+      }
+    ],
+    "explanation": "A standard side fields eleven players."
+  },
+  {
+    "id": 4,
+    "category": "Cricket",
+    "question": "What is the length of the pitch between the wickets?",
+    "options": [
+      {
+        "label": "18 yards",
+        "correct": false
+      },
+      {
+        "label": "20 yards",
+        "correct": false
+      },
+      {
+        "label": "22 yards",
+        "correct": true
+      },
+      {
+        "label": "24 yards",
+        "correct": false
+      }
+    ],
+    "explanation": "The pitch is 22 yards long."
+  },
+  {
+    "id": 5,
+    "category": "Cricket",
+    "question": "How many overs does each side usually receive in a T20 international innings?",
+    "options": [
+      {
+        "label": "10",
+        "correct": false
+      },
+      {
+        "label": "20",
+        "correct": true
+      },
+      {
+        "label": "40",
+        "correct": false
+      },
+      {
+        "label": "50",
+        "correct": false
+      }
+    ],
+    "explanation": "A T20 international is scheduled for 20 overs per innings."
+  },
+  {
+    "id": 6,
+    "category": "Cricket",
+    "question": "How many overs does each side usually receive in an ODI innings?",
+    "options": [
+      {
+        "label": "20",
+        "correct": false
+      },
+      {
+        "label": "40",
+        "correct": false
+      },
+      {
+        "label": "50",
+        "correct": true
+      },
+      {
+        "label": "60",
+        "correct": false
+      }
+    ],
+    "explanation": "An ODI innings is scheduled for 50 overs."
+  },
+  {
+    "id": 7,
+    "category": "Cricket",
+    "question": "What is a maiden over?",
+    "options": [
+      {
+        "label": "An over with no wickets",
+        "correct": false
+      },
+      {
+        "label": "An over in which no runs are conceded",
+        "correct": true
+      },
+      {
+        "label": "An over with six boundaries",
+        "correct": false
+      },
+      {
+        "label": "An over with no legal balls",
+        "correct": false
+      }
+    ],
+    "explanation": "A maiden is an over from which the bowler concedes no runs."
+  },
+  {
+    "id": 8,
+    "category": "Cricket",
+    "question": "What is a batter's century?",
+    "options": [
+      {
+        "label": "75 runs",
+        "correct": false
+      },
+      {
+        "label": "90 runs",
+        "correct": false
+      },
+      {
+        "label": "100 runs",
+        "correct": true
+      },
+      {
+        "label": "150 runs",
+        "correct": false
+      }
+    ],
+    "explanation": "A century is 100 runs or more in an innings."
+  },
+  {
+    "id": 9,
+    "category": "Cricket",
+    "question": "What is a half-century?",
+    "options": [
+      {
+        "label": "25 runs",
+        "correct": false
+      },
+      {
+        "label": "40 runs",
+        "correct": false
+      },
+      {
+        "label": "50 runs",
+        "correct": true
+      },
+      {
+        "label": "60 runs",
+        "correct": false
+      }
+    ],
+    "explanation": "A half-century is 50 runs or more."
+  },
+  {
+    "id": 10,
+    "category": "Cricket",
+    "question": "What does DRS stand for?",
+    "options": [
+      {
+        "label": "Decision Review System",
+        "correct": true
+      },
+      {
+        "label": "Delivery Review Signal",
+        "correct": false
+      },
+      {
+        "label": "Direct Run Scoring",
+        "correct": false
+      },
+      {
+        "label": "Dual Replay System",
+        "correct": false
+      }
+    ],
+    "explanation": "DRS means Decision Review System."
+  },
+  {
+    "id": 11,
+    "category": "Cricket",
+    "question": "Which official can review TV replays and advise the on-field umpires?",
+    "options": [
+      {
+        "label": "Match referee",
+        "correct": false
+      },
+      {
+        "label": "Third umpire",
+        "correct": true
+      },
+      {
+        "label": "Scorer",
+        "correct": false
+      },
+      {
+        "label": "Team analyst",
+        "correct": false
+      }
+    ],
+    "explanation": "The third umpire reviews available replay technology."
+  },
+  {
+    "id": 12,
+    "category": "Cricket",
+    "question": "What is a duck in batting?",
+    "options": [
+      {
+        "label": "A score of zero",
+        "correct": true
+      },
+      {
+        "label": "A score of one",
+        "correct": false
+      },
+      {
+        "label": "A score of six",
+        "correct": false
+      },
+      {
+        "label": "A score of ten",
+        "correct": false
+      }
+    ],
+    "explanation": "A duck means being dismissed without scoring."
+  },
+  {
+    "id": 13,
+    "category": "Cricket",
+    "question": "What is a golden duck?",
+    "options": [
+      {
+        "label": "Zero from the first ball faced",
+        "correct": true
+      },
+      {
+        "label": "A six from the first ball",
+        "correct": false
+      },
+      {
+        "label": "A not-out score of zero",
+        "correct": false
+      },
+      {
+        "label": "A duck in a final",
+        "correct": false
+      }
+    ],
+    "explanation": "A golden duck is dismissal on the first ball faced."
+  },
+  {
+    "id": 14,
+    "category": "Cricket",
+    "question": "What is a partnership?",
+    "options": [
+      {
+        "label": "Runs scored by two batters together",
+        "correct": true
+      },
+      {
+        "label": "A pair of opening bowlers",
+        "correct": false
+      },
+      {
+        "label": "Two consecutive maidens",
+        "correct": false
+      },
+      {
+        "label": "A fielding change",
+        "correct": false
+      }
+    ],
+    "explanation": "A partnership is the runs added while two batters are together."
+  },
+  {
+    "id": 15,
+    "category": "Cricket",
+    "question": "What is a run out?",
+    "options": [
+      {
+        "label": "The ball hits the helmet",
+        "correct": false
+      },
+      {
+        "label": "A fielder breaks the wicket while a batter is out of their ground",
+        "correct": true
+      },
+      {
+        "label": "The bowler bowls six dots",
+        "correct": false
+      },
+      {
+        "label": "A batter hits the ball twice",
+        "correct": false
+      }
+    ],
+    "explanation": "A run out involves the wicket being put down while a batter is out of their ground."
+  },
+  {
+    "id": 16,
+    "category": "Cricket",
+    "question": "What is a stumping?",
+    "options": [
+      {
+        "label": "A batter is caught at slip",
+        "correct": false
+      },
+      {
+        "label": "The keeper puts down the wicket while the batter is out of their ground and not attempting a run",
+        "correct": true
+      },
+      {
+        "label": "A bowler hits the stumps",
+        "correct": false
+      },
+      {
+        "label": "A fielder catches a no-ball",
+        "correct": false
+      }
+    ],
+    "explanation": "A stumping is completed by the wicket-keeper in the relevant circumstances."
+  },
+  {
+    "id": 17,
+    "category": "Cricket",
+    "question": "What is a no-ball?",
+    "options": [
+      {
+        "label": "A legal delivery worth zero",
+        "correct": false
+      },
+      {
+        "label": "An illegal delivery called by the umpire",
+        "correct": true
+      },
+      {
+        "label": "A ball that bounces twice legally",
+        "correct": false
+      },
+      {
+        "label": "A delivery that must be hit",
+        "correct": false
+      }
+    ],
+    "explanation": "A no-ball is an illegal delivery and carries an extra."
+  },
+  {
+    "id": 18,
+    "category": "Cricket",
+    "question": "What is a wide?",
+    "options": [
+      {
+        "label": "A delivery beyond the batter's reach under the Laws",
+        "correct": true
+      },
+      {
+        "label": "A ball that hits the bat edge",
+        "correct": false
+      },
+      {
+        "label": "A delivery above the batter's head in every format",
+        "correct": false
+      },
+      {
+        "label": "A ball outside leg stump in every case",
+        "correct": false
+      }
+    ],
+    "explanation": "The umpire judges whether the delivery is too wide to be hit by the batter."
+  },
+  {
+    "id": 19,
+    "category": "Cricket",
+    "question": "How many runs does a boundary scored along the ground normally award?",
+    "options": [
+      {
+        "label": "2",
+        "correct": false
+      },
+      {
+        "label": "3",
+        "correct": false
+      },
+      {
+        "label": "4",
+        "correct": true
+      },
+      {
+        "label": "6",
+        "correct": false
+      }
+    ],
+    "explanation": "A boundary four is awarded when the ball reaches the boundary after touching the ground."
+  },
+  {
+    "id": 20,
+    "category": "Cricket",
+    "question": "How many runs does a boundary hit over the boundary on the full normally award?",
+    "options": [
+      {
+        "label": "2",
+        "correct": false
+      },
+      {
+        "label": "4",
+        "correct": false
+      },
+      {
+        "label": "5",
+        "correct": false
+      },
+      {
+        "label": "6",
+        "correct": true
+      }
+    ],
+    "explanation": "A six is awarded when the ball crosses the boundary on the full."
+  },
+  {
+    "id": 21,
+    "category": "Cricket",
+    "question": "What does a bowler's economy rate measure?",
+    "options": [
+      {
+        "label": "Wickets per innings",
+        "correct": false
+      },
+      {
+        "label": "Runs conceded per over",
+        "correct": true
+      },
+      {
+        "label": "Balls per wicket",
+        "correct": false
+      },
+      {
+        "label": "Runs per 100 balls faced",
+        "correct": false
+      }
+    ],
+    "explanation": "Economy is the runs conceded per over."
+  },
+  {
+    "id": 22,
+    "category": "Cricket",
+    "question": "What does a batter's strike rate measure in limited-overs cricket?",
+    "options": [
+      {
+        "label": "Runs per 100 balls faced",
+        "correct": true
+      },
+      {
+        "label": "Wickets per 100 balls",
+        "correct": false
+      },
+      {
+        "label": "Runs per over",
+        "correct": false
+      },
+      {
+        "label": "Boundaries per innings",
+        "correct": false
+      }
+    ],
+    "explanation": "Strike rate is runs scored per 100 balls faced."
+  },
+  {
+    "id": 23,
+    "category": "Cricket",
+    "question": "What is a hat-trick?",
+    "options": [
+      {
+        "label": "Three fours in an over",
+        "correct": false
+      },
+      {
+        "label": "Three wickets with three consecutive deliveries",
+        "correct": true
+      },
+      {
+        "label": "Three maiden overs",
+        "correct": false
+      },
+      {
+        "label": "Three catches in one innings",
+        "correct": false
+      }
+    ],
+    "explanation": "A hat-trick is three wickets in three consecutive deliveries."
+  },
+  {
+    "id": 24,
+    "category": "Cricket",
+    "question": "What is the follow-on in Test cricket?",
+    "options": [
+      {
+        "label": "A team bats again after a qualifying first-innings deficit",
+        "correct": true
+      },
+      {
+        "label": "A match is stopped for rain",
+        "correct": false
+      },
+      {
+        "label": "A batter retires hurt",
+        "correct": false
+      },
+      {
+        "label": "The final innings is shortened",
+        "correct": false
+      }
+    ],
+    "explanation": "The side batting first may enforce the follow-on when the required lead is achieved."
+  },
+  {
+    "id": 25,
+    "category": "Cricket",
+    "question": "What is a declaration?",
+    "options": [
+      {
+        "label": "An umpire ends the match",
+        "correct": false
+      },
+      {
+        "label": "A captain voluntarily closes their side's innings",
+        "correct": true
+      },
+      {
+        "label": "A batter announces a new bowler",
+        "correct": false
+      },
+      {
+        "label": "A team forfeits the match",
+        "correct": false
+      }
+    ],
+    "explanation": "A captain can declare an innings closed before all batters are out."
+  },
+  {
+    "id": 26,
+    "category": "Cricket",
+    "question": "What is a nightwatchman?",
+    "options": [
+      {
+        "label": "A specialist night fielder",
+        "correct": false
+      },
+      {
+        "label": "A lower-order batter sent in near the end of a day's play",
+        "correct": true
+      },
+      {
+        "label": "The reserve wicket-keeper",
+        "correct": false
+      },
+      {
+        "label": "The third umpire",
+        "correct": false
+      }
+    ],
+    "explanation": "A nightwatchman protects a more established batter late in the day."
+  },
+  {
+    "id": 27,
+    "category": "Cricket",
+    "question": "What is the Ashes contested between?",
+    "options": [
+      {
+        "label": "India and Pakistan",
+        "correct": false
+      },
+      {
+        "label": "Australia and England",
+        "correct": true
+      },
+      {
+        "label": "South Africa and New Zealand",
+        "correct": false
+      },
+      {
+        "label": "Sri Lanka and Bangladesh",
+        "correct": false
+      }
+    ],
+    "explanation": "The Ashes is the Test series between Australia and England."
+  },
+  {
+    "id": 28,
+    "category": "Cricket",
+    "question": "Where is the headquarters of the ICC?",
+    "options": [
+      {
+        "label": "London",
+        "correct": false
+      },
+      {
+        "label": "Mumbai",
+        "correct": false
+      },
+      {
+        "label": "Dubai",
+        "correct": true
+      },
+      {
+        "label": "Melbourne",
+        "correct": false
+      }
+    ],
+    "explanation": "The ICC headquarters is in Dubai."
+  },
+  {
+    "id": 29,
+    "category": "Cricket",
+    "question": "Which country hosted the first official men's Test match?",
+    "options": [
+      {
+        "label": "India",
+        "correct": false
+      },
+      {
+        "label": "Australia",
+        "correct": true
+      },
+      {
+        "label": "England",
+        "correct": false
+      },
+      {
+        "label": "South Africa",
+        "correct": false
+      }
+    ],
+    "explanation": "The first official Test was played in Australia in 1877."
+  },
+  {
+    "id": 30,
+    "category": "Cricket",
+    "question": "What year was the first official men's Test played?",
+    "options": [
+      {
+        "label": "1877",
+        "correct": true
+      },
+      {
+        "label": "1909",
+        "correct": false
+      },
+      {
+        "label": "1928",
+        "correct": false
+      },
+      {
+        "label": "1971",
+        "correct": false
+      }
+    ],
+    "explanation": "Australia and England played the first official Test in 1877."
+  },
+  {
+    "id": 31,
+    "category": "Cricket",
+    "question": "What is a Super Over used for?",
+    "options": [
+      {
+        "label": "To begin a Test match",
+        "correct": false
+      },
+      {
+        "label": "To break a tie in certain limited-overs matches",
+        "correct": true
+      },
+      {
+        "label": "To replace the toss",
+        "correct": false
+      },
+      {
+        "label": "To decide the batting order in every match",
+        "correct": false
+      }
+    ],
+    "explanation": "A Super Over is a tie-break method used in certain limited-overs competitions."
+  },
+  {
+    "id": 32,
+    "category": "Cricket",
+    "question": "What is the usual role of the wicket-keeper?",
+    "options": [
+      {
+        "label": "Bowl the opening over",
+        "correct": false
+      },
+      {
+        "label": "Stand behind the stumps and take or stop deliveries",
+        "correct": true
+      },
+      {
+        "label": "Act as match referee",
+        "correct": false
+      },
+      {
+        "label": "Always open the batting",
+        "correct": false
+      }
+    ],
+    "explanation": "The wicket-keeper fields behind the batter's wicket."
+  },
+  {
+    "id": 33,
+    "category": "Cricket",
+    "question": "Which fielding position is directly behind the wicket-keeper?",
+    "options": [
+      {
+        "label": "Long off",
+        "correct": false
+      },
+      {
+        "label": "Slip",
+        "correct": true
+      },
+      {
+        "label": "Fine leg",
+        "correct": false
+      },
+      {
+        "label": "Cover",
+        "correct": false
+      }
+    ],
+    "explanation": "Slip fielders stand beside the wicket-keeper on the off side."
+  },
+  {
+    "id": 34,
+    "category": "Cricket",
+    "question": "What is off-spin bowling?",
+    "options": [
+      {
+        "label": "A delivery that turns from off to leg for a right-handed batter",
+        "correct": true
+      },
+      {
+        "label": "A delivery that swings away in the air",
+        "correct": false
+      },
+      {
+        "label": "A fast yorker",
+        "correct": false
+      },
+      {
+        "label": "A slower bouncer",
+        "correct": false
+      }
+    ],
+    "explanation": "Off-spin turns from the off side towards the leg side for a right-handed batter."
+  },
+  {
+    "id": 35,
+    "category": "Cricket",
+    "question": "What is leg-spin bowling?",
+    "options": [
+      {
+        "label": "A delivery that turns from leg to off for a right-handed batter",
+        "correct": true
+      },
+      {
+        "label": "A ball that swings in to the batter",
+        "correct": false
+      },
+      {
+        "label": "A full toss",
+        "correct": false
+      },
+      {
+        "label": "A straight fast delivery",
+        "correct": false
+      }
+    ],
+    "explanation": "Leg-spin turns from leg side towards off side for a right-handed batter."
+  },
+  {
+    "id": 36,
+    "category": "Cricket",
+    "question": "What does Powerplay refer to in limited-overs cricket?",
+    "options": [
+      {
+        "label": "A period with fielding restrictions",
+        "correct": true
+      },
+      {
+        "label": "A break between innings",
+        "correct": false
+      },
+      {
+        "label": "A special ball used at the end",
+        "correct": false
+      },
+      {
+        "label": "A mandatory bowling change",
+        "correct": false
+      }
+    ],
+    "explanation": "Powerplays impose fielding restrictions."
+  },
+  {
+    "id": 37,
+    "category": "Cricket",
+    "question": "What is a dot ball?",
+    "options": [
+      {
+        "label": "A delivery with no runs scored",
+        "correct": true
+      },
+      {
+        "label": "A delivery that is always a wicket",
+        "correct": false
+      },
+      {
+        "label": "A ball hit for two",
+        "correct": false
+      },
+      {
+        "label": "A no-ball",
+        "correct": false
+      }
+    ],
+    "explanation": "A dot ball adds no runs to the batting team's total."
+  },
+  {
+    "id": 38,
+    "category": "Cricket",
+    "question": "What is a tied match?",
+    "options": [
+      {
+        "label": "A match abandoned before play",
+        "correct": false
+      },
+      {
+        "label": "Both teams finish with equal scores",
+        "correct": true
+      },
+      {
+        "label": "The team batting first wins by one run",
+        "correct": false
+      },
+      {
+        "label": "A match with no wickets",
+        "correct": false
+      }
+    ],
+    "explanation": "A tie occurs when scores are equal at the conclusion of the match."
+  },
+  {
+    "id": 39,
+    "category": "Cricket",
+    "question": "What is a drawn Test match?",
+    "options": [
+      {
+        "label": "Scores are always equal",
+        "correct": false
+      },
+      {
+        "label": "No result is reached within the available playing time",
+        "correct": true
+      },
+      {
+        "label": "Both teams are dismissed for zero",
+        "correct": false
+      },
+      {
+        "label": "The toss is repeated",
+        "correct": false
+      }
+    ],
+    "explanation": "A Test can be drawn when time expires without a result."
+  },
+  {
+    "id": 40,
+    "category": "Cricket",
+    "question": "What does the toss decide?",
+    "options": [
+      {
+        "label": "The winner of the match",
+        "correct": false
+      },
+      {
+        "label": "Which team chooses to bat or field first",
+        "correct": true
+      },
+      {
+        "label": "The number of overs in every format",
+        "correct": false
+      },
+      {
+        "label": "The match referee",
+        "correct": false
+      }
+    ],
+    "explanation": "The toss winner chooses whether to bat or field first."
+  }
+]
