@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart' show MaterialApp;
 import 'package:flutter/widgets.dart' show ListView;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
