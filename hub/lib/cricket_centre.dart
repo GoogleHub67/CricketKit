@@ -363,7 +363,7 @@ class _JsonDataView extends StatelessWidget {
     if (value is Map) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: value.entries.map((e) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(e.key.replaceAll(RegExp(r'([A-Z])'), ' $1').toUpperCase(), style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
+        Text(e.key.replaceAllMapped(RegExp(r'([A-Z])'), (match) => ' ${match.group(1)}').toUpperCase(), style: const TextStyle(color: Colors.white54, fontSize: 10, fontWeight: FontWeight.bold)),
         _JsonDataView(value: e.value, depth: depth + 1),
       ]),
     )).toList());
