@@ -36,6 +36,11 @@ void main() {
     expect(find.text('CHOOSE YOUR SHOT'), findsOneWidget);
     await tester.tap(find.text('DEFEND'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('BALL-BY-BALL'),
+      280,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('BALL-BY-BALL'), findsOneWidget);
   });
 
