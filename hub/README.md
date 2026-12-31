@@ -7,7 +7,7 @@ A separate Flutter application for CricketKit's companion experience. It is isol
 1. **LATEST HIGHLIGHTS** — CricketData country list, follow/unfollow controls, current-match score/status feed, match detail pages and ESPNcricinfo editorial headlines.
 2. **SCORING TOOLS** — native mobile scoring entry plus links to the existing desktop scorer releases.
 3. **CRICKET ARCADE** — a two-over timing-based batting challenge.
-4. **LOCAL MATCH** — an offline match against the computer with configurable team names, 2/5/10-over formats, batting choices, a chase simulation and ball-by-ball commentary.
+4. **LOCAL MATCH** — an offline match against the computer with configurable team names, 2/5/10-over formats, batting choices, a chase simulation and ball-by-ball commentary.\n5. **CRICKET TOOLKIT** — offline run-rate and chase calculators, partnership-rate calculator, cricket rules quiz, field-placement scenarios and a locally saved followed-team shortlist.
 
 ## Requirements
 
@@ -58,3 +58,4 @@ This is an early functional foundation, not a finished app-store release. Prefer
 ## Continuous integration
 
 The `Build CricketKit Hub` GitHub Actions workflow runs automatically when changes are pushed to `hub/**` or the workflow file on the `feature/cricketkit-hub` branch. It analyzes and tests the Flutter project, then builds the supported Windows, Linux, macOS and Android targets. The workflow can also be started manually from a branch where GitHub exposes the workflow dispatch control.
+\n\n## Cricket Toolkit\n\nThe Cricket Toolkit works offline. Its run-rate calculator interprets overs in cricket notation (for example, 15.2 means 15 overs and 2 legal balls), and its chase calculator uses legal balls remaining. It also includes a partnership-rate calculator, a short rules quiz, field-placement scenarios and a followed-team list stored on the device. These are utility and learning tools, not official match records or DLS calculations.\n
