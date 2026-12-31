@@ -179,7 +179,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     return RefreshIndicator(onRefresh: _loadMatches, child: ListView(padding: const EdgeInsets.all(16), children: [
       TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search matches'), onChanged: (v) => setState(() => _search = v)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, children: ['All', 'Previous'].map((scope) => ChoiceChip(label: Text(scope == 'All' ? 'All matches' : 'Previous matches'), selected: _matchScope == scope, onSelected: (_) => setState(() => _matchScope = scope)).toList()),
+      Wrap(spacing: 8, children: ['All', 'Previous'].map((scope) => ChoiceChip(label: Text(scope == 'All' ? 'All matches' : 'Previous matches'), selected: _matchScope == scope, onSelected: (_) { setState(() => _matchScope = scope); })).toList()),
       const SizedBox(height: 10),
       if (_loadingMatches) const LinearProgressIndicator(),
       if (_matchError != null) _errorLine(_matchError!, _loadMatches),
