@@ -28,17 +28,8 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
   Map<String, dynamic>? _question;
   int _correct = 0;
   int? _answer;
-  int _puzzle = 0;
   bool _loading = true;
   bool _quizLoading = true;
-
-  static const _puzzles = [
-    ('A batter is strong through cover but struggles against short balls. Where should the captain consider placing an extra fielder?', ['Deep cover', 'Fine leg', 'Third man'], 0),
-    ('The batter repeatedly sweeps fine. Which area needs extra protection?', ['Long off', 'Fine leg / square leg', 'Extra cover'], 1),
-    ('A new batter is defending carefully. Which plan is most sensible?', ['Attack every ball', 'Keep a catching position and build pressure', 'Remove all close fielders'], 1),
-    ('A batter repeatedly drives straight. Which area could use protection?', ['Long off', 'Third man', 'Fine leg'], 0),
-    ('A left-handed batter favours the leg side. Which adjustment could help?', ['Protect the strong leg-side scoring area', 'Move every fielder to cover', 'Remove the deep fielder'], 0),
-  ];
 
   @override
   void initState() {
@@ -74,7 +65,6 @@ class _CricketToolkitPageState extends State<CricketToolkitPage> {
   }
 
   void _nextQuestion() {
-    if (_questions.isEmpty) return;
     if (_questions.isEmpty) return;
     final item = _questions.removeLast();
     final options = (item['options'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
