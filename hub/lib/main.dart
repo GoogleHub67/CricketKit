@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'news.dart';
 import 'mobile_scoring.dart';
+import 'local_match_game.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +137,13 @@ class HubHome extends StatelessWidget {
               icon: Icons.sports_cricket_outlined,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BattingGamePage())),
             ),
+            _HubTile(
+              number: '04',
+              title: 'Local match',
+              subtitle: 'Play an offline match against the computer. No API or internet needed.',
+              icon: Icons.sports_cricket,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalMatchGamePage())),
+            ),
             const SizedBox(height: 30),
             const Divider(),
             const SizedBox(height: 12),
@@ -209,7 +217,10 @@ class CricketApi {
     final response = await http.get(uri).timeout(const Duration(seconds: 18));
     if (response.statusCode != 200) throw Exception('CricketData returned HTTP ${response.statusCode}.');
     final decoded = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
-    if (decoded['status'] == 'failure') throw Exception(decoded['reason'] ?? decoded['message'] ?? 'CricketData request failed.');
+    if (decoded['status'] == 'failure') {
+      final detail = decoded['reason'] ?? decoded['message'] ?? decoded['info'];
+      throw Exception(detail?.toString() ?? 'CricketData rejected the request.');
+    }
     return decoded;
   }
   static Future<List<CricketCountry>> countries(String key) async {
@@ -309,26 +320,41 @@ class _HighlightsPageState extends State<HighlightsPage> {
     final cacheIsFresh = DateTime.now().millisecondsSinceEpoch - _cacheTimestamp < const Duration(minutes: 10).inMilliseconds;
     if (!force && cacheIsFresh && _countries.isNotEmpty) return;
     setState(() { _loading = true; _error = null; });
+    List<CricketCountry>? freshCountries;
+    CricketMatchPage? freshMatches;
+    final errors = <String>[];
     try {
-      final values = await Future.wait([CricketApi.countries(_apiKey), CricketApi.currentMatches(_apiKey)]);
-      final countries = values[0] as List<CricketCountry>;
-      final page = values[1] as CricketMatchPage;
-      if (!mounted) return;
-      setState(() {
-        _countries = countries;
-        _matches = page.matches;
-        _matchOffset = page.matches.length;
-        _hasMore = page.hasMore;
-        _loading = false;
-      });
-      final prefs = await SharedPreferences.getInstance();
+      freshCountries = await CricketApi.countries(_apiKey);
+    } catch (error) {
+      errors.add('Countries: ${error.toString().replaceFirst('Exception: ', '')}');
+    }
+    try {
+      freshMatches = await CricketApi.currentMatches(_apiKey);
+    } catch (error) {
+      errors.add('Matches: ${error.toString().replaceFirst('Exception: ', '')}');
+    }
+    if (!mounted) return;
+    setState(() {
+      if (freshCountries != null) _countries = freshCountries;
+      if (freshMatches != null) {
+        _matches = freshMatches.matches;
+        _matchOffset = freshMatches.matches.length;
+        _hasMore = freshMatches.hasMore;
+      }
+      _loading = false;
+      _error = errors.isEmpty ? null : errors.join('\\n');
+    });
+    final prefs = await SharedPreferences.getInstance();
+    if (freshCountries != null) {
       await prefs.setString('cached_countries', jsonEncode(_countries.map((c) => {'id': c.id, 'name': c.name, 'genericFlag': c.flag}).toList()));
+    }
+    if (freshMatches != null) {
       await prefs.setString('cached_matches', jsonEncode(_matches.map((m) => m.toJson()).toList()));
       await prefs.setBool('cached_matches_has_more', _hasMore);
+    }
+    if (freshCountries != null || freshMatches != null) {
       _cacheTimestamp = DateTime.now().millisecondsSinceEpoch;
       await prefs.setInt('cricket_cache_timestamp', _cacheTimestamp);
-    } catch (error) {
-      if (mounted) setState(() { _loading = false; _error = error.toString().replaceFirst('Exception: ', ''); });
     }
   }
   Future<void> _loadMore() async {

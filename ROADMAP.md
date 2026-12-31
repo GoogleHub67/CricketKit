@@ -62,9 +62,14 @@ The Hub is a separate Flutter application under `hub/`; it does not replace or m
 - [x] Fetch the documented CricketData countries list and current-match feed.
 - [x] Add local follow/unfollow country selections and filter current matches by followed country names.
 - [x] Add a graphical two-over batting arcade with shot selection, timing quality, runs, wickets and replay.
+- [x] Add an offline local match mode against the computer with configurable team names, short match formats, batting choices, a simulated chase and ball-by-ball commentary.
+- [x] Load CricketData country and match endpoints independently so one provider failure does not hide successful data from the other; retain endpoint-specific error messages.
 - [x] Link users to the existing desktop scorer releases from the Scoring Tools destination.
 - [x] Add an isolated Flutter build workflow for Windows, Linux, macOS and Android APK artifacts, plus unsigned iOS app-bundle validation.
 - [ ] Validate Flutter analysis, widget tests and all five target builds in CI.
+- [ ] Add full live scorecard, fixtures/results, tournament tables and player-statistics views using verified provider endpoints.
+- [ ] Add match notifications, followed teams/players, and richer personal dashboards after provider capabilities and permission requirements are verified.
+- [ ] Add wagon-wheel, Manhattan, partnership and fall-of-wicket visualisations to the Hub scorer.
 - [x] Integrate ESPNcricinfo's editorial RSS feed for article headlines, summaries, publication dates and publisher links; cache the feed locally and open full articles at the source.
 - [x] Add a native Flutter mobile scoring screen with editable teams, batting-side selection, runs, wides, no-balls, byes, leg-byes, wickets, delivery history and undo/reset. Advanced Laws adjudication, player lineups, innings transitions and persistence remain future work.
 - [x] Add match detail pages, common country/team aliases, offset-based match pagination, 10-minute match/country cache and 15-minute editorial-news cache with forced pull-to-refresh.

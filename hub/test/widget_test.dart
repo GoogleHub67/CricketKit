@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart' show ListView;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
+import 'package:cricketkit_hub/local_match_game.dart';
 
 void main() {
   testWidgets('Hub presents its three main destinations', (tester) async {
@@ -9,6 +10,7 @@ void main() {
     expect(find.text('Latest highlights'), findsOneWidget);
     expect(find.text('Scoring tools'), findsOneWidget);
     expect(find.text('Cricket arcade'), findsOneWidget);
+    expect(find.text('Local match'), findsOneWidget);
   });
 
   testWidgets('Scoring tools exposes the native mobile scorer', (tester) async {
@@ -22,6 +24,18 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -700));
     await tester.pumpAndSettle();
     expect(find.text('RECORD WICKET'), findsOneWidget);
+  });
+
+  testWidgets('local match can be configured and played without network access', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LocalMatchGamePage()));
+    expect(find.text('LOCAL MATCH SETUP'), findsOneWidget);
+    await tester.tap(find.text('START LOCAL MATCH'));
+    await tester.pumpAndSettle();
+    expect(find.text('LOCAL MATCH'), findsOneWidget);
+    expect(find.text('CHOOSE YOUR SHOT'), findsOneWidget);
+    await tester.tap(find.text('DEFEND'));
+    await tester.pumpAndSettle();
+    expect(find.text('BALL-BY-BALL'), findsOneWidget);
   });
 
   test('country parser keeps provider country identity', () {

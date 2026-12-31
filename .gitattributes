@@ -1,2 +1,5 @@
 # Ensure SQL code and files count toward GitHub's language statistics.
 *.sql linguist-language=TSQL linguist-detectable=true
+
+# Keep the Flutter/Dart application visible in GitHub language statistics.
+*.dart linguist-detectable=true

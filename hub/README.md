@@ -6,7 +6,8 @@ A separate Flutter application for CricketKit's companion experience. It is isol
 
 1. **LATEST HIGHLIGHTS** — CricketData country list, follow/unfollow controls, current-match score/status feed, match detail pages and ESPNcricinfo editorial headlines.
 2. **SCORING TOOLS** — native mobile scoring entry plus links to the existing desktop scorer releases.
-3. **CRICKET GAMES** — a playable two-over batting arcade with timing-based shot selection.
+3. **CRICKET ARCADE** — a two-over timing-based batting challenge.
+4. **LOCAL MATCH** — an offline match against the computer with configurable team names, 2/5/10-over formats, batting choices, a chase simulation and ball-by-ball commentary.
 
 ## Requirements
 
@@ -45,6 +46,10 @@ Windows/Linux/macOS builds require the relevant Flutter desktop toolchains. Andr
 ## Mobile scorer scope
 
 The initial mobile scorer supports editable team names, batting-side selection, runs, wides, no-balls, byes, leg-byes, wickets, a delivery list and undo/reset. It is a local-only scorer foundation. Full player lineups, advanced dismissal adjudication, innings transitions, match persistence and synchronization with the Python scoring service remain future work.
+
+## Offline local match
+
+The Local Match mode runs entirely on-device and does not call CricketData. Configure two team names and a 2, 5 or 10-over match, play the first innings using defensive, balanced or attacking batting choices, then simulate the computer's chase. It includes a live score, target, innings summary and ball-by-ball commentary. Outcomes are arcade-style and are not intended as a full Laws adjudication engine.
 
 ## Current scope
 
