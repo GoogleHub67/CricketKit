@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart' show MaterialApp;
 import 'package:flutter/widgets.dart' show ListView, Scrollable;
 import 'package:cricketkit_hub/main.dart';
@@ -8,6 +9,8 @@ import 'package:cricketkit_hub/cricket_toolkit.dart';
 import 'package:cricketkit_hub/cricket_centre.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   testWidgets('Hub presents its three main destinations', (tester) async {
     await tester.pumpWidget(const CricketKitHub());
     expect(find.text('Latest highlights'), findsOneWidget);
@@ -52,10 +55,12 @@ void main() {
     expect(find.text('CRICKET TOOLKIT'), findsOneWidget);
     expect(find.text('RUN RATE'), findsOneWidget);
     await tester.tap(find.text('Quiz'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('legal balls'), findsOneWidget);
     await tester.tap(find.text('Dashboard'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('FOLLOWED TEAMS'), findsOneWidget);
   });
 
