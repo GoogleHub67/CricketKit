@@ -25,6 +25,16 @@ class CricketCentreApi {
     if (value is Map) return [Map<String, dynamic>.from(value)];
     return [];
   }
+
+  static List<String> teamNames(dynamic value) {
+    if (value is List) return value.map((item) => item.toString().trim()).where((item) => item.isNotEmpty).toList();
+    if (value is String && value.trim().isNotEmpty) {
+      return value.split(RegExp(r'\\s+(?:vs\\.?|v)\\s+|\\s*[,|]\\s*')).map((item) => item.trim()).where((item) => item.isNotEmpty).toList();
+    }
+    return const [];
+  }
+
+  static String displayTeams(dynamic value) => teamNames(value).join('  •  ');
 }
 
 class CricketCentrePage extends StatefulWidget {
@@ -192,7 +202,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     contentPadding: const EdgeInsets.symmetric(vertical: 5),
     leading: const Icon(Icons.sports_cricket),
     title: Text((m['name'] ?? 'Cricket match').toString()),
-    subtitle: Text('${m['status'] ?? 'Status unavailable'}\n${(m['teams'] as List? ?? const []).join('  •  ')}', maxLines: 3),
+    subtitle: Text('${m['status'] ?? 'Status unavailable'}\n${CricketCentreApi.displayTeams(m['teams']).isEmpty ? 'Teams not supplied' : CricketCentreApi.displayTeams(m['teams'])}', maxLines: 3),
     isThreeLine: true,
     trailing: IconButton(tooltip: _savedMatches.contains((m['id'] ?? '').toString()) ? 'Remove saved match' : 'Save match',
       onPressed: () => _toggleMatch(m), icon: Icon(_savedMatches.contains((m['id'] ?? '').toString()) ? Icons.bookmark : Icons.bookmark_border)),
@@ -304,8 +314,8 @@ class _CricketMatchDetailPageState extends State<CricketMatchDetailPage> {
   @override
   Widget build(BuildContext context) {
     final data = _info ?? widget.match;
-    final teams = (data['teams'] as List? ?? const []).join('  vs  ');
-    final scores = CricketCentreApi.rows(data['score']);
+    final teams = CricketCentreApi.teamNames(data['teams']).join('  vs  ');
+    final scores = CricketCentreApi.rows(data['score'] ?? data['scores'] ?? data['innings']);
     return Scaffold(appBar: AppBar(title: const Text('Match scorecard')), body: SelectionArea(child: ListView(padding: const EdgeInsets.all(16), children: [
       Text(teams.isEmpty ? (data['name'] ?? 'Match').toString() : teams, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
@@ -406,14 +416,16 @@ class _CricketPlayerDetailPageState extends State<CricketPlayerDetailPage> {
   Widget build(BuildContext context) {
     final details = <String, dynamic>{...widget.player, ...?_data};
     return Scaffold(appBar: AppBar(title: const Text('Player profile')), body: SelectionArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      Text((details['name'] ?? 'Player').toString(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-      Text((details['country'] ?? details['nationality'] ?? 'Country not supplied').toString(), style: const TextStyle(color: Colors.white60)),
+      Text((details['name'] ?? details['playerName'] ?? 'Player profile').toString(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+      Text((details['country'] ?? details['nationality'] ?? details['team'] ?? 'Country not supplied').toString(), style: const TextStyle(color: Colors.white60)),
+      const SizedBox(height: 12),
+      const Text('PLAYER DETAILS', style: TextStyle(fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
       Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Clipboard.setData(ClipboardData(text: const JsonEncoder.withIndent('  ').convert(details))), icon: const Icon(Icons.copy), label: const Text('COPY PROFILE DATA'))),
       if (_loading) const LinearProgressIndicator(),
       if (_error != null) Text('Detailed profile unavailable: $_error', style: const TextStyle(color: Colors.orangeAccent)),
       const Divider(height: 24),
       if (details.length > 2) _JsonDataView(value: details),
-      if (!_loading && (_data == null || _data!.isEmpty)) const Text('The provider returned the basic player record but no additional statistics. Your API plan may not include player details.'),
+      if (!_loading && (_data == null || _data!.isEmpty)) const Padding(padding: EdgeInsets.only(top: 12), child: Text('Only the basic player record was available. The provider may not include extended player statistics in this API plan.')),
       if (_error != null) TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('RETRY PROFILE')),
     ])));
   }
