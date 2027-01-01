@@ -233,9 +233,9 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((item) => country.toLowerCase().contains(item.toLowerCase()));
       return genderMatch && countryMatch;
     }).map((p) => ListTile(
-      leading: const Icon(Icons.person_outline),
-      title: Text((p['name'] ?? 'Unknown player').toString()),
-      subtitle: Text((p['country'] ?? '').toString()),
+      leading: CricketPlayerAvatar(imageUrl: p['playerImg'], size: 48),
+      title: Text((p['name'] ?? p['playerName'] ?? 'Unknown player').toString()),
+      subtitle: Text((p['country'] ?? p['nationality'] ?? '').toString()),
       trailing: IconButton(onPressed: () => _togglePlayer(p), icon: Icon(_followedPlayers.contains((p['id'] ?? '').toString()) ? Icons.star : Icons.star_border)),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CricketPlayerDetailPage(player: p, apiKey: _key))),
     )),
@@ -416,6 +416,8 @@ class _CricketPlayerDetailPageState extends State<CricketPlayerDetailPage> {
   Widget build(BuildContext context) {
     final details = <String, dynamic>{...widget.player, ...?_data};
     return Scaffold(appBar: AppBar(title: const Text('Player profile')), body: SelectionArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      Center(child: CricketPlayerAvatar(imageUrl: details['playerImg'], size: 112)),
+      const SizedBox(height: 12),
       Text((details['name'] ?? details['playerName'] ?? 'Player profile').toString(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
       Text((details['country'] ?? details['nationality'] ?? details['team'] ?? 'Country not supplied').toString(), style: const TextStyle(color: Colors.white60)),
       const SizedBox(height: 12),
