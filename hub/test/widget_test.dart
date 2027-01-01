@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart' show MaterialApp;
-import 'package:flutter/widgets.dart' show ListView;
+import 'package:flutter/widgets.dart' show ListView, Scrollable;
 import 'package:cricketkit_hub/main.dart';
 import 'package:cricketkit_hub/news.dart';
 import 'package:cricketkit_hub/local_match_game.dart';
@@ -44,7 +44,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('BALL-BY-BALL'),
       280,
-      scrollable: find.byType(ListView).first,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('BALL-BY-BALL'), findsOneWidget);
   });
@@ -52,7 +52,7 @@ void main() {
 
   testWidgets('Cricket Toolkit exposes calculators quiz and followed teams', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
-    expect(find.text('CRICKET TOOLKIT'), findsOneWidget);
+    expect(find.text('Cricket toolkit'), findsOneWidget);
     expect(find.text('RUN RATE'), findsOneWidget);
     await tester.tap(find.text('Quiz'));
     await tester.pump();
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
     await tester.pump();
     expect(find.textContaining('12.20 runs per over'), findsOneWidget);
-    expect(find.textContaining('30 legal balls remaining'), findsOneWidget);
+    expect(find.textContaining('61 needed from 30 balls'), findsOneWidget);
   });
 
   testWidgets('Cricket quiz can advance through its offline question bank', (tester) async {
