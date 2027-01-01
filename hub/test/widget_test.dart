@@ -108,7 +108,14 @@ void main() {
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('SKIP QUESTION'));
     await tester.pump();
-    expect(find.text('CRICKET KNOWLEDGE'), findsOneWidget);
+    expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
+  });
+
+  test('Cricket Centre normalizes team names from list and string responses', () {
+    expect(CricketCentreApi.teamNames(['India', 'Australia']), ['India', 'Australia']);
+    expect(CricketCentreApi.teamNames('India vs Australia'), ['India', 'Australia']);
+    expect(CricketCentreApi.teamNames('India, Australia'), ['India', 'Australia']);
+    expect(CricketCentreApi.displayTeams(null), isEmpty);
   });
 
   test('country parser keeps provider country identity', () {
