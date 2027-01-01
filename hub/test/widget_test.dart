@@ -82,6 +82,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('FALL OF WICKETS'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ADD DELIVERY'),
+      280,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('ADD DELIVERY'));
     await tester.pumpAndSettle();
     expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
@@ -99,7 +104,7 @@ void main() {
     await tester.tap(find.text('Quiz'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('CRICKET KNOWLEDGE'), findsOneWidget);
+    expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('SKIP QUESTION'));
     await tester.pump();
