@@ -958,5 +958,725 @@
       }
     ],
     "explanation": "The toss winner chooses whether to bat or field first."
+  },
+  {
+    "id": 41,
+    "category": "Laws",
+    "question": "When is a batter credited with a bye?",
+    "options": [
+      {
+        "label": "When the ball touches the bat and runs are taken",
+        "correct": false
+      },
+      {
+        "label": "When the ball passes without touching bat or body and runs are taken",
+        "correct": true
+      },
+      {
+        "label": "Whenever the wicket-keeper misses the ball",
+        "correct": false
+      },
+      {
+        "label": "Only when the ball reaches the boundary",
+        "correct": false
+      }
+    ],
+    "explanation": "Byes are extras when the ball passes the batter without touching bat or body."
+  },
+  {
+    "id": 42,
+    "category": "Laws",
+    "question": "Which dismissal can occur from a no-ball?",
+    "options": [
+      {
+        "label": "Bowled",
+        "correct": true
+      },
+      {
+        "label": "LBW",
+        "correct": false
+      },
+      {
+        "label": "Hit wicket",
+        "correct": false
+      },
+      {
+        "label": "Stumped",
+        "correct": false
+      }
+    ],
+    "explanation": "A batter can be run out from a no-ball, while several other dismissals are not available."
+  },
+  {
+    "id": 43,
+    "category": "Laws",
+    "question": "What is the result if a bowler delivers a wide?",
+    "options": [
+      {
+        "label": "The batting side loses a run",
+        "correct": false
+      },
+      {
+        "label": "It counts as a legal ball",
+        "correct": true
+      },
+      {
+        "label": "The bowler receives a wicket automatically",
+        "correct": false
+      },
+      {
+        "label": "The innings ends",
+        "correct": false
+      }
+    ],
+    "explanation": "A wide adds an extra and does not count as one of the over's legal deliveries."
+  },
+  {
+    "id": 44,
+    "category": "Laws",
+    "question": "How many legal balls are in a standard over?",
+    "options": [
+      {
+        "label": "Five",
+        "correct": false
+      },
+      {
+        "label": "Six",
+        "correct": true
+      },
+      {
+        "label": "Eight",
+        "correct": false
+      },
+      {
+        "label": "Ten",
+        "correct": false
+      }
+    ],
+    "explanation": "A standard over consists of six valid deliveries."
+  },
+  {
+    "id": 45,
+    "category": "Tactics",
+    "question": "Why might a captain use a slower ball?",
+    "options": [
+      {
+        "label": "To make the ball count as a wide",
+        "correct": true
+      },
+      {
+        "label": "To increase the pitch length",
+        "correct": false
+      },
+      {
+        "label": "To guarantee a wicket",
+        "correct": false
+      },
+      {
+        "label": "To change the batting order",
+        "correct": false
+      }
+    ],
+    "explanation": "A change of pace can make a batter commit too early."
+  },
+  {
+    "id": 46,
+    "category": "Tactics",
+    "question": "What is a yorker intended to pitch near?",
+    "options": [
+      {
+        "label": "The boundary rope",
+        "correct": true
+      },
+      {
+        "label": "The middle of the pitch",
+        "correct": false
+      },
+      {
+        "label": "The batter's head",
+        "correct": false
+      },
+      {
+        "label": "The bowler's crease",
+        "correct": false
+      }
+    ],
+    "explanation": "A yorker is a very full delivery aimed near the batter's feet or stumps."
+  },
+  {
+    "id": 47,
+    "category": "Tactics",
+    "question": "What is a bouncer?",
+    "options": [
+      {
+        "label": "A full toss below the waist",
+        "correct": true
+      },
+      {
+        "label": "A ball that rolls along the ground",
+        "correct": false
+      },
+      {
+        "label": "A delivery that pitches twice",
+        "correct": false
+      },
+      {
+        "label": "A type of fielding position",
+        "correct": false
+      }
+    ],
+    "explanation": "A bouncer is deliberately short-pitched and rises towards the batter."
+  },
+  {
+    "id": 48,
+    "category": "Tactics",
+    "question": "What does a batter usually try to do against a swinging delivery?",
+    "options": [
+      {
+        "label": "Close their eyes",
+        "correct": true
+      },
+      {
+        "label": "Stand outside the boundary",
+        "correct": false
+      },
+      {
+        "label": "Always attempt a slog",
+        "correct": false
+      },
+      {
+        "label": "Refuse to move their feet",
+        "correct": false
+      }
+    ],
+    "explanation": "Reading swing and maintaining control help a batter manage movement."
+  },
+  {
+    "id": 49,
+    "category": "Fielding",
+    "question": "What is a direct-hit run out?",
+    "options": [
+      {
+        "label": "The wicket-keeper catches a delivery",
+        "correct": true
+      },
+      {
+        "label": "A bowler appeals for LBW",
+        "correct": false
+      },
+      {
+        "label": "A fielder catches the ball after a bounce",
+        "correct": false
+      },
+      {
+        "label": "The ball hits the boundary",
+        "correct": false
+      }
+    ],
+    "explanation": "A direct hit reaches and breaks the wicket without an intervening fielder handling the ball."
+  },
+  {
+    "id": 50,
+    "category": "Fielding",
+    "question": "What is a relay throw used for?",
+    "options": [
+      {
+        "label": "Changing the ball",
+        "correct": true
+      },
+      {
+        "label": "Taking a drinks break",
+        "correct": false
+      },
+      {
+        "label": "Replacing the umpire",
+        "correct": false
+      },
+      {
+        "label": "Signalling a declaration",
+        "correct": false
+      }
+    ],
+    "explanation": "A relay throw can reduce the time needed to return the ball to the wicket."
+  },
+  {
+    "id": 51,
+    "category": "Fielding",
+    "question": "Which position is commonly placed near the boundary on the leg side?",
+    "options": [
+      {
+        "label": "Slip",
+        "correct": true
+      },
+      {
+        "label": "Silly point",
+        "correct": false
+      },
+      {
+        "label": "Short leg",
+        "correct": false
+      },
+      {
+        "label": "Gully",
+        "correct": false
+      }
+    ],
+    "explanation": "Deep square leg is a boundary position on the leg side."
+  },
+  {
+    "id": 52,
+    "category": "Formats",
+    "question": "How many overs does each side normally receive in a T20 international innings?",
+    "options": [
+      {
+        "label": "10",
+        "correct": false
+      },
+      {
+        "label": "20",
+        "correct": true
+      },
+      {
+        "label": "40",
+        "correct": false
+      },
+      {
+        "label": "50",
+        "correct": false
+      }
+    ],
+    "explanation": "T20 internationals are scheduled for up to 20 overs per side."
+  },
+  {
+    "id": 53,
+    "category": "Formats",
+    "question": "What is the maximum scheduled innings length per side in a standard ODI?",
+    "options": [
+      {
+        "label": "20 overs",
+        "correct": false
+      },
+      {
+        "label": "40 overs",
+        "correct": false
+      },
+      {
+        "label": "50 overs",
+        "correct": true
+      },
+      {
+        "label": "100 overs",
+        "correct": false
+      }
+    ],
+    "explanation": "A standard One Day International is scheduled for 50 overs per side."
+  },
+  {
+    "id": 54,
+    "category": "Formats",
+    "question": "How many innings does each team normally have in a Test match?",
+    "options": [
+      {
+        "label": "One",
+        "correct": false
+      },
+      {
+        "label": "Two",
+        "correct": true
+      },
+      {
+        "label": "Three",
+        "correct": false
+      },
+      {
+        "label": "Four",
+        "correct": false
+      }
+    ],
+    "explanation": "Each team normally has two innings in a Test match."
+  },
+  {
+    "id": 55,
+    "category": "Formats",
+    "question": "What does a follow-on decision affect?",
+    "options": [
+      {
+        "label": "The size of the boundary",
+        "correct": true
+      },
+      {
+        "label": "The number of fielders",
+        "correct": false
+      },
+      {
+        "label": "The colour of the ball",
+        "correct": false
+      },
+      {
+        "label": "The toss result",
+        "correct": false
+      }
+    ],
+    "explanation": "If the required lead is achieved, the team batting first may enforce the follow-on."
+  },
+  {
+    "id": 56,
+    "category": "Scoring",
+    "question": "How many runs are scored for a boundary hit along the ground?",
+    "options": [
+      {
+        "label": "One",
+        "correct": false
+      },
+      {
+        "label": "Two",
+        "correct": false
+      },
+      {
+        "label": "Four",
+        "correct": true
+      },
+      {
+        "label": "Six",
+        "correct": false
+      }
+    ],
+    "explanation": "A boundary reached after the ball has touched the ground is worth four."
+  },
+  {
+    "id": 57,
+    "category": "Scoring",
+    "question": "Do penalty runs count as extras?",
+    "options": [
+      {
+        "label": "No, they are never added",
+        "correct": false
+      },
+      {
+        "label": "Yes",
+        "correct": true
+      },
+      {
+        "label": "Only in Test cricket",
+        "correct": false
+      },
+      {
+        "label": "Only after a six",
+        "correct": false
+      }
+    ],
+    "explanation": "Penalty runs are recorded as extras under the Laws."
+  },
+  {
+    "id": 58,
+    "category": "Scoring",
+    "question": "What does a maiden over mean?",
+    "options": [
+      {
+        "label": "An over with six wickets",
+        "correct": true
+      },
+      {
+        "label": "An over with only boundaries",
+        "correct": false
+      },
+      {
+        "label": "An over bowled by a new player",
+        "correct": false
+      },
+      {
+        "label": "An over with six wides",
+        "correct": false
+      }
+    ],
+    "explanation": "A maiden is an over from which the bowler concedes no runs."
+  },
+  {
+    "id": 59,
+    "category": "Scoring",
+    "question": "How is a batter's batting average calculated?",
+    "options": [
+      {
+        "label": "Runs divided by balls faced",
+        "correct": true
+      },
+      {
+        "label": "Balls faced divided by runs",
+        "correct": false
+      },
+      {
+        "label": "Wickets taken divided by overs",
+        "correct": false
+      },
+      {
+        "label": "Boundaries divided by innings",
+        "correct": false
+      }
+    ],
+    "explanation": "Batting average is total runs divided by the number of times the batter has been dismissed."
+  },
+  {
+    "id": 60,
+    "category": "History",
+    "question": "Which two countries played the first women's Test match?",
+    "options": [
+      {
+        "label": "India and Pakistan",
+        "correct": false
+      },
+      {
+        "label": "England and Australia",
+        "correct": true
+      },
+      {
+        "label": "New Zealand and South Africa",
+        "correct": false
+      },
+      {
+        "label": "Sri Lanka and India",
+        "correct": false
+      }
+    ],
+    "explanation": "The first women's Test was played between England and Australia in 1934."
+  },
+  {
+    "id": 61,
+    "category": "History",
+    "question": "Which format was introduced first: Test cricket or T20 international cricket?",
+    "options": [
+      {
+        "label": "Test cricket",
+        "correct": true
+      },
+      {
+        "label": "T20 international cricket",
+        "correct": false
+      },
+      {
+        "label": "They began in the same year",
+        "correct": false
+      },
+      {
+        "label": "Neither has an international history",
+        "correct": false
+      }
+    ],
+    "explanation": "Test cricket dates to the nineteenth century; T20 internationals began much later."
+  },
+  {
+    "id": 62,
+    "category": "History",
+    "question": "What is the name of the famous Test series between India and Australia?",
+    "options": [
+      {
+        "label": "The Ashes",
+        "correct": false
+      },
+      {
+        "label": "Border-Gavaskar Trophy",
+        "correct": true
+      },
+      {
+        "label": "The Chappell Cup",
+        "correct": false
+      },
+      {
+        "label": "The Asia Cup",
+        "correct": false
+      }
+    ],
+    "explanation": "The Border-Gavaskar Trophy is contested by India and Australia."
+  },
+  {
+    "id": 63,
+    "category": "Equipment",
+    "question": "What is the main purpose of batting pads?",
+    "options": [
+      {
+        "label": "Improve bat swing",
+        "correct": true
+      },
+      {
+        "label": "Measure run rate",
+        "correct": false
+      },
+      {
+        "label": "Protect the stumps",
+        "correct": false
+      },
+      {
+        "label": "Help the ball swing",
+        "correct": false
+      }
+    ],
+    "explanation": "Batting pads protect the lower legs from impact."
+  },
+  {
+    "id": 64,
+    "category": "Equipment",
+    "question": "What is the usual shape of a cricket bat blade?",
+    "options": [
+      {
+        "label": "Round like a baseball bat",
+        "correct": true
+      },
+      {
+        "label": "Triangular",
+        "correct": false
+      },
+      {
+        "label": "Hollow and spherical",
+        "correct": false
+      },
+      {
+        "label": "A curved metal loop",
+        "correct": false
+      }
+    ],
+    "explanation": "A cricket bat has a flat striking face and a shaped back."
+  },
+  {
+    "id": 65,
+    "category": "Umpiring",
+    "question": "What does the third umpire primarily assist with?",
+    "options": [
+      {
+        "label": "Choosing the batting order",
+        "correct": true
+      },
+      {
+        "label": "Coaching the bowler",
+        "correct": false
+      },
+      {
+        "label": "Keeping the scorebook only",
+        "correct": false
+      },
+      {
+        "label": "Selecting the match ball",
+        "correct": false
+      }
+    ],
+    "explanation": "The third umpire reviews certain decisions using available video technology."
+  },
+  {
+    "id": 66,
+    "category": "Umpiring",
+    "question": "What does an umpire signal by raising both arms above the head?",
+    "options": [
+      {
+        "label": "Four runs",
+        "correct": false
+      },
+      {
+        "label": "Six runs",
+        "correct": true
+      },
+      {
+        "label": "Wide",
+        "correct": false
+      },
+      {
+        "label": "Dead ball",
+        "correct": false
+      }
+    ],
+    "explanation": "Both arms raised above the head signal a six."
+  },
+  {
+    "id": 67,
+    "category": "Strategy",
+    "question": "Why might a team promote a pinch hitter?",
+    "options": [
+      {
+        "label": "To slow the game deliberately",
+        "correct": true
+      },
+      {
+        "label": "To replace the wicket-keeper permanently",
+        "correct": false
+      },
+      {
+        "label": "To avoid taking the field",
+        "correct": false
+      },
+      {
+        "label": "To change the ball",
+        "correct": false
+      }
+    ],
+    "explanation": "A pinch hitter is sent higher in the order to attack and score quickly."
+  },
+  {
+    "id": 68,
+    "category": "Strategy",
+    "question": "What is a nightwatchman in Test cricket?",
+    "options": [
+      {
+        "label": "A fielder used only after sunset",
+        "correct": true
+      },
+      {
+        "label": "The reserve umpire",
+        "correct": false
+      },
+      {
+        "label": "A bowler who bowls at night",
+        "correct": false
+      },
+      {
+        "label": "The team analyst",
+        "correct": false
+      }
+    ],
+    "explanation": "A nightwatchman is often sent in near the end of a day's play to protect a more established batter."
+  },
+  {
+    "id": 69,
+    "category": "Strategy",
+    "question": "What is the main purpose of rotating the strike?",
+    "options": [
+      {
+        "label": "Make the over longer",
+        "correct": false
+      },
+      {
+        "label": "Avoid running",
+        "correct": true
+      },
+      {
+        "label": "Force a bowling change every ball",
+        "correct": false
+      },
+      {
+        "label": "Stop the innings",
+        "correct": false
+      }
+    ],
+    "explanation": "Taking singles and twos can maintain momentum and change the striker."
+  },
+  {
+    "id": 70,
+    "category": "Cricket",
+    "question": "What is a googly?",
+    "options": [
+      {
+        "label": "A type of yorker",
+        "correct": true
+      },
+      {
+        "label": "A swinging full toss",
+        "correct": false
+      },
+      {
+        "label": "A fielding position",
+        "correct": false
+      },
+      {
+        "label": "A kind of bat",
+        "correct": false
+      }
+    ],
+    "explanation": "A googly is disguised by a leg-spinner but turns the other way compared with a conventional leg-break."
   }
 ]
