@@ -29,7 +29,7 @@ class CricketCentreApi {
   static List<String> teamNames(dynamic value) {
     if (value is List) return value.map((item) => item.toString().trim()).where((item) => item.isNotEmpty).toList();
     if (value is String && value.trim().isNotEmpty) {
-      return value.split(RegExp(r'\\s+(?:vs\\.?|v)\\s+|\\s*[,|]\\s*')).map((item) => item.trim()).where((item) => item.isNotEmpty).toList();
+      return value.split(RegExp(r'\s+(?:vs\.?|v)\s+|\s*[,|]\s*')).map((item) => item.trim()).where((item) => item.isNotEmpty).toList();
     }
     return const [];
   }
