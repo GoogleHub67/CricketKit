@@ -55,7 +55,8 @@ void main() {
     expect(find.text('Cricket toolkit'), findsOneWidget);
     expect(find.text('RUN RATE'), findsOneWidget);
     await tester.tap(find.text('Quiz'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('Dashboard'));
@@ -70,13 +71,14 @@ void main() {
     expect(find.text('MATCH ANALYTICS'), findsOneWidget);
     expect(find.text('WAGON WHEEL'), findsOneWidget);
     await tester.tap(find.text('ADD DELIVERY'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('CLEAR ANALYSIS'), 240, scrollable: scrollable);
     expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -560));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('MANHATTAN / RUNS PER OVER'), 240, scrollable: scrollable);
     expect(find.text('MANHATTAN / RUNS PER OVER'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -420));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('FALL OF WICKETS'), 240, scrollable: scrollable);
     expect(find.text('FALL OF WICKETS'), findsOneWidget);
   });
 
@@ -90,7 +92,8 @@ void main() {
   testWidgets('Cricket quiz can advance through its offline question bank', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
     await tester.tap(find.text('Quiz'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('SKIP QUESTION'));
