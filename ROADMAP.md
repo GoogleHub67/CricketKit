@@ -80,6 +80,45 @@ The Hub is a separate Flutter application under `hub/`; it does not replace or m
 - [ ] Add iOS IPA packaging after Apple signing certificates, provisioning profiles and team configuration are available.
 - [ ] Add optional account sync and push notifications only after privacy, consent and backend design are established.
 
+## CricketKit Hub follow-up work (requested backlog)
+
+These items are planned, not completed. In particular, the current player/profile and match-detail rendering must not be treated as fixed until the affected screens are reproduced, corrected and covered by passing tests.
+
+### Priority 0: broken Cricket Centre rendering and API cleanup
+- [ ] **Fix blank player detail/profile screens.** Reproduce with real provider responses, including a record shaped like `{"id":"a573c138-45a1-47c5-b03d-6e7b78fd7051","name":"Subham Sarkar","country":"India","playerImg":"https://h.cricapi.com/img/icon512.png"}`. Normalize the response shape, render the player's name/country/image (with a safe image fallback), and show a useful empty/error state instead of a blank page.
+- [ ] **Fix blank or incomplete match/scorecard detail screens.** Verify match navigation, response parsing, innings and scorecard rendering against real API payloads; add widget tests for both populated and missing/partial data.
+- [ ] Audit the remaining Cricket Centre blank-page/detail-screen bugs and add regression tests before marking the screens fixed.
+- [ ] Remove the obsolete/invalid API-request feature or control that produces the unnecessary invalid API request. Remove its UI, state, request path and obsolete tests/docs; retain only supported provider endpoints and actionable provider errors.
+- [ ] Correct the Cricket Centre section/version label to **05** (not 06), and add a test so it cannot silently regress.
+
+### Historical cricket archive
+- [ ] Design a historical match archive spanning the earliest reliably documented cricket records through the present, with search, filters, match details and scorecards where source data exists.
+- [ ] Support historical and completed matches separately from live/upcoming fixtures; show dates, teams, format, competition, result and available scorecards.
+- [ ] Identify and document authoritative data sources, coverage gaps, licensing/attribution requirements, rate limits and provider/API availability before claiming complete historical coverage. Do not fabricate missing matches or imply that a single API contains every match ever played.
+- [ ] Add pagination, caching, source attribution and clear unavailable-data states for archive browsing.
+
+### Country preferences, flags and international recommendations
+- [ ] Build a complete searchable **Countries to follow** selector with country names and appropriate flag assets/emoji, multi-select, persisted preferences, and clear select/deselect-all controls.
+- [ ] Include the requested country/territory entries:
+  Afghanistan, Australia, Bangladesh, England, New Zealand, Pakistan, South Africa, Sri Lanka, West Indies, Zimbabwe, Ireland, Argentina, Austria, Bahamas, Bahrain, Belgium, Belize, Bermuda, Bhutan, Botswana, Brazil, Bulgaria, Brunei, Cambodia, Cameroon, Canada, Cayman Islands, Chile, China, Cook Islands, Costa Rica, Croatia, Cuba, Cyprus, Czech Republic, Denmark, Estonia, Eswatini, Falkland Islands, Fiji, Finland, France, Gambia, Germany, Ghana, Gibraltar, Greece, Guernsey, Hong Kong, Hungary, Indonesia, Iran, Isle of Man, Israel, Italy, Ivory Coast, Japan, Jersey, Kenya, Kuwait, Lesotho, Luxembourg, Malawi, Malaysia, Maldives, Mali, Malta, Mauritius, Mexico, Mongolia, Morocco, Mozambique, Myanmar, Namibia, Nepal, Netherlands, Nigeria, Norway, Oman, Panama, Papua New Guinea, Peru, Philippines, Portugal, Qatar, Romania, Russia, Rwanda, Saint Helena, Samoa, Saudi Arabia, Scotland, Serbia, Seychelles, Sierra Leone, Singapore, Slovenia, South Korea, Spain, Suriname, Sweden, Switzerland, Tajikistan, Tanzania, Thailand, Timor-Leste, Tonga, Turkey, Turks and Caicos Islands, Uganda, United Arab Emirates, United States, Uzbekistan, Vanuatu and Zambia.
+- [ ] Keep country/territory identity separate from ICC membership and playing status. Verify current ICC membership, suspension and competition eligibility from authoritative sources; do not label Brunei, Cuba, Morocco, Russia or Tonga as ICC-banned without verified evidence. For teams without current international eligibility or provider coverage, show historical matches where data is available.
+- [ ] Make followed-country preferences drive relevant international match feeds, news, series and recommendations, with an option to browse all countries.
+- [ ] Add country flags consistently in selectors, match listings and preference summaries, with accessible text labels.
+
+### Domestic, franchise and regional competitions
+- [ ] Add a **separate Regional & Domestic Cricket** destination/window, distinct from the normal international matches feed.
+- [ ] Support competition/region filters and country/region selection for: India, Australia, Pakistan, South Africa, England, the Caribbean, the UAE, Bangladesh, Sri Lanka, the USA, Nepal, Canada, Belgium, Ireland, Scotland, the Netherlands and Afghanistan.
+- [ ] Include major leagues and domestic competitions such as the IPL and BBL, plus relevant regional, domestic and franchise tournaments where reliable data is available.
+- [ ] Show competition/team names with tasteful, competition-specific visual styling (for example, a selected India / IPL view), without sacrificing readability, accessibility or official branding rules.
+- [ ] Keep international fixtures, domestic/regional competitions and franchise leagues clearly separated, while allowing users to follow selected competitions.
+
+### Personalization, categories and settings
+- [ ] Expand Settings into a coherent preferences area with commonly expected options: light/dark/system theme, notifications and alert preferences, language where supported, data/cache controls, privacy, accessibility, and reset/export of local preferences.
+- [ ] Add detailed personalization for favourite countries, teams, players and competitions. Recommendations and feeds should prioritize selected favourites, with controls to broaden or disable personalization.
+- [ ] Add cricket category filters for Men, Women and All, plus age-group categories such as Under-19, Under-17 and other supported age groups. Only show categories supported by the data source; do not infer a player's category from incomplete data.
+- [ ] Persist settings locally, apply them consistently across relevant Hub screens, and test defaults, updates and restart persistence.
+- [ ] Keep followed countries, favourite countries, favourite teams, followed players and favourite competitions as clearly defined concepts rather than overlapping controls.
+
 ## Scope and architecture
 - Offline-first; no external API is required for scoring.
 - Python is the authoritative application-service and SQLite persistence engine.
