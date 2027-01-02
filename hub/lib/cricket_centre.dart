@@ -26,6 +26,30 @@ class CricketCentreApi {
     return [];
   }
 
+  static List<Map<String, dynamic>> playerRows(dynamic value) {
+    dynamic payload = value;
+    if (payload is Map) {
+      for (final key in ['players', 'player', 'records', 'items']) {
+        if (payload[key] is List || payload[key] is Map) {
+          payload = payload[key];
+          break;
+        }
+      }
+    }
+    return rows(payload).map((player) {
+      final nested = player['player'] is Map
+          ? Map<String, dynamic>.from(player['player'])
+          : <String, dynamic>{};
+      return <String, dynamic>{...player, ...nested};
+    }).where((player) {
+      final name = (player['name'] ?? player['playerName'] ?? player['fullName'] ?? '').toString().trim();
+      return name.isNotEmpty;
+    }).toList();
+  }
+
+  static String playerName(Map<String, dynamic> player) =>
+      (player['name'] ?? player['playerName'] ?? player['fullName'] ?? 'Unknown player').toString().trim();
+
   static List<String> teamNames(dynamic value) {
     if (value is List) return value.map((item) => item.toString().trim()).where((item) => item.isNotEmpty).toList();
     if (value is String && value.trim().isNotEmpty) {
@@ -79,7 +103,6 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     if (_key.isNotEmpty) {
       _loadMatches();
       _loadSeries();
-      _loadPlayers();
       _loadCountries();
     }
   }
@@ -114,9 +137,13 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   Future<void> _loadPlayers() async {
     setState(() { _loadingPlayers = true; _playerError = null; });
     try {
-      final result = await CricketCentreApi.get('players', _key, params: _playerQuery.trim().isEmpty ? const {} : {'search': _playerQuery.trim()});
+      if (_playerQuery.trim().isEmpty) {
+        if (mounted) setState(() { _players = []; _loadingPlayers = false; _playerError = null; });
+        return;
+      }
+      final result = await CricketCentreApi.get('players', _key, params: {'search': _playerQuery.trim()});
       if (!mounted) return;
-      setState(() { _players = CricketCentreApi.rows(result['data']); _loadingPlayers = false; });
+      setState(() { _players = CricketCentreApi.playerRows(result['data']); _loadingPlayers = false; });
     } catch (e) {
       if (mounted) setState(() { _playerError = e.toString().replaceFirst('Exception: ', ''); _loadingPlayers = false; });
     }
@@ -225,6 +252,10 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     const SizedBox(height: 10),
     if (_loadingPlayers) const LinearProgressIndicator(),
     if (_playerError != null) _errorLine(_playerError!, _loadPlayers),
+    if (_playerQuery.trim().isEmpty && !_loadingPlayers)
+      const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('Search for a player by name. The provider requires a search term; loading an unfiltered player directory is not supported.')),
+    if (_playerQuery.trim().isNotEmpty && !_loadingPlayers && _players.isEmpty && _playerError == null)
+      const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No matching players were returned.')),
     ..._players.where((p) {
       final country = (p['country'] ?? p['nationality'] ?? '').toString();
       final gender = (p['gender'] ?? '').toString().toLowerCase();
@@ -234,7 +265,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       return genderMatch && countryMatch;
     }).map((p) => ListTile(
       leading: CricketPlayerAvatar(imageUrl: p['playerImg'], size: 48),
-      title: Text((p['name'] ?? p['playerName'] ?? 'Unknown player').toString()),
+      title: Text(CricketCentreApi.playerName(p)),
       subtitle: Text((p['country'] ?? p['nationality'] ?? '').toString()),
       trailing: IconButton(onPressed: () => _togglePlayer(p), icon: Icon(_followedPlayers.contains((p['id'] ?? '').toString()) ? Icons.star : Icons.star_border)),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CricketPlayerDetailPage(player: p, apiKey: _key))),
@@ -399,7 +430,7 @@ class CricketPlayerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = imageUrl?.toString().trim() ?? '';
     final fallback = CircleAvatar(radius: size / 2, child: const Icon(Icons.person_outline));
-    if (url.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) return fallback;
+    if (url.isEmpty || url.contains('/icon512.png') || !(url.startsWith('https://') || url.startsWith('http://'))) return fallback;
     return ClipOval(
       child: Image.network(
         url,
@@ -452,7 +483,7 @@ class _CricketPlayerDetailPageState extends State<CricketPlayerDetailPage> {
     return Scaffold(appBar: AppBar(title: const Text('Player profile')), body: SelectionArea(child: ListView(padding: const EdgeInsets.all(16), children: [
       Center(child: CricketPlayerAvatar(imageUrl: details['playerImg'], size: 112)),
       const SizedBox(height: 12),
-      Text((details['name'] ?? details['playerName'] ?? 'Player profile').toString(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+      Text(CricketCentreApi.playerName(details), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
       Text((details['country'] ?? details['nationality'] ?? details['team'] ?? 'Country not supplied').toString(), style: const TextStyle(color: Colors.white60)),
       const SizedBox(height: 12),
       const Text('PLAYER DETAILS', style: TextStyle(fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700)),

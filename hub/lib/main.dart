@@ -148,14 +148,14 @@ class HubHome extends StatelessWidget {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalMatchGamePage())),
             ),
             _HubTile(
-              number: '06',
+              number: '05',
               title: 'Cricket Centre',
               subtitle: 'Browse matches, scorecards, series, fixtures and player profiles.',
               icon: Icons.public,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CricketCentrePage())),
             ),
             _HubTile(
-              number: '05',
+              number: '06',
               title: 'Cricket toolkit',
               subtitle: 'Run-rate calculators, partnerships, quiz challenges and followed teams.',
               icon: Icons.sports_score_outlined,

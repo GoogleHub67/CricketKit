@@ -101,6 +101,19 @@ void main() {
     expect(CricketCentreApi.displayTeams(null), isEmpty);
   });
 
+  test('player parser unwraps nested API payloads and ignores nameless records', () {
+    final players = CricketCentreApi.playerRows({
+      'players': [
+        {'id': 'p1', 'name': 'Subham Sarkar', 'country': 'India'},
+        {'id': 'p2', 'player': {'name': 'Gokul', 'country': 'India'}},
+        {'id': 'p3', 'country': 'India'},
+      ],
+    });
+    expect(players, hasLength(2));
+    expect(CricketCentreApi.playerName(players.first), 'Subham Sarkar');
+    expect(CricketCentreApi.playerName(players.last), 'Gokul');
+  });
+
   test('country parser keeps provider country identity', () {
     final country = CricketCountry.fromJson({
       'id': 'in',
