@@ -20,9 +20,30 @@ class CricketCentreApi {
     return body;
   }
 
+  static Map<String, dynamic> record(dynamic value) {
+    dynamic current = value;
+    for (var depth = 0; depth < 5; depth++) {
+      if (current is! Map) break;
+      final map = Map<String, dynamic>.from(current);
+      dynamic nested;
+      for (final key in ['data', 'player', 'profile', 'match', 'scorecard', 'info']) {
+        if (map[key] is Map) { nested = map[key]; break; }
+      }
+      if (nested == null) return map;
+      current = nested;
+    }
+    return current is Map ? Map<String, dynamic>.from(current) : <String, dynamic>{};
+  }
+
   static List<Map<String, dynamic>> rows(dynamic value) {
-    if (value is List) return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-    if (value is Map) return [Map<String, dynamic>.from(value)];
+    dynamic payload = value;
+    if (payload is Map) {
+      for (final key in ['data', 'matches', 'players', 'series', 'innings', 'records', 'items', 'matchList']) {
+        if (payload[key] is List) { payload = payload[key]; break; }
+      }
+    }
+    if (payload is List) return payload.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    if (payload is Map) return [Map<String, dynamic>.from(payload)];
     return [];
   }
 
@@ -189,7 +210,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('CRICKET CENTRE'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
+    appBar: AppBar(title: const Text('CRICKET CENTRE 05'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
       Tab(text: 'Matches'), Tab(text: 'Series'), Tab(text: 'Players'), Tab(text: 'Watchlist'), Tab(text: 'Preferences'),
     ])),
     body: _key.isEmpty
@@ -334,7 +355,7 @@ class _CricketMatchDetailPageState extends State<CricketMatchDetailPage> {
     try {
       final result = await CricketCentreApi.get('match_scorecard', widget.apiKey, params: {'id': id});
       final payload = result['data'];
-      final normalized = payload is Map ? Map<String, dynamic>.from(payload) : payload is List ? {'innings': CricketCentreApi.rows(payload)} : result;
+      final normalized = payload is Map ? CricketCentreApi.record(payload) : payload is List ? {'innings': CricketCentreApi.rows(payload)} : <String, dynamic>{};
       if (mounted) setState(() => _scorecard = normalized);
     } catch (e) {
       errors.add('Scorecard: ${e.toString().replaceFirst('Exception: ', '')}');
@@ -473,7 +494,7 @@ class _CricketPlayerDetailPageState extends State<CricketPlayerDetailPage> {
     try {
       final result = await CricketCentreApi.get('players_info', widget.apiKey, params: {'id': (widget.player['id'] ?? '').toString()});
       final payload = result['data'];
-      final normalized = payload is Map ? Map<String, dynamic>.from(payload) : payload is List ? {'records': CricketCentreApi.rows(payload)} : <String, dynamic>{};
+      final normalized = payload is Map ? CricketCentreApi.record(payload) : payload is List ? {'records': CricketCentreApi.rows(payload)} : <String, dynamic>{};
       if (mounted) setState(() { _data = normalized; _loading = false; });
     } catch (e) { if (mounted) setState(() { _error = e.toString().replaceFirst('Exception: ', ''); _loading = false; }); }
   }
