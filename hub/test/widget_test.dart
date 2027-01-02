@@ -69,17 +69,15 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ScoreAnalyticsPage()));
     expect(find.text('MATCH ANALYTICS'), findsOneWidget);
     expect(find.text('WAGON WHEEL'), findsOneWidget);
-    await tester.ensureVisible(find.text('MANHATTAN / RUNS PER OVER'));
-    await tester.pumpAndSettle();
-    expect(find.text('MANHATTAN / RUNS PER OVER'), findsOneWidget);
-    await tester.ensureVisible(find.text('FALL OF WICKETS'));
-    await tester.pumpAndSettle();
-    expect(find.text('FALL OF WICKETS'), findsOneWidget);
-    await tester.ensureVisible(find.text('ADD DELIVERY'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('ADD DELIVERY'));
     await tester.pumpAndSettle();
     expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -560));
+    await tester.pumpAndSettle();
+    expect(find.text('MANHATTAN / RUNS PER OVER'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -420));
+    await tester.pumpAndSettle();
+    expect(find.text('FALL OF WICKETS'), findsOneWidget);
   });
 
   testWidgets('Cricket Toolkit chase calculator uses an explicit current score and legal balls', (tester) async {
@@ -92,8 +90,7 @@ void main() {
   testWidgets('Cricket quiz can advance through its offline question bank', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
     await tester.tap(find.text('Quiz'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
     expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('SKIP QUESTION'));
