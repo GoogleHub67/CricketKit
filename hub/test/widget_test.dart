@@ -101,6 +101,15 @@ void main() {
     expect(CricketCentreApi.displayTeams(null), isEmpty);
   });
 
+  test('Cricket Centre unwraps nested records and classifies competition categories', () {
+    expect(CricketCentreApi.record({'data': {'player': {'name': 'Subham Sarkar'}}})['name'], 'Subham Sarkar');
+    expect(CricketCentreApi.matchesCategory({'name': 'India Women U19'}, 'Under-age'), isTrue);
+    expect(CricketCentreApi.matchesCategory({'name': 'India Women'}, 'Women'), isTrue);
+    expect(CricketCentreApi.matchesCategory({'name': 'India Men'}, 'Men'), isTrue);
+    expect(CricketCountryOptions.names, containsAll(['Brunei', 'Cuba', 'Morocco', 'Russia', 'Tonga']));
+    expect(CricketCountryOptions.flag('Australia'), '🇦🇺');
+  });
+
   test('player parser unwraps nested API payloads and ignores nameless records', () {
     final players = CricketCentreApi.playerRows({
       'players': [

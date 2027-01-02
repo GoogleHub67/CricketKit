@@ -80,6 +80,16 @@ class CricketCentreApi {
   }
 
   static String displayTeams(dynamic value) => teamNames(value).join('  •  ');
+
+  static bool matchesCategory(Map<String, dynamic> item, String category) {
+    if (category == 'All') return true;
+    final text = '${item['name'] ?? ''} ${item['gender'] ?? ''} ${item['matchGender'] ?? ''}'.toLowerCase();
+    final underAge = RegExp(r'\b(u\s?-?\s?\d{2}|under\s?\d{2}|youth|junior)\b').hasMatch(text);
+    if (category == 'Under-age') return underAge;
+    final women = text.contains('women') || text.contains('female') || text.contains('wpl') || text.contains('wt20');
+    final men = text.contains('men') || text.contains('male');
+    return category == 'Women' ? women : men && !women && !underAge;
+  }
 }
 
 class CricketCountryOptions {
@@ -277,7 +287,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   Widget _matchList() {
     final rows = _matches.where((m) {
       final text = '${m['name']} ${m['status']} ${m['teams']} ${m['country']}'.toLowerCase();
-      final genderMatch = _matchesCategory(m, _genderFilter);
+      final genderMatch = CricketCentreApi.matchesCategory(m, _genderFilter);
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((country) => text.contains(country.toLowerCase()));
       final status = (m['status'] ?? '').toString().toLowerCase();
       final previous = ['won by', 'won the match', 'tied', 'no result', 'draw', 'abandoned', 'completed', 'match ended'].any(status.contains);
@@ -344,7 +354,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No matching players were returned.')),
     ..._players.where((p) {
       final country = (p['country'] ?? p['nationality'] ?? '').toString();
-      final genderMatch = _matchesCategory(p, _genderFilter);
+      final genderMatch = CricketCentreApi.matchesCategory(p, _genderFilter);
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((item) => country.toLowerCase().contains(item.toLowerCase()));
       return genderMatch && countryMatch;
     }).map((p) => ListTile(
@@ -393,16 +403,6 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     Wrap(spacing: 8, runSpacing: 6, children: CricketCountryOptions.names.map((name) => FilterChip(avatar: Text(CricketCountryOptions.flag(name)), label: Text(name), selected: _favoriteCountries.contains(name), onSelected: (v) async { setState(() => v ? _favoriteCountries.add(name) : _favoriteCountries.remove(name)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); })).toList()),
     const Text('Star players in the Players tab to keep a local favourites list. No account or cloud sync is needed.')
   ]);
-
-  bool _matchesCategory(Map<String, dynamic> item, String category) {
-    if (category == 'All') return true;
-    final text = '${item['name'] ?? ''} ${item['gender'] ?? ''} ${item['matchGender'] ?? ''}'.toLowerCase();
-    final underAge = RegExp(r'\b(u\s?-?\s?\d{2}|under\s?\d{2}|youth|junior)\b').hasMatch(text);
-    if (category == 'Under-age') return underAge;
-    final women = text.contains('women') || text.contains('female') || text.contains('wpl') || text.contains('wt20');
-    final men = text.contains('men') || text.contains('male');
-    return category == 'Women' ? women : men && !women && !underAge;
-  }
 
   Widget _competitionsList() {
     const regions = ['All regions','India','Australia','Pakistan','South Africa','England','Caribbean','UAE','Bangladesh','Sri Lanka','USA','Nepal','Canada','Belgium','Ireland','Scotland','Netherlands','Afghanistan'];
@@ -625,6 +625,11 @@ class _CricketPlayerDetailPageState extends State<CricketPlayerDetailPage> {
       Center(child: CricketPlayerAvatar(imageUrl: details['playerImg'], size: 112)),
       const SizedBox(height: 12),
       Text(CricketCentreApi.playerName(details), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+      if (details['role'] != null) _detailRow('ROLE', details['role'].toString()),
+      if (details['battingStyle'] != null) _detailRow('BATTING', details['battingStyle'].toString()),
+      if (details['bowlingStyle'] != null) _detailRow('BOWLING', details['bowlingStyle'].toString()),
+      if (details['dateOfBirth'] != null) _detailRow('BORN', details['dateOfBirth'].toString()),
+      if (details['placeOfBirth'] != null) _detailRow('BIRTHPLACE', details['placeOfBirth'].toString()),
       Text((details['country'] ?? details['nationality'] ?? details['team'] ?? 'Country not supplied').toString(), style: const TextStyle(color: Colors.white60)),
       const SizedBox(height: 12),
       const Text('PLAYER DETAILS', style: TextStyle(fontSize: 12, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
