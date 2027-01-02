@@ -55,8 +55,7 @@ void main() {
     expect(find.text('Cricket toolkit'), findsOneWidget);
     expect(find.text('RUN RATE'), findsOneWidget);
     await tester.tap(find.text('Quiz'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
     expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('Dashboard'));
@@ -70,23 +69,14 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ScoreAnalyticsPage()));
     expect(find.text('MATCH ANALYTICS'), findsOneWidget);
     expect(find.text('WAGON WHEEL'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('MANHATTAN / RUNS PER OVER'),
-      280,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('MANHATTAN / RUNS PER OVER'));
+    await tester.pumpAndSettle();
     expect(find.text('MANHATTAN / RUNS PER OVER'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('FALL OF WICKETS'),
-      280,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('FALL OF WICKETS'));
+    await tester.pumpAndSettle();
     expect(find.text('FALL OF WICKETS'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('ADD DELIVERY'),
-      280,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('ADD DELIVERY'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ADD DELIVERY'));
     await tester.pumpAndSettle();
     expect(find.text('CLEAR ANALYSIS'), findsOneWidget);
