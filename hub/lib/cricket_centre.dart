@@ -131,7 +131,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     _recent = prefs.getStringList('hub_recent_matches') ?? [];
     _recentMatches = (prefs.getStringList('hub_recent_match_details') ?? []).map((raw) { try { return Map<String, dynamic>.from(jsonDecode(raw) as Map); } catch (_) { return <String, dynamic>{}; } }).where((item) => item.isNotEmpty).toList();
     _favoriteSeries = (prefs.getStringList('hub_favorite_series') ?? const []).toSet();
-    _genderFilter = prefs.getString('hub_gender_filter')
+    _genderFilter = prefs.getString('hub_gender_filter') ?? 'All';
     _favoriteCountries.addAll(prefs.getStringList('hub_favorite_countries') ?? const []);
     if (mounted) setState(() {});
     if (_key.isNotEmpty) {
@@ -224,12 +224,13 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('CRICKET CENTRE 05'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
-Tab(text: 'Preferences'), Tab(text: 'Competitions'),
+      Tab(text: 'Matches'), Tab(text: 'Series'), Tab(text: 'Players'),
+      Tab(text: 'Watchlist'), Tab(text: 'Preferences'), Tab(text: 'Competitions'),
     ])),
     body: _key.isEmpty
       ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Add a CricketData API key in Settings to browse matches, series and player records. Your offline scorer and games remain available without it.')))
       : TabBarView(controller: _tabs, children: [
-_preferences(), _competitionsList(),
+        _matchList(), _seriesList(), _playerList(), _watchlist(), _preferences(), _competitionsList(),
       ]),
   );
 
@@ -328,7 +329,17 @@ _preferences(), _competitionsList(),
   Widget _preferences() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('YOUR CRICKET PREFERENCES', style: TextStyle(fontWeight: FontWeight.w600)),
     const Text('These settings are saved locally on this device.', style: TextStyle(color: Colors.white60)),
-items: const ['All', 'Men', 'Women', 'Under-age']
+    DropdownButtonFormField<String>(
+      value: _genderFilter,
+      decoration: const InputDecoration(labelText: 'Competition category'),
+      items: const ['All', 'Men', 'Women', 'Under-age'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+      onChanged: (v) async {
+        if (v == null) return;
+        setState(() => _genderFilter = v);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('hub_gender_filter', v);
+      },
+    ),
     const SizedBox(height: 16), const Text('FAVOURITE COUNTRIES'),
     Wrap(spacing: 8, runSpacing: 6, children: CricketCountryOptions.names.map((name) => FilterChip(avatar: Text(CricketCountryOptions.flag(name)), label: Text(name), selected: _favoriteCountries.contains(name), onSelected: (v) async { setState(() => v ? _favoriteCountries.add(name) : _favoriteCountries.remove(name)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); })).toList()),
     const Text('Star players in the Players tab to keep a local favourites list. No account or cloud sync is needed.')
