@@ -93,12 +93,19 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
     await tester.tap(find.text('Quiz'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
+
+    // Asset loading completes asynchronously. Advance bounded frames rather than
+    // pumpAndSettle, because the surrounding tab view may keep animations alive.
+    final heading = find.textContaining('CRICKET KNOWLEDGE');
+    for (var attempt = 0; attempt < 20 && heading.evaluate().isEmpty; attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(heading, findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
     await tester.tap(find.text('SKIP QUESTION'));
     await tester.pump();
-    expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
+    expect(heading, findsOneWidget);
   });
 
   test('Cricket Centre normalizes team names from list and string responses', () {
