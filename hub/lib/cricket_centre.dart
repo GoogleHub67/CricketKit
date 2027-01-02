@@ -82,6 +82,16 @@ class CricketCentreApi {
   static String displayTeams(dynamic value) => teamNames(value).join('  •  ');
 }
 
+class CricketCountryOptions {
+  static const names = <String>[
+    'Afghanistan','Australia','Bangladesh','England','New Zealand','Pakistan','South Africa','Sri Lanka','West Indies','Zimbabwe','Ireland',
+    'Argentina','Austria','Bahamas','Bahrain','Belgium','Belize','Bermuda','Bhutan','Botswana','Brazil','Bulgaria','Brunei','Cambodia','Cameroon','Canada','Cayman Islands','Chile','China','Cook Islands','Costa Rica','Croatia','Cuba','Cyprus','Czech Republic','Denmark','Estonia','Eswatini','Falkland Islands','Fiji','Finland','France','Gambia','Germany','Ghana','Gibraltar','Greece','Guernsey','Hong Kong','Hungary','Indonesia','Iran','Isle of Man','Israel','Italy','Ivory Coast','Japan','Jersey','Kenya','Kuwait','Lesotho','Luxembourg','Malawi','Malaysia','Maldives','Mali','Malta','Mauritius','Mexico','Mongolia','Morocco','Mozambique','Myanmar','Namibia','Nepal','Netherlands','Nigeria','Norway','Oman','Panama','Papua New Guinea','Peru','Philippines','Portugal','Qatar','Romania','Russia','Rwanda','Saint Helena','Samoa','Saudi Arabia','Scotland','Serbia','Seychelles','Sierra Leone','Singapore','Slovenia','South Korea','Spain','Suriname','Sweden','Switzerland','Tajikistan','Tanzania','Thailand','Timor-Leste','Tonga','Turkey','Turks and Caicos Islands','Uganda','United Arab Emirates','United States','Uzbekistan','Vanuatu','Zambia'
+  ];
+  static const flags = <String, String>{
+    'Afghanistan':'🇦🇫','Australia':'🇦🇺','Bangladesh':'🇧🇩','England':'🏴','New Zealand':'🇳🇿','Pakistan':'🇵🇰','South Africa':'🇿🇦','Sri Lanka':'🇱🇰','West Indies':'🏏','Zimbabwe':'🇿🇼','Ireland':'🇮🇪','Argentina':'🇦🇷','Austria':'🇦🇹','Bahamas':'🇧🇸','Bahrain':'🇧🇭','Belgium':'🇧🇪','Belize':'🇧🇿','Bermuda':'🇧🇲','Bhutan':'🇧🇹','Botswana':'🇧🇼','Brazil':'🇧🇷','Bulgaria':'🇧🇬','Brunei':'🇧🇳','Cambodia':'🇰🇭','Cameroon':'🇨🇲','Canada':'🇨🇦','Cayman Islands':'🇰🇾','Chile':'🇨🇱','China':'🇨🇳','Cook Islands':'🇨🇰','Costa Rica':'🇨🇷','Croatia':'🇭🇷','Cuba':'🇨🇺','Cyprus':'🇨🇾','Czech Republic':'🇨🇿','Denmark':'🇩🇰','Estonia':'🇪🇪','Eswatini':'🇸🇿','Fiji':'🇫🇯','Finland':'🇫🇮','France':'🇫🇷','Gambia':'🇬🇲','Germany':'🇩🇪','Ghana':'🇬🇭','Gibraltar':'🇬🇮','Greece':'🇬🇷','Guernsey':'🇬🇬','Hong Kong':'🇭🇰','Hungary':'🇭🇺','Indonesia':'🇮🇩','Iran':'🇮🇷','Isle of Man':'🇮🇲','Israel':'🇮🇱','Italy':'🇮🇹','Ivory Coast':'🇨🇮','Japan':'🇯🇵','Jersey':'🇯🇪','Kenya':'🇰🇪','Kuwait':'🇰🇼','Lesotho':'🇱🇸','Luxembourg':'🇱🇺','Malawi':'🇲🇼','Malaysia':'🇲🇾','Maldives':'🇲🇻','Mali':'🇲🇱','Malta':'🇲🇹','Mauritius':'🇲🇺','Mexico':'🇲🇽','Mongolia':'🇲🇳','Morocco':'🇲🇦','Mozambique':'🇲🇿','Myanmar':'🇲🇲','Namibia':'🇳🇦','Nepal':'🇳🇵','Netherlands':'🇳🇱','Nigeria':'🇳🇬','Norway':'🇳🇴','Oman':'🇴🇲','Panama':'🇵🇦','Papua New Guinea':'🇵🇬','Peru':'🇵🇪','Philippines':'🇵🇭','Portugal':'🇵🇹','Qatar':'🇶🇦','Romania':'🇷🇴','Russia':'🇷🇺','Rwanda':'🇷🇼','Samoa':'🇼🇸','Saudi Arabia':'🇸🇦','Scotland':'🏴','Serbia':'🇷🇸','Seychelles':'🇸🇨','Sierra Leone':'🇸🇱','Singapore':'🇸🇬','Slovenia':'🇸🇮','South Korea':'🇰🇷','Spain':'🇪🇸','Suriname':'🇸🇷','Sweden':'🇸🇪','Switzerland':'🇨🇭','Tajikistan':'🇹🇯','Tanzania':'🇹🇿','Thailand':'🇹🇭','Timor-Leste':'🇹🇱','Tonga':'🇹🇴','Turkey':'🇹🇷','Turks and Caicos Islands':'🇹🇨','Uganda':'🇺🇬','United Arab Emirates':'🇦🇪','United States':'🇺🇸','Uzbekistan':'🇺🇿','Vanuatu':'🇻🇺','Zambia':'🇿🇲'
+  };
+  static String flag(String country) => flags[country] ?? '🌐';
+}
 class CricketCentrePage extends StatefulWidget {
   const CricketCentrePage({super.key});
   @override
@@ -89,12 +99,14 @@ class CricketCentrePage extends StatefulWidget {
 }
 
 class _CricketCentrePageState extends State<CricketCentrePage> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 5, vsync: this);
+  late final TabController _tabs = TabController(length: 6, vsync: this);
   String _matchScope = 'All';
   String _key = '';
   String _search = '';
   String _playerQuery = '';
   String _genderFilter = 'All';
+  String _competitionRegion = 'All regions';
+  Set<String> _favoriteSeries = {};
   final Set<String> _favoriteCountries = {};
   List<Map<String, dynamic>> _countries = [];
   List<Map<String, dynamic>> _recentMatches = [];
@@ -118,7 +130,8 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     _followedPlayers = (prefs.getStringList('hub_followed_players') ?? []).toSet();
     _recent = prefs.getStringList('hub_recent_matches') ?? [];
     _recentMatches = (prefs.getStringList('hub_recent_match_details') ?? []).map((raw) { try { return Map<String, dynamic>.from(jsonDecode(raw) as Map); } catch (_) { return <String, dynamic>{}; } }).where((item) => item.isNotEmpty).toList();
-    _genderFilter = prefs.getString('hub_gender_filter') ?? 'All';
+    _favoriteSeries = (prefs.getStringList('hub_favorite_series') ?? const []).toSet();
+    _genderFilter = prefs.getString('hub_gender_filter')
     _favoriteCountries.addAll(prefs.getStringList('hub_favorite_countries') ?? const []);
     if (mounted) setState(() {});
     if (_key.isNotEmpty) {
@@ -211,12 +224,12 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('CRICKET CENTRE 05'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
-      Tab(text: 'Matches'), Tab(text: 'Series'), Tab(text: 'Players'), Tab(text: 'Watchlist'), Tab(text: 'Preferences'),
+Tab(text: 'Preferences'), Tab(text: 'Competitions'),
     ])),
     body: _key.isEmpty
       ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Add a CricketData API key in Settings to browse matches, series and player records. Your offline scorer and games remain available without it.')))
       : TabBarView(controller: _tabs, children: [
-        _matchList(), _seriesList(), _playerList(), _watchlist(), _preferences(),
+_preferences(), _competitionsList(),
       ]),
   );
 
@@ -227,7 +240,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       final name = (m['name'] ?? '').toString().toLowerCase();
       final women = gender.contains('women') || gender == 'female' || name.contains('women') || name.contains("women's") || name.contains('wpl') || name.contains('wt20');
       final men = gender == 'men' || gender == 'male' || name.contains("men's") || name.contains('mens');
-      final genderMatch = _genderFilter == 'All' || (_genderFilter == 'Women' ? women || (!men && !women) : men || (!men && !women));
+      final genderMatch = _matchesCategory(m, _genderFilter);
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((country) => text.contains(country.toLowerCase()));
       final status = (m['status'] ?? '').toString().toLowerCase();
       final previous = ['won by', 'won the match', 'tied', 'no result', 'draw', 'abandoned', 'completed', 'match ended'].any(status.contains);
@@ -281,7 +294,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       final country = (p['country'] ?? p['nationality'] ?? '').toString();
       final gender = (p['gender'] ?? '').toString().toLowerCase();
       final women = gender.contains('women') || gender == 'female'; final men = gender == 'men' || gender == 'male';
-      final genderMatch = _genderFilter == 'All' || (_genderFilter == 'Women' ? women || (!men && !women) : men || (!men && !women));
+      final genderMatch = _matchesCategory(p, _genderFilter);
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((item) => country.toLowerCase().contains(item.toLowerCase()));
       return genderMatch && countryMatch;
     }).map((p) => ListTile(
@@ -315,11 +328,58 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   Widget _preferences() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('YOUR CRICKET PREFERENCES', style: TextStyle(fontWeight: FontWeight.w600)),
     const Text('These settings are saved locally on this device.', style: TextStyle(color: Colors.white60)),
-    DropdownButtonFormField<String>(value: _genderFilter, decoration: const InputDecoration(labelText: 'Competition category'), items: const ['All', 'Men', 'Women'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) async { if (v == null) return; setState(() => _genderFilter = v); final p = await SharedPreferences.getInstance(); await p.setString('hub_gender_filter', v); }),
+items: const ['All', 'Men', 'Women', 'Under-age']
     const SizedBox(height: 16), const Text('FAVOURITE COUNTRIES'),
-    Wrap(spacing: 8, children: _countries.map((country) { final name = (country['name'] ?? '').toString(); if (name.isEmpty) return const SizedBox.shrink(); final selected = _favoriteCountries.contains(name); return FilterChip(label: Text(name), selected: selected, onSelected: (v) async { setState(() => v ? _favoriteCountries.add(name) : _favoriteCountries.remove(name)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); }); }).toList()),
+    Wrap(spacing: 8, runSpacing: 6, children: CricketCountryOptions.names.map((name) => FilterChip(avatar: Text(CricketCountryOptions.flag(name)), label: Text(name), selected: _favoriteCountries.contains(name), onSelected: (v) async { setState(() => v ? _favoriteCountries.add(name) : _favoriteCountries.remove(name)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); })).toList()),
     const Text('Star players in the Players tab to keep a local favourites list. No account or cloud sync is needed.')
   ]);
+
+  bool _matchesCategory(Map<String, dynamic> item, String category) {
+    if (category == 'All') return true;
+    final text = '${item['name'] ?? ''} ${item['gender'] ?? ''} ${item['matchGender'] ?? ''}'.toLowerCase();
+    final underAge = RegExp(r'\\b(u\\s?-?\\s?\d{2}|under\\s?\d{2}|youth|junior)\\b').hasMatch(text);
+    if (category == 'Under-age') return underAge;
+    final women = text.contains('women') || text.contains('female') || text.contains('wpl') || text.contains('wt20');
+    final men = text.contains('men') || text.contains('male');
+    return category == 'Women' ? women : men && !women && !underAge;
+  }
+
+  Widget _competitionsList() {
+    const regions = ['All regions','India','Australia','Pakistan','South Africa','England','Caribbean','UAE','Bangladesh','Sri Lanka','USA','Nepal','Canada','Belgium','Ireland','Scotland','Netherlands','Afghanistan'];
+    const terms = <String, List<String>>{
+      'india':['india','ipl','ranji','syed mushtaq','vijay hazare'],'australia':['australia','big bash','bbl','sheffield shield'],
+      'pakistan':['pakistan','psl'],'south africa':['south africa','sa20'],'england':['england','county','the hundred'],
+      'caribbean':['caribbean','west indies','cpl'],'uae':['uae','emirates','ilt20'],'bangladesh':['bangladesh','bpl'],
+      'sri lanka':['sri lanka','lpl'],'usa':['usa','major league cricket','mlc'],'nepal':['nepal','everest premier'],
+      'canada':['canada','global t20 canada'],'belgium':['belgium'],'ireland':['ireland'],'scotland':['scotland'],
+      'netherlands':['netherlands'],'afghanistan':['afghanistan']
+    };
+    final visible = _series.where((item) {
+      if (_competitionRegion == 'All regions') return true;
+      final name = (item['name'] ?? '').toString().toLowerCase();
+      return (terms[_competitionRegion.toLowerCase()] ?? [_competitionRegion.toLowerCase()]).any(name.contains);
+    }).toList();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('DOMESTIC & REGIONAL COMPETITIONS', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1)),
+      const Text('Separate from international match browsing. Availability depends on the provider series catalogue.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(value: _competitionRegion, decoration: const InputDecoration(labelText: 'Region / country'), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => _competitionRegion = v ?? 'All regions')),
+      if (_loadingSeries) const LinearProgressIndicator(),
+      if (_seriesError != null) _errorLine(_seriesError!, _loadSeries),
+      if (visible.isEmpty) const Text('No matching competitions in the loaded provider catalogue.'),
+      ...visible.map((item) {
+        final id = (item['id'] ?? '').toString();
+        final saved = _favoriteSeries.contains(id);
+        return ListTile(
+          title: Text((item['name'] ?? 'Competition').toString()),
+          subtitle: Text('${item['startDate'] ?? ''} – ${item['endDate'] ?? ''}'),
+          trailing: IconButton(onPressed: () async { setState(() => saved ? _favoriteSeries.remove(id) : _favoriteSeries.add(id)); final prefs = await SharedPreferences.getInstance(); await prefs.setStringList('hub_favorite_series', _favoriteSeries.toList()); }, icon: Icon(saved ? Icons.star : Icons.star_border)),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CricketSeriesDetailPage(series: item, apiKey: _key))),
+        );
+      }),
+    ]);
+  }
+
 
   Widget _errorLine(String error, VoidCallback retry) => ListTile(
     leading: const Icon(Icons.error_outline, color: Colors.orangeAccent),
