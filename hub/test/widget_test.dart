@@ -57,8 +57,13 @@ void main() {
     await tester.tap(find.text('Quiz'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('CRICKET KNOWLEDGE'), findsOneWidget);
+    final quizHeading = find.textContaining('CRICKET KNOWLEDGE');
+    expect(quizHeading, findsOneWidget);
     expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
+    await tester.tap(find.text('SKIP QUESTION'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(quizHeading, findsOneWidget);
+    expect(find.text('SKIP QUESTION'), findsOneWidget);
     await tester.tap(find.text('Dashboard'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -87,25 +92,6 @@ void main() {
     await tester.pump();
     expect(find.textContaining('12.20 runs per over'), findsOneWidget);
     expect(find.textContaining('61 needed from 30 balls'), findsOneWidget);
-  });
-
-  testWidgets('Cricket quiz can advance through its offline question bank', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: CricketToolkitPage()));
-    await tester.tap(find.text('Quiz'));
-    await tester.pump();
-
-    // Asset loading completes asynchronously. Advance bounded frames rather than
-    // pumpAndSettle, because the surrounding tab view may keep animations alive.
-    final heading = find.textContaining('CRICKET KNOWLEDGE');
-    for (var attempt = 0; attempt < 20 && heading.evaluate().isEmpty; attempt++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-
-    expect(heading, findsOneWidget);
-    expect(find.text('NEXT RANDOM QUESTION'), findsOneWidget);
-    await tester.tap(find.text('SKIP QUESTION'));
-    await tester.pump();
-    expect(heading, findsOneWidget);
   });
 
   test('Cricket Centre normalizes team names from list and string responses', () {
