@@ -12,18 +12,33 @@ import 'local_match_game.dart';
 import 'cricket_toolkit.dart';
 import 'cricket_centre.dart';
 
-void main() {
+final ValueNotifier<ThemeMode> hubThemeMode = ValueNotifier(ThemeMode.dark);
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final savedMode = prefs.getString('hub_theme_mode');
+  hubThemeMode.value = ThemeMode.values.firstWhere(
+    (mode) => mode.name == savedMode,
+    orElse: () => ThemeMode.dark,
+  );
   runApp(const CricketKitHub());
 }
 
 class CricketKitHub extends StatelessWidget {
   const CricketKitHub({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: hubThemeMode,
+    builder: (context, mode, _) => MaterialApp(
     title: 'CricketKit Hub',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF286B4A), brightness: Brightness.light),
+      fontFamily: 'Roboto',
+    ),
+    darkTheme: ThemeData(
       useMaterial3: true,
       fontFamily: 'Roboto',
       brightness: Brightness.dark,
@@ -77,8 +92,9 @@ class CricketKitHub extends StatelessWidget {
         ),
       ),
     ),
+    themeMode: mode,
     home: const HubHome(),
-  );
+  ));
 }
 
 class HubHome extends StatelessWidget {
@@ -548,6 +564,24 @@ class _ApiSettingsPageState extends State<ApiSettingsPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('CRICKETDATA SETTINGS')),
     body: ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('APPEARANCE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<ThemeMode>(
+        value: hubThemeMode.value,
+        decoration: const InputDecoration(labelText: 'Theme'),
+        items: const [
+          DropdownMenuItem(value: ThemeMode.system, child: Text('System default')),
+          DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
+          DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+        ],
+        onChanged: (mode) async {
+          if (mode == null) return;
+          hubThemeMode.value = mode;
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('hub_theme_mode', mode.name);
+        },
+      ),
+      const SizedBox(height: 22),
       const Text('API CONNECTION', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4)),
       const SizedBox(height: 10),
       const Text('CricketData provides country lists, current matches, scores and series information. Its documented API does not list an editorial news endpoint.', style: TextStyle(color: Colors.white70)),
