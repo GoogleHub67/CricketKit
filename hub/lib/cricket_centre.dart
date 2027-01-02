@@ -277,10 +277,6 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   Widget _matchList() {
     final rows = _matches.where((m) {
       final text = '${m['name']} ${m['status']} ${m['teams']} ${m['country']}'.toLowerCase();
-      final gender = (m['gender'] ?? m['matchGender'] ?? '').toString().toLowerCase();
-      final name = (m['name'] ?? '').toString().toLowerCase();
-      final women = gender.contains('women') || gender == 'female' || name.contains('women') || name.contains("women's") || name.contains('wpl') || name.contains('wt20');
-      final men = gender == 'men' || gender == 'male' || name.contains("men's") || name.contains('mens');
       final genderMatch = _matchesCategory(m, _genderFilter);
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((country) => text.contains(country.toLowerCase()));
       final status = (m['status'] ?? '').toString().toLowerCase();
@@ -348,8 +344,6 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('No matching players were returned.')),
     ..._players.where((p) {
       final country = (p['country'] ?? p['nationality'] ?? '').toString();
-      final gender = (p['gender'] ?? '').toString().toLowerCase();
-      final women = gender.contains('women') || gender == 'female'; final men = gender == 'men' || gender == 'male';
       final genderMatch = _matchesCategory(p, _genderFilter);
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((item) => country.toLowerCase().contains(item.toLowerCase()));
       return genderMatch && countryMatch;
@@ -403,7 +397,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   bool _matchesCategory(Map<String, dynamic> item, String category) {
     if (category == 'All') return true;
     final text = '${item['name'] ?? ''} ${item['gender'] ?? ''} ${item['matchGender'] ?? ''}'.toLowerCase();
-    final underAge = RegExp(r'\\b(u\\s?-?\\s?\d{2}|under\\s?\d{2}|youth|junior)\\b').hasMatch(text);
+    final underAge = RegExp(r'\b(u\s?-?\s?\d{2}|under\s?\d{2}|youth|junior)\b').hasMatch(text);
     if (category == 'Under-age') return underAge;
     final women = text.contains('women') || text.contains('female') || text.contains('wpl') || text.contains('wt20');
     final men = text.contains('men') || text.contains('male');
@@ -540,7 +534,7 @@ class _CricketSeriesDetailPageState extends State<CricketSeriesDetailPage> {
     final wins = <String, int>{};
     final played = <String, int>{};
     for (final match in matches) {
-      final teams = (match['teams'] as List? ?? const []).map((e) => e.toString()).toList();
+      final teams = CricketCentreApi.teamNames(match['teams']);
       if (teams.length < 2) continue;
       final status = (match['status'] ?? '').toString().toLowerCase();
       final completed = status.contains('won by') || status.contains('won the match') || status.contains('tied') || status.contains('no result') || status.contains('abandoned');
