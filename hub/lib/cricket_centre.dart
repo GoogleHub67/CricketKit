@@ -390,6 +390,40 @@ class _CricketSeriesDetailPageState extends State<CricketSeriesDetailPage> {
   }
 }
 
+class CricketPlayerAvatar extends StatelessWidget {
+  const CricketPlayerAvatar({super.key, required this.imageUrl, this.size = 48});
+  final dynamic imageUrl;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl?.toString().trim() ?? '';
+    final fallback = CircleAvatar(radius: size / 2, child: const Icon(Icons.person_outline));
+    if (url.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) return fallback;
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Center(child: SizedBox(
+              width: size * 0.28,
+              height: size * 0.28,
+              child: const CircularProgressIndicator(strokeWidth: 2),
+            )),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class CricketPlayerDetailPage extends StatefulWidget {
   const CricketPlayerDetailPage({super.key, required this.player, required this.apiKey});
   final Map<String, dynamic> player;
