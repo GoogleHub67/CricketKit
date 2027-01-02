@@ -101,6 +101,9 @@ class CricketCentrePage extends StatefulWidget {
 class _CricketCentrePageState extends State<CricketCentrePage> with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 6, vsync: this);
   String _matchScope = 'All';
+  String _selectedYear = 'All years';
+  int _matchOffset = 0;
+  bool _hasMoreMatches = false, _loadingMoreMatches = false;
   String _key = '';
   String _search = '';
   String _playerQuery = '';
@@ -131,6 +134,8 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     _recent = prefs.getStringList('hub_recent_matches') ?? [];
     _recentMatches = (prefs.getStringList('hub_recent_match_details') ?? []).map((raw) { try { return Map<String, dynamic>.from(jsonDecode(raw) as Map); } catch (_) { return <String, dynamic>{}; } }).where((item) => item.isNotEmpty).toList();
     _favoriteSeries = (prefs.getStringList('hub_favorite_series') ?? const []).toSet();
+    final archiveCache = prefs.getString('hub_match_archive');
+    if (archiveCache != null) { try { _matches = CricketCentreApi.rows(jsonDecode(archiveCache)); _matchOffset = _matches.length; } catch (_) {} }
     _genderFilter = prefs.getString('hub_gender_filter') ?? 'All';
     _favoriteCountries.addAll(prefs.getStringList('hub_favorite_countries') ?? const []);
     if (mounted) setState(() {});
@@ -148,8 +153,17 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
     try {
       final result = await CricketCentreApi.get('matches', _key);
       final rows = CricketCentreApi.rows(result['data']);
+      final info = result['info'] is Map ? Map<String, dynamic>.from(result['info']) : <String, dynamic>{};
       if (!mounted) return;
-      setState(() { _matches = rows; _loadingMatches = false; });
+      setState(() {
+        _matches = rows;
+        _matchOffset = rows.length;
+        final total = int.tryParse('${info['totalRows'] ?? ''}');
+        _hasMoreMatches = total == null ? rows.length >= 25 : _matchOffset < total;
+        _loadingMatches = false;
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('hub_match_archive', jsonEncode(_matches));
     } catch (e) {
       if (mounted) setState(() { _matchError = e.toString().replaceFirst('Exception: ', ''); _loadingMatches = false; });
     }
@@ -163,6 +177,32 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       setState(() { _series = CricketCentreApi.rows(result['data']); _loadingSeries = false; });
     } catch (e) {
       if (mounted) setState(() { _seriesError = e.toString().replaceFirst('Exception: ', ''); _loadingSeries = false; });
+    }
+  }
+
+  Future<void> _loadMoreMatches() async {
+    if (_loadingMoreMatches || !_hasMoreMatches) return;
+    setState(() => _loadingMoreMatches = true);
+    try {
+      final result = await CricketCentreApi.get('matches', _key, params: {'offset': '$_matchOffset'});
+      final page = CricketCentreApi.rows(result['data']);
+      final info = result['info'] is Map ? Map<String, dynamic>.from(result['info']) : <String, dynamic>{};
+      if (!mounted) return;
+      setState(() {
+        final known = _matches.map((m) => (m['id'] ?? '').toString()).toSet();
+        _matches.addAll(page.where((m) => !known.contains((m['id'] ?? '').toString())));
+        _matchOffset += page.length;
+        final total = int.tryParse('${info['totalRows'] ?? ''}');
+        _hasMoreMatches = page.isNotEmpty && (total == null ? page.length >= 25 : _matchOffset < total);
+        _loadingMoreMatches = false;
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('hub_match_archive', jsonEncode(_matches.take(1000).toList()));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadingMoreMatches = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not load more archive matches: $e')));
+      }
     }
   }
 
@@ -245,18 +285,33 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       final countryMatch = _favoriteCountries.isEmpty || _favoriteCountries.any((country) => text.contains(country.toLowerCase()));
       final status = (m['status'] ?? '').toString().toLowerCase();
       final previous = ['won by', 'won the match', 'tied', 'no result', 'draw', 'abandoned', 'completed', 'match ended'].any(status.contains);
-      final scopeMatch = _matchScope == 'All' || previous;
-      return text.contains(_search.toLowerCase()) && genderMatch && countryMatch && scopeMatch;
+      final scopeMatch = _matchScope == 'All' || (_matchScope == 'Previous' && previous) || (_matchScope == 'Current' && !previous);
+      final dateText = (m['date'] ?? m['dateTimeGMT'] ?? '').toString();
+      final yearMatch = _selectedYear == 'All years' || dateText.startsWith(_selectedYear);
+      return text.contains(_search.toLowerCase()) && genderMatch && countryMatch && scopeMatch && yearMatch;
     }).toList();
     return RefreshIndicator(onRefresh: _loadMatches, child: ListView(padding: const EdgeInsets.all(16), children: [
       TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search matches'), onChanged: (v) => setState(() => _search = v)),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, children: ['All', 'Previous'].map((scope) => ChoiceChip(label: Text(scope == 'All' ? 'All matches' : 'Previous matches'), selected: _matchScope == scope, onSelected: (_) { setState(() => _matchScope = scope); })).toList()),
+      Wrap(spacing: 8, children: ['All', 'Current', 'Previous'].map((scope) => ChoiceChip(label: Text({'All':'All matches','Current':'Current / upcoming','Previous':'Historical results'}[scope]!), selected: _matchScope == scope, onSelected: (_) { setState(() => _matchScope = scope); })).toList()),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<String>(
+        value: _selectedYear,
+        decoration: const InputDecoration(labelText: 'Archive year'),
+        items: ['All years', ...List.generate(50, (i) => (DateTime.now().year - i).toString())].map((year) => DropdownMenuItem(value: year, child: Text(year))).toList(),
+        onChanged: (year) => setState(() => _selectedYear = year ?? 'All years'),
+      ),
       const SizedBox(height: 10),
       if (_loadingMatches) const LinearProgressIndicator(),
       if (_matchError != null) _errorLine(_matchError!, _loadMatches),
-      if (!_loadingMatches && rows.isEmpty) const Text('No matches found in this page.'),
+      if (!_loadingMatches && rows.isEmpty) const Text('No matches found for these filters in the loaded archive pages.'),
       ...rows.map((m) => _matchTile(m)),
+      if (_hasMoreMatches) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: OutlinedButton.icon(
+        onPressed: _loadingMoreMatches ? null : _loadMoreMatches,
+        icon: const Icon(Icons.expand_more),
+        label: Text(_loadingMoreMatches ? 'LOADING ARCHIVE…' : 'LOAD MORE HISTORICAL MATCHES'),
+      )),
+      const Text('Coverage depends on the provider catalogue. This pages through available historical records; it cannot guarantee every match ever played.', style: TextStyle(color: Colors.white54, fontSize: 11)),
     ]));
   }
 
