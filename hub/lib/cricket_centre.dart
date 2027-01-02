@@ -26,7 +26,7 @@ class CricketCentreApi {
       if (current is! Map) break;
       final map = Map<String, dynamic>.from(current);
       dynamic nested;
-      for (final key in ['data', 'player', 'profile', 'match', 'scorecard', 'info']) {
+      for (final key in ['data', 'player', 'profile', 'match', 'scorecard']) {
         if (map[key] is Map) { nested = map[key]; break; }
       }
       if (nested == null) return map;
@@ -104,6 +104,7 @@ class CricketCountryOptions {
 }
 class CricketCentrePage extends StatefulWidget {
   const CricketCentrePage({super.key});
+  static const sectionVersion = '05';
   @override
   State<CricketCentrePage> createState() => _CricketCentrePageState();
 }
@@ -119,6 +120,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
   String _playerQuery = '';
   String _genderFilter = 'All';
   String _competitionRegion = 'All regions';
+  String _countrySearch = '';
   Set<String> _favoriteSeries = {};
   final Set<String> _favoriteCountries = {};
   List<Map<String, dynamic>> _countries = [];
@@ -273,7 +275,7 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('CRICKET CENTRE 05'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
+    appBar: AppBar(title: const Text('CRICKET CENTRE ${CricketCentrePage.sectionVersion}'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
       Tab(text: 'Matches'), Tab(text: 'Series'), Tab(text: 'Players'),
       Tab(text: 'Watchlist'), Tab(text: 'Preferences'), Tab(text: 'Competitions'),
     ])),
@@ -400,7 +402,12 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       },
     ),
     const SizedBox(height: 16), const Text('FAVOURITE COUNTRIES'),
-    Wrap(spacing: 8, runSpacing: 6, children: CricketCountryOptions.names.map((name) => FilterChip(avatar: Text(CricketCountryOptions.flag(name)), label: Text(name), selected: _favoriteCountries.contains(name), onSelected: (v) async { setState(() => v ? _favoriteCountries.add(name) : _favoriteCountries.remove(name)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); })).toList()),
+    TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Find a country'), onChanged: (value) => setState(() => _countrySearch = value.trim().toLowerCase())),
+    Wrap(spacing: 8, children: [
+      TextButton(onPressed: () async { setState(() => _favoriteCountries.addAll(CricketCountryOptions.names)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); }, child: const Text('SELECT ALL')),
+      TextButton(onPressed: () async { setState(() => _favoriteCountries.clear()); final p = await SharedPreferences.getInstance(); await p.remove('hub_favorite_countries'); }, child: const Text('CLEAR ALL')),
+    ]),
+    Wrap(spacing: 8, runSpacing: 6, children: CricketCountryOptions.names.where((name) => name.toLowerCase().contains(_countrySearch)).map((name) => FilterChip(avatar: Text(CricketCountryOptions.flag(name)), label: Text(name), selected: _favoriteCountries.contains(name), onSelected: (v) async { setState(() => v ? _favoriteCountries.add(name) : _favoriteCountries.remove(name)); final p = await SharedPreferences.getInstance(); await p.setStringList('hub_favorite_countries', _favoriteCountries.toList()); })).toList()),
     const Text('Star players in the Players tab to keep a local favourites list. No account or cloud sync is needed.')
   ]);
 
@@ -419,9 +426,27 @@ class _CricketCentrePageState extends State<CricketCentrePage> with SingleTicker
       final name = (item['name'] ?? '').toString().toLowerCase();
       return (terms[_competitionRegion.toLowerCase()] ?? [_competitionRegion.toLowerCase()]).any(name.contains);
     }).toList();
+    final recommended = _series.where((item) {
+      final name = (item['name'] ?? '').toString().toLowerCase();
+      return _favoriteCountries.any((country) {
+        final key = country.toLowerCase();
+        if (key == 'india') return name.contains('india') || name.contains('indian') || name.contains('ipl');
+        if (key == 'united states') return name.contains('usa') || name.contains('major league cricket');
+        if (key == 'united arab emirates') return name.contains('uae') || name.contains('ilt20');
+        if (key == 'west indies') return name.contains('west indies') || name.contains('caribbean') || name.contains('cpl');
+        return name.contains(key);
+      });
+    }).take(5).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('DOMESTIC & REGIONAL COMPETITIONS', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1)),
       const Text('Separate from international match browsing. Availability depends on the provider series catalogue.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+      const Text('RECOMMENDED FOR YOUR COUNTRIES', style: TextStyle(fontWeight: FontWeight.w700)),
+      if (_favoriteCountries.isEmpty) const Text('Choose favourite countries in Preferences to get competition suggestions.', style: TextStyle(color: Colors.white60)),
+      ...recommended.map((item) => ListTile(
+        leading: const Icon(Icons.recommend_outlined),
+        title: Text((item['name'] ?? 'Competition').toString()),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CricketSeriesDetailPage(series: item, apiKey: _key))),
+      )),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(value: _competitionRegion, decoration: const InputDecoration(labelText: 'Region / country'), items: regions.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => _competitionRegion = v ?? 'All regions')),
       if (_loadingSeries) const LinearProgressIndicator(),

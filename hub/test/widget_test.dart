@@ -108,6 +108,7 @@ void main() {
     expect(CricketCentreApi.matchesCategory({'name': 'India Men'}, 'Men'), isTrue);
     expect(CricketCountryOptions.names, containsAll(['Brunei', 'Cuba', 'Morocco', 'Russia', 'Tonga']));
     expect(CricketCountryOptions.flag('Australia'), '🇦🇺');
+    expect(CricketCentrePage.sectionVersion, '05');
   });
 
   test('player parser unwraps nested API payloads and ignores nameless records', () {

@@ -63,6 +63,11 @@ The `Build CricketKit Hub` GitHub Actions workflow runs automatically when chang
 
 ## Cricket Centre and analytics
 
+Cricket Centre is labelled version 05. It normalizes nested player and match API records, keeps basic list data visible when extended details are unavailable, and provides player bio fields where supplied. The match archive uses CricketData's paginated all-matches catalogue, year filters and a local cache. Provider coverage is not a complete record of every match ever played.
+
+Country preferences are searchable, multi-select, include the requested cricket nations and territories, and can be selected or cleared in bulk. Regional and domestic competitions have a separate tab with region filters and saved competition favourites. Competition suggestions use the user's followed countries. Men, Women and Under-age categories are available in Cricket Centre filters. Appearance settings offer System, Light and Dark modes, persisted locally.
+
+
 The Cricket Centre uses CricketData's documented `matches`, `match_info`, `match_scorecard`, `series`, `series_info`, `players` and `players_info` endpoints. Match and player watchlists plus recent match IDs are stored locally. Series results are summarized from completed provider match statuses and are explicitly not represented as official points tables. Provider availability and plan permissions may limit particular scorecard/player details.
 
 The Match Analytics worksheet accepts manually entered delivery data and draws a wagon wheel, runs-per-over (Manhattan) chart and fall-of-wickets timeline. It is an independent analysis worksheet and does not modify a mobile scorer session. Push notifications, account sync and background live alerts are not included; those require a backend and platform notification/consent setup.
